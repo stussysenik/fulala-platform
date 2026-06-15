@@ -34,3 +34,6 @@ _inspect/
 # package-manager cruft we are migrating away from
 **/bun.lockb
 backups/
+
+# local override for global git hooks (never commit)
+.skip-global-hooks
