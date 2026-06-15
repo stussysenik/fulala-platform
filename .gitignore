@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+.svelte-kit/
+build/
+dist/
+.vercel/
+.turbo/
+.output/
+
+# convex generated
+**/convex/_generated/
+
+# env — never commit secrets
+.env
+.env.*
+!.env.example
+
+# test / tooling artifacts
+playwright-report/
+test-results/
+coverage/
+*.tsbuildinfo
+storybook-static/
+
+# os
+.DS_Store
+
+# reference-only source repos (carry their own .git)
+_inspect/
+
+# package-manager cruft we are migrating away from
+**/bun.lockb
+backups/

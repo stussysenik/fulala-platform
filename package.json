@@ -1,0 +1,22 @@
+{
+  "name": "fulala",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Fulala unified restaurant platform — Turborepo (SvelteKit + Convex)",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:menu": "turbo run dev --filter=@fulala/web-menu",
+    "dev:site": "turbo run dev --filter=@fulala/web-site",
+    "build": "turbo run build",
+    "check": "turbo run check",
+    "test": "turbo run test",
+    "lint": "turbo run lint"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  }
+}

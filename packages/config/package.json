@@ -1,0 +1,15 @@
+{
+  "name": "@fulala/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared build config: strict tsconfig base + UnoCSS config",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./uno.config": "./uno.config.ts"
+  },
+  "files": [
+    "tsconfig.base.json",
+    "uno.config.ts"
+  ]
+}
