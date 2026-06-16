@@ -193,6 +193,22 @@ importers:
 
   packages/config: {}
 
+  packages/domain:
+    dependencies:
+      xstate:
+        specifier: ^5.19.0
+        version: 5.32.1
+    devDependencies:
+      '@fulala/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.6(@types/node@22.19.21)(@vitest/browser@3.2.6)(jiti@2.7.0)(lightningcss@1.32.0)(sass@1.101.0)
+
 packages:
 
   '@adobe/css-tools@4.5.0':
@@ -3148,6 +3164,9 @@ packages:
     resolution: {integrity: sha512-h3Fbisa2nKGPxCpm89Hk33lBLsnaGBvctQopaBSOW/uIs6FTe1ATyAnKFJrzVs9vpGdsTe73WF3V4lIsk4Gacw==}
     engines: {node: '>=18'}
 
+  xstate@5.32.1:
+    resolution: {integrity: sha512-IGX9q5vEOplWjVq79edfgjJfVV/lXCup9p/fQGgUabAveZrlRwWJ/mC2iZEE7wswXbWITBCoS7gmoFfcuWAwsQ==}
+
   y18n@4.0.3:
     resolution: {integrity: sha512-JKhqTOwSrqNA1NY5lSztJ1GrBiUodLMmIZuLiDaMRJ+itFd+ABVE8XBjOvIWL+rSqNDC74LCSFmlb/U4UZ4hJQ==}
 
@@ -5769,6 +5788,8 @@ snapshots:
   wsl-utils@0.1.0:
     dependencies:
       is-wsl: 3.1.1
+
+  xstate@5.32.1: {}
 
   y18n@4.0.3: {}
 

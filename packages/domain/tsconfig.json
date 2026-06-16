@@ -1,0 +1,13 @@
+{
+  "extends": "@fulala/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Headless contract (design D4): the domain core must build with NO DOM
+    // dependency, so native clients reuse it unchanged. Overriding `lib` to drop
+    // DOM/DOM.Iterable turns "accidentally touched `window`/`document`" into a
+    // compile error instead of a runtime surprise.
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

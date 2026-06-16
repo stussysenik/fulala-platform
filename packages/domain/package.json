@@ -1,0 +1,26 @@
+{
+  "name": "@fulala/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless restaurant-commerce domain core — pure TS, XState lifecycles, money/VAT/validation. Zero UI or DOM dependencies so web and native clients share one source of truth.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "xstate": "^5.19.0"
+  },
+  "devDependencies": {
+    "@fulala/config": "workspace:*",
+    "typescript": "^5.0.0",
+    "vitest": "^3.0.0"
+  }
+}

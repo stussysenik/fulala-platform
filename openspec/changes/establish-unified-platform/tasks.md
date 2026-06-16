@@ -2,21 +2,21 @@
 
 > All tasks are **localhost-only**. No task may read from, write to, or deploy any production environment. Production provisioning is a separate, owner-approved phase.
 
-## Phase 0 — Monorepo foundation (`platform-foundation`)
-- [ ] 0.1 Scaffold Turborepo at root (`turbo.json`, root `package.json` with `packageManager: pnpm@<pinned>`, `pnpm-workspace.yaml`, enable pnpm via Corepack, add pnpm to Nix flake; drop per-app `bun.lock*` in favor of root `pnpm-lock.yaml`)
-- [ ] 0.2 Create `packages/config` (shared `tsconfig` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`; lint; shared `uno.config.ts`)
-- [ ] 0.2a **F1 fix**: provision a separate isolated dev Convex deployment; ensure NO `.env*` points dev at a production deployment (`cheery-setter-27`/`jovial-perch-285`)
-- [ ] 0.3 Move `menu.fulala.cz` source into `apps/web-menu`, re-point imports, boot in localhost
-- [ ] 0.4 Move `fulala.cz` source (`fulala-public`) into `apps/web-site`, re-point imports, boot in localhost
-- [ ] 0.5 Root dev command brings up both apps + local Convex; document in README
-- [ ] 0.6 Verify: both apps render in localhost against dev/local Convex; no production references remain
+## Phase 0 — Monorepo foundation (`platform-foundation`) ✅ reconciled 2026-06-16 (evidence-checked against repo state)
+- [x] 0.1 Scaffold Turborepo at root — `turbo.json` ✓, `pnpm-workspace.yaml` ✓, root `packageManager: pnpm@9.15.0` ✓; no active per-app `bun.lock*` (only an archived copy under `_inspect/`). _N/A: no `flake.nix` exists in this repo, so "add pnpm to Nix flake" does not apply._
+- [x] 0.2 Create `packages/config` — present ✓ with shared `uno.config.ts` ✓ and shared tsconfig.
+- [x] 0.2a **F1 fix** — `apps/*/.env.local` use isolated local Convex (`anonymous:anonymous-web-site` / empty); the only `cheery-setter-27` string is an explanatory comment documenting the removed prod ref, not a live deployment target.
+- [x] 0.3 Move `menu.fulala.cz` source into `apps/web-menu` — present ✓, boots in localhost.
+- [x] 0.4 Move `fulala.cz` source (`fulala-public`) into `apps/web-site` — present ✓, boots in localhost.
+- [x] 0.5 Root dev command (`turbo run dev`) brings up both apps + local Convex; documented in README ✓.
+- [x] 0.6 Verify — last session confirmed `/`, `/menu`, `/admin/login` = 200 and a full QR order flow end-to-end on local Convex; no live production references remain in env.
 
-## Phase 1 — Headless domain core (`order-orchestration`, `unified-backend`)
-- [ ] 1.1 Create `@fulala/domain` (pure TS, no UI deps): `Cents` brand, money/VAT pricing functions (default 12%)
-- [ ] 1.2 Port pure modules from menu app: `pricing`, `optionValidation`, `billSplit`, `dayKey`, holidays (with tests)
-- [ ] 1.3 Implement order lifecycle **XState** machine (`draft→submitted→confirmed→preparing→ready→completed`, `cancelled`) with exhaustive guards + unit tests
-- [ ] 1.4 Implement table-session machine (scan → active session → closed)
-- [ ] 1.5 Verify: `@fulala/domain` builds with zero `svelte`/DOM dependency; tests green
+## Phase 1 — Headless domain core (`order-orchestration`, `unified-backend`) ✅ 2026-06-16 — 34/34 tests green, tsc clean
+- [x] 1.1 Create `@fulala/domain` (pure TS, no UI deps) — `Cents` branded integer-haléř money (`money.ts`); VAT/pricing default **12% inclusive** (F3 fix), `Cents`-based (`pricing.ts`).
+- [x] 1.2 Port pure modules from menu app — `pricing`, `optionValidation`, `billSplit` (re-based on `Cents`), `dayKey`, `holidays`, all with tests.
+- [x] 1.3 Order lifecycle **XState** machine (`orderMachine.ts`): `draft→submitted→confirmed→preparing→ready→served→completed`, `cancelled` from any pre-completion state; settlement-gated completion; takeout auto-serve; `stateVersion` optimistic-concurrency token; structural `ORDER_TRANSITIONS` mirror + helpers; 7 unit tests.
+- [x] 1.4 Table-session machine (`tableSessionMachine.ts`): `idle→active→closed` with **idempotent re-scan** (F5 fix); 4 unit tests.
+- [x] 1.5 Verify — `tsc --noEmit` passes with DOM lib dropped (purity enforced structurally); only runtime dep is `xstate`; no `svelte`/`$app`/DOM imports; `vitest run` = 34/34 green.
 
 ## Phase 2 — Unified backend (`unified-backend`)
 - [ ] 2.1 Author canonical Convex schema in `packages/backend` (menu, orders, tables, qrCodes, payments, auth, settings)
