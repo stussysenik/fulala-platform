@@ -9,6 +9,7 @@
   import { onMount } from 'svelte';
   import { dev } from '$app/environment';
   import { getT } from '$lib/i18n/store.svelte';
+  import DevToggle from '$lib/components/DevToggle.svelte';
 
   // Setup Convex client
   setupConvex(PUBLIC_CONVEX_URL);
@@ -58,5 +59,6 @@
   <!-- Idle helper tooltip -->
   {#if mounted}
     <IdleHelper />
+    <DevToggle />
   {/if}
 </div>

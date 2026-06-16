@@ -3,6 +3,8 @@
   import { api } from '$convex/_generated/api';
   import { AdminHeader } from '$lib/components/admin';
   import { Button, Card, Badge, Dialog } from '$lib/components/ui';
+  import QrCode from '$lib/components/QrCode.svelte';
+  import QRCode from 'qrcode';
 
   // Convex client for mutations
   const client = useConvexClient();
@@ -55,14 +57,16 @@
     showQRDialog = true;
   }
 
-  function getQRImageUrl(code: string): string {
-    // Using a QR code API service
-    return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(code)}`;
-  }
-
-  function downloadQR(qr: NonNullable<typeof selectedQR>) {
+  async function downloadQR(qr: NonNullable<typeof selectedQR>) {
+    // Generate a high-res PNG locally (offline) and trigger a download — no
+    // third-party service, print-ready for table tents.
+    const url = await QRCode.toDataURL(qr.url, {
+      width: 1024,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+    });
     const link = document.createElement('a');
-    link.href = getQRImageUrl(qr.url);
+    link.href = url;
     link.download = `qr-${qr.code}.png`;
     link.click();
   }
@@ -137,11 +141,7 @@
           role="button"
           tabindex="0"
         >
-          <img
-            src={getQRImageUrl(qr.url)}
-            alt="QR Code for {qr.code}"
-            class="h-32 w-32 mx-auto"
-          />
+          <QrCode value={qr.url} size={128} class="h-32 w-32 mx-auto" />
         </div>
 
         <p class="font-mono text-sm font-bold">{qr.code}</p>
@@ -245,11 +245,7 @@
 <Dialog bind:open={showQRDialog} title={selectedQR?.code || 'QR Code'} size="sm">
   {#if selectedQR}
     <div class="text-center">
-      <img
-        src={getQRImageUrl(selectedQR.url)}
-        alt="QR Code"
-        class="mx-auto h-64 w-64"
-      />
+      <QrCode value={selectedQR.url} size={256} class="mx-auto h-64 w-64" />
 
       <p class="mt-4 font-mono text-xs text-neutral-500 break-all">
         {selectedQR.url}

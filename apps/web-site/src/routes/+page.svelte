@@ -2,6 +2,8 @@
   import { fly, fade } from 'svelte/transition';
   import { onMount } from 'svelte';
   import { getT } from '$lib/i18n/store.svelte';
+  import MenuBubble from '$lib/components/MenuBubble.svelte';
+  import StoryBubble from '$lib/components/StoryBubble.svelte';
 
   let mounted = $state(false);
 

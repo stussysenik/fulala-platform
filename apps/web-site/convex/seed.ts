@@ -134,3 +134,62 @@ export const seedMenu = mutation({
     };
   },
 });
+
+// Seed a floor plan + a handful of tables so the QR / seating-plan flow has
+// something to act on. Idempotent: re-running is a no-op once tables exist.
+// Localhost-only demo data — never run against production.
+export const seedTables = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db.query("tables").collect();
+    if (existing.length > 0) {
+      return { message: "Tables already seeded", count: existing.length };
+    }
+
+    const now = Date.now();
+
+    // One default floor plan (canvas matches the floor-plan editor: 800x600).
+    const floorId = await ctx.db.insert("floorPlans", {
+      name: "Main Floor",
+      width: 800,
+      height: 600,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Six tables laid out on a simple 3x2 grid. Positions are in the same
+    // coordinate space the drag-and-drop editor uses (x/y/width/height).
+    const layout = [
+      { name: "Table 1", capacity: 2, shape: "round" as const, x: 80, y: 80 },
+      { name: "Table 2", capacity: 4, shape: "square" as const, x: 320, y: 80 },
+      { name: "Table 3", capacity: 4, shape: "square" as const, x: 560, y: 80 },
+      { name: "Table 4", capacity: 6, shape: "rectangle" as const, x: 80, y: 320 },
+      { name: "Table 5", capacity: 2, shape: "round" as const, x: 320, y: 320 },
+      { name: "Table 6", capacity: 6, shape: "rectangle" as const, x: 560, y: 320 },
+    ];
+
+    for (const t of layout) {
+      await ctx.db.insert("tables", {
+        name: t.name,
+        capacity: t.capacity,
+        shape: t.shape,
+        status: "available",
+        position: {
+          x: t.x,
+          y: t.y,
+          width: t.shape === "rectangle" ? 160 : 100,
+          height: 100,
+        },
+        floorId,
+        isActive: true,
+      });
+    }
+
+    return {
+      message: "Tables seeded successfully",
+      floorPlans: 1,
+      tables: layout.length,
+    };
+  },
+});

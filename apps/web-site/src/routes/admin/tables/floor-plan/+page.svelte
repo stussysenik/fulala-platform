@@ -15,6 +15,8 @@
   let canvasHeight = $state(600);
   let draggingTable = $state<string | null>(null);
   let dragOffset = $state({ x: 0, y: 0 });
+  // Distinguish a real drag from a click so moving a table never also cycles status.
+  let dragMoved = $state(false);
 
   const statusColors: Record<string, string> = {
     available: 'bg-green-100 border-green-500 text-green-700',
@@ -23,8 +25,30 @@
     cleaning: 'bg-blue-100 border-blue-500 text-blue-700',
   };
 
+  // Live seating counts for the ops summary bar (Qerko-style at-a-glance view).
+  const tables = $derived(floorPlanQuery.data?.tables ?? []);
+  const counts = $derived.by(() => {
+    const by = { available: 0, occupied: 0, reserved: 0, cleaning: 0 };
+    let seatedGuests = 0;
+    let totalSeats = 0;
+    for (const t of tables) {
+      by[t.status as keyof typeof by]++;
+      totalSeats += t.capacity;
+      if (t.status === 'occupied') seatedGuests += t.capacity;
+    }
+    return {
+      ...by,
+      totalTables: tables.length,
+      totalSeats,
+      seatedGuests,
+      freeSeats: totalSeats - seatedGuests,
+      occupancyPct: tables.length ? Math.round((by.occupied / tables.length) * 100) : 0,
+    };
+  });
+
   function handleMouseDown(e: MouseEvent, tableId: string, table: any) {
     draggingTable = tableId;
+    dragMoved = false;
     const rect = (e.target as HTMLElement).getBoundingClientRect();
     dragOffset = {
       x: e.clientX - rect.left,
@@ -48,6 +72,7 @@
     if (table) {
       table.position.x = x;
       table.position.y = y;
+      dragMoved = true;
     }
   }
 
@@ -67,6 +92,11 @@
   }
 
   async function cycleStatus(table: any) {
+    // A drag ends with a click event too — ignore it so moving never flips status.
+    if (dragMoved) {
+      dragMoved = false;
+      return;
+    }
     const statusOrder = ['available', 'occupied', 'reserved', 'cleaning'];
     const currentIndex = statusOrder.indexOf(table.status);
     const nextStatus = statusOrder[(currentIndex + 1) % statusOrder.length];
@@ -100,6 +130,34 @@
     </a>
   {/snippet}
 </AdminHeader>
+
+<!-- Live seating summary -->
+<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+  <Card class="text-center">
+    <p class="text-2xl font-bold text-neutral-900">{counts.occupancyPct}%</p>
+    <p class="text-xs text-neutral-500">Occupancy</p>
+  </Card>
+  <Card class="text-center">
+    <p class="text-2xl font-bold text-green-600">{counts.available}</p>
+    <p class="text-xs text-neutral-500">Available</p>
+  </Card>
+  <Card class="text-center">
+    <p class="text-2xl font-bold text-red-600">{counts.occupied}</p>
+    <p class="text-xs text-neutral-500">Occupied</p>
+  </Card>
+  <Card class="text-center">
+    <p class="text-2xl font-bold text-yellow-600">{counts.reserved}</p>
+    <p class="text-xs text-neutral-500">Reserved</p>
+  </Card>
+  <Card class="text-center">
+    <p class="text-2xl font-bold text-neutral-900">{counts.seatedGuests}<span class="text-base font-normal text-neutral-400">/{counts.totalSeats}</span></p>
+    <p class="text-xs text-neutral-500">Guests seated</p>
+  </Card>
+  <Card class="text-center">
+    <p class="text-2xl font-bold text-neutral-900">{counts.freeSeats}</p>
+    <p class="text-xs text-neutral-500">Free seats</p>
+  </Card>
+</div>
 
 <!-- Legend -->
 <Card class="mb-6">

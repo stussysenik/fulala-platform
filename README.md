@@ -20,6 +20,41 @@ docs/          # ARCHITECTURE.md — canonical "how it works"
 openspec/      # the change proposal + capability specs + phased tasks
 ```
 
+## Services (what the monorepo ships)
+
+These are the runtime services this repo owns and runs locally.
+
+### `apps/web-site` — fulala.cz (public site + admin)
+SvelteKit 2 + Svelte 5 · Tailwind 4 · Convex (`convex-svelte`) · `qrcode` · `bits-ui`.
+
+- **Public routes:** home, `menu`, `order`, `reservations`, `gallery`, `story`, `contact`.
+- **Admin console (`/admin`):** `login`, `menu`, `categories`, `orders`,
+  `reservations`, `tables` (+ `floor-plan`), `qr-codes`, `media`, `gallery`.
+- **Convex backend (`convex/`):** `auth`, `menu`, `categories`, `orders`,
+  `reservations`, `tables`, `floorPlans`, `qrCodes`, `gallery`, `media`,
+  `story`, `settings`, `seed`.
+- Dev: `pnpm dev:site` → http://localhost:5181 · tests: `vitest` + Playwright.
+
+### `apps/web-menu` — menu.fulala.cz (live menu + TV displays)
+SvelteKit + Svelte 5 · Tailwind 4 · Convex · Storybook · Playwright · `sharp`.
+
+- **Routes:** live `menu`, TV displays `(tv-portrait)` / `(tv-valentine)`,
+  `admin`, `order`, and an `api` route group.
+- **Convex backend (`convex/`):** `menu`, `orders`, `layouts`,
+  `displaySections`, `events`, `analytics`, `exchangeRates`, `sync`, `crons`,
+  `archive`, `settings`, `seed`.
+- Dev: `pnpm dev:menu` → http://localhost:5180 · Storybook: `pnpm --filter
+  @fulala/web-menu storybook` (port 6006) · tests: Vitest + Playwright.
+
+### Convex (backend service)
+Each app runs its **own local, isolated** Convex deployment on
+`127.0.0.1:3210` — schema, queries, mutations, actions, and crons live in each
+app's `convex/`. No cloud account, no production link (see finding F1).
+
+### `packages/config` — shared build config
+`@fulala/config`: strict `tsconfig.base.json` + UnoCSS config consumed by both
+apps (Phase 8 consolidation).
+
 ## Prerequisites
 
 - Node ≥ 22
@@ -67,6 +102,44 @@ pnpm build          # production build of both apps (no deploy)
 pnpm check          # svelte-check / typecheck
 pnpm test           # per-app test suites
 ```
+
+## Tooling & suites we have access to
+
+External services and AI tooling wired into this workspace (via Claude Code MCP
+servers, skill suites, and subagents). These assist development — they are **not**
+part of the shipped product.
+
+### MCP servers
+- **Figma** — design ↔ code in both directions (read designs to code, push
+  code/UI into Figma, Code Connect, FigJam diagrams).
+- **Chrome DevTools** — browser automation, debugging, network/console
+  inspection, performance traces, Lighthouse audits.
+- **Vercel** — deploy, env vars, project status, marketplace integrations
+  (auth gated; no prod deploys per guardrails).
+- **Google Workspace** — Gmail, Google Calendar, Google Drive (auth gated).
+- **Sequential Thinking** — structured multi-step reasoning.
+- **IDE** — language diagnostics + code execution (`mcp__ide`).
+
+### Skill suites
+- **superpowers** — brainstorming, TDD, systematic debugging, plan
+  writing/execution, code review, parallel-agent dispatch, worktrees.
+- **OpenSpec (`opsx:*`)** — spec-driven change proposals, apply/verify/archive
+  workflow (this repo is OpenSpec-managed — see `openspec/`).
+- **Vercel** — AI SDK, Next.js, deployments/CI-CD, storage, firewall, shadcn,
+  env vars, and more platform guidance.
+- **Figma** — generate design/library, Code Connect, diagrams, SwiftUI bridge.
+- **frontend-design** — distinctive, production-grade UI generation.
+- **Standalone** — `code-review`, `deep-research`, `verify`, `run`,
+  `security-review`, `loop`, `schedule`, plus author-specific skills
+  (Addy Osmani, Matt Pocock TypeScript, Emil design-eng, Aiden React).
+
+### Subagents
+- **Explore** (read-only search), **Plan** (architecture/implementation plans),
+  **general-purpose**, **claude-code-guide**, and Vercel specialists
+  (`ai-architect`, `deployment-expert`, `performance-optimizer`).
+
+> Availability depends on auth/session; MCP servers requiring interactive login
+> may be absent in headless/CI runs.
 
 ## Guardrails
 

@@ -16,6 +16,14 @@
   /* Typography */
   --font-heading: 'Poppins', sans-serif;
   --font-body: 'Outfit', sans-serif;
+  --font-display: 'WDXL Lubrifont JP N', 'Poppins', sans-serif;
+}
+
+/* Hero display face — rugged, expressive headline voice (Google: WDXL Lubrifont JP N) */
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 /* Base styles */

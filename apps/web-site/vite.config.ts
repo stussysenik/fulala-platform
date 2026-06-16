@@ -7,6 +7,13 @@ export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
 	server: {
 		port: 5175,
+		// Bind on all interfaces so a local tunnel (cloudflared) can reach the
+		// dev server. Dev-only — the production build/adapter ignores this.
+		host: true,
+		// Vite rejects requests whose Host header it doesn't recognise. Allow
+		// ephemeral Cloudflare Quick Tunnel hosts so phones can hit the dev
+		// server over the tunnel URL. Scoped to that one domain on purpose.
+		allowedHosts: ['.trycloudflare.com'],
 		fs: {
 			allow: [path.resolve('convex')],
 		},

@@ -173,10 +173,10 @@ export const translations: Record<Lang, TranslationStrings> = {
     // Home page
     heroTagline1: 'Old School',
     heroTagline2: 'New Soul',
-    heroDescription: 'Čínská jídla s láskou. Ručně dělaná jídla podle receptů předávaných po generace.',
+    heroDescription: 'Ručně vyráběná čínská tradiční jídla podle receptů předávaných po generace .',
     viewMenu: 'Zobrazit menu',
     ourStory: 'Náš příběh',
-    tigerTagline: 'Poznejte našeho tygra — odvážný, temperamentní a vždy hladový po skvělém jídle.',
+    tigerTagline: 'Poznejte našeho tygra — odvážný, temperamentní a vždy hladový po tradiční čínské kuchyni s recepturou předávanou přes generace, která je prostě jednoduchá a i nezapomenutelná.',
     featureHandmadeTitle: 'Ručně děláno',
     featureHandmadeDesc: 'Každý knedlíček s péčí',
     featureFreshTitle: 'Denně čerstvé',

@@ -3,6 +3,26 @@
 > Source of truth for execution. Localhost-only. No production deploys.
 > HARD GATE: localhost must be validated by the owner before any phase beyond 0.
 
+## Tonight — QR MVP (contained: localhost + ephemeral tunnel, NO prod)
+> Goal: scan a table QR on a phone → production-grade order flow (mobile + web).
+> Backend: existing `apps/web-site` Convex (transitional). Reachability: Cloudflare Quick Tunnel.
+> Guardrail: NO `vercel deploy` / `convex deploy` / `backup:prod`. Live sites untouched.
+
+- [x] Verify prod isolation (repo = fulala-platform; apps point at 127.0.0.1:3210; prod refs inert)
+- [x] Add idempotent `seedTables` mutation (floor plan + 6 tables) — `convex/seed.ts`
+- [x] Vite: allow `*.trycloudflare.com` host + bind 0.0.0.0 — `vite.config.ts`
+- [x] Local Convex up (auto "without an account", isolated local DB 127.0.0.1:3210)
+- [x] Seed menu (6 items) + tables (6) + floor plan (`seedMenu`, `seedTables`)
+- [x] Local/offline QR rendering — `lib/components/QrCode.svelte` + admin page; removed api.qrserver.com
+- [x] Floor-plan live counts/DX: occupancy %, guests seated/total, free seats; drag no longer flips status
+- [x] Two cloudflared tunnels (web :5175 + Convex :3210) so phones reach BOTH app and data
+- [x] Generate-for-all-tables (6 QR auto-encode tunnel URL)
+- [x] VERIFIED end-to-end over tunnel: scan → menu → order → "Order Placed ORD-432749"
+- [x] VERIFIED: order persisted (pending), Table 1 auto-flipped to occupied, floor-plan counts updated
+- [ ] NEXT: Qerko-style pay flow (pay-at-table / split / tip) on `/order` — design captured, not built
+- [ ] NEXT: VAT is hardcoded 21% (F3) — make configurable + default 12% (local order logic)
+- [ ] NEXT (tunnels are ephemeral): for a stable phone URL, re-run tunnel or move to unified backend
+
 ## Phase 0 — Monorepo foundation (AWAITING OWNER VALIDATION)
 - [x] Locate both source apps (web-site = fulala-public, web-menu = fulala-live-menu)
 - [x] Verify F1 firsthand (.env.local → cheery-setter-27 production)
