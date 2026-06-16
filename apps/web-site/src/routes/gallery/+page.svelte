@@ -17,7 +17,7 @@
   let lightboxItem = $state<GalleryItem | null>(null);
   let lightboxIndex = $state(0);
 
-  const filteredItems = $derived(() => {
+  const filteredItems = $derived.by(() => {
     if (!galleryItems) return [];
     if (activeCategory === 'all') return galleryItems;
     return galleryItems.filter((item) => item.category === activeCategory);
@@ -35,13 +35,13 @@
   }
 
   function nextImage() {
-    const items = filteredItems();
+    const items = filteredItems;
     lightboxIndex = (lightboxIndex + 1) % items.length;
     lightboxItem = items[lightboxIndex];
   }
 
   function prevImage() {
-    const items = filteredItems();
+    const items = filteredItems;
     lightboxIndex = (lightboxIndex - 1 + items.length) % items.length;
     lightboxItem = items[lightboxIndex];
   }
@@ -79,8 +79,8 @@
       >
         All
       </button>
-      {#if $categories}
-        {#each $categories as category}
+      {#if categories}
+        {#each categories as category}
           <button
             class="rounded-full px-4 py-2 text-sm font-medium capitalize transition-colors {activeCategory === category.name ? 'bg-fulala-red text-white' : 'bg-white text-soy-brown hover:bg-fulala-red/10'}"
             onclick={() => (activeCategory = category.name)}
@@ -93,7 +93,7 @@
 
     <!-- Gallery Grid (Masonry-style) -->
     <div class="columns-1 gap-4 sm:columns-2 lg:columns-3 xl:columns-4">
-      {#if $galleryItems === undefined}
+      {#if galleryItems === undefined}
         {#each Array(12) as _, i}
           <div
             class="mb-4 break-inside-avoid animate-pulse rounded-xl bg-white/50"
@@ -101,7 +101,7 @@
           ></div>
         {/each}
       {:else}
-        {#each filteredItems() as item, index}
+        {#each filteredItems as item, index}
           <button
             class="mb-4 block w-full break-inside-avoid overflow-hidden rounded-xl bg-white shadow-md transition-all hover:shadow-xl hover:scale-[1.02]"
             onclick={() => openLightbox(item, index)}
@@ -125,7 +125,7 @@
       {/if}
     </div>
 
-    {#if filteredItems().length === 0 && $galleryItems !== undefined}
+    {#if filteredItems.length === 0 && galleryItems !== undefined}
       <div class="py-16 text-center">
         <p class="text-lg text-soy-brown/70">No photos in this category yet</p>
       </div>
@@ -189,7 +189,7 @@
 
     <!-- Counter -->
     <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white/70">
-      {lightboxIndex + 1} / {filteredItems().length}
+      {lightboxIndex + 1} / {filteredItems.length}
     </div>
   </div>
 {/if}

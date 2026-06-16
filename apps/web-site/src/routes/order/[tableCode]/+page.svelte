@@ -12,7 +12,7 @@
   const client = useConvexClient();
 
   // Queries - use arrow function syntax for args
-  const qrCodeQuery = useQuery(api.qrCodes.getByCode, () => ({ code: tableCode }));
+  const qrCodeQuery = useQuery(api.qrCodes.getByCode, () => (tableCode ? { code: tableCode } : 'skip'));
   const menuItemsQuery = useQuery(api.menu.list, () => ({}));
   const categoriesQuery = useQuery(api.categories.list, () => ({}));
 
@@ -41,11 +41,12 @@
   let submitting = $state(false);
   let orderSubmitted = $state(false);
   let orderNumber = $state('');
+  let selectedTip = $state(10);
 
   const cartTotal = $derived(cart.reduce((sum, item) => sum + item.price * item.quantity, 0));
   const cartCount = $derived(cart.reduce((sum, item) => sum + item.quantity, 0));
 
-  const filteredMenuItems = $derived(() => {
+  const filteredMenuItems = $derived.by(() => {
     const menuItems = menuItemsQuery.data;
     if (!menuItems) return [];
     const available = menuItems.filter((item) => item.isAvailable);
@@ -123,7 +124,7 @@
   <title>{qrCodeQuery.data?.table?.name || 'Order'} - FULALA</title>
 </svelte:head>
 
-<main class="min-h-screen bg-tiger-orange/30 pb-24">
+<main class="min-h-screen bg-[#FDFDFD] pb-24">
   <!-- Header -->
   <header class="sticky top-0 z-40 bg-white shadow-sm">
     <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
@@ -132,7 +133,7 @@
         <div>
           <h1 class="font-heading text-xl text-fulala-red">FULALA</h1>
           {#if qrCodeQuery.data?.table}
-            <p class="text-xs text-soy-brown">{qrCodeQuery.data.table.name}</p>
+            <p class="text-xs text-ink-black/60 font-bold">{qrCodeQuery.data.table.name}</p>
           {/if}
         </div>
       </div>
@@ -154,40 +155,68 @@
   </header>
 
   {#if orderSubmitted}
-    <!-- Order Confirmation -->
-    <div class="mx-auto max-w-md px-4 pt-12">
-      <Card class="text-center">
-        <div class="py-8">
-          <div class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-            <svg class="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-
-          <h2 class="font-heading text-3xl text-fulala-red">Order Placed!</h2>
-          <p class="mt-2 text-soy-brown">Your order is being prepared</p>
-
-          <div class="mt-6 rounded-xl bg-tiger-orange/50 p-4">
-            <p class="text-sm text-soy-brown/70">Order Number</p>
-            <p class="font-mono text-2xl font-bold text-soy-brown">{orderNumber}</p>
-          </div>
-
-          <p class="mt-6 text-sm text-soy-brown/70">
-            We'll bring your food to the table when it's ready.
-          </p>
-
-          <Button class="mt-6" onclick={() => (orderSubmitted = false)}>
-            Order More
-          </Button>
+    <!-- Active Table Bill & Payment (Qerko style SDF) -->
+    <div class="mx-auto max-w-md px-4 pt-8 pb-24">
+      <div class="bg-white rounded-[2.5rem] shadow-[0_20px_60px_-15px_rgba(232,54,54,0.15)] p-8 flex flex-col items-center relative overflow-hidden">
+        <!-- SDF smooth background accent -->
+        <div class="absolute -top-24 -right-24 w-48 h-48 bg-fulala-red/5 rounded-full blur-3xl"></div>
+        
+        <div class="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-fulala-red/10 text-fulala-red">
+          <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
         </div>
-      </Card>
+
+        <h2 class="font-display text-4xl text-fulala-red mb-2">Order Sent</h2>
+        <p class="text-ink-black/60 font-medium mb-8">Table {qrCodeQuery.data?.table?.name || tableCode} • {orderNumber}</p>
+
+        <!-- Bill Summary -->
+        <div class="w-full bg-neutral-50 rounded-3xl p-6 mb-8">
+          <div class="flex justify-between items-end mb-4">
+            <span class="text-ink-black/60 font-medium">To Pay</span>
+            <span class="font-display text-4xl text-ink-black">{cartTotal} Kč</span>
+          </div>
+          
+          <!-- Tip Selector -->
+          <div class="space-y-3 mt-6 border-t border-neutral-200/60 pt-6">
+            <span class="text-sm font-bold text-ink-black/40 uppercase tracking-wider">Add Tip</span>
+            <div class="flex gap-2">
+              {#each [0, 10, 15, 20] as tip}
+                <button 
+                  class="flex-1 py-3 rounded-2xl font-bold transition-all {selectedTip === tip ? 'bg-fulala-red text-white shadow-md scale-105' : 'bg-white text-ink-black hover:bg-neutral-100 border border-neutral-100'}"
+                  onclick={() => selectedTip = tip}
+                >
+                  {tip}%
+                </button>
+              {/each}
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Actions -->
+        <div class="w-full space-y-3">
+          <button class="w-full bg-ink-black text-white rounded-full py-4 font-bold text-lg flex items-center justify-center gap-2 hover:scale-[0.98] transition-transform shadow-xl">
+            <!-- Apple Pay / Generic Pay Icon -->
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.31-8.86c-1.77-.45-2.34-.94-2.34-1.67 0-.84.79-1.43 2.1-1.43 1.38 0 1.9.66 1.94 1.64h1.71c-.05-1.34-.87-2.57-2.49-2.97V5H10.9v1.69c-1.51.32-2.72 1.3-2.72 2.81 0 1.79 1.49 2.69 3.66 3.21 1.95.46 2.34 1.15 2.34 1.87 0 .53-.39 1.39-2.1 1.39-1.6 0-2.23-.72-2.32-1.64H8.04c.1 1.7 1.36 2.66 2.86 2.97V19h2.34v-1.67c1.52-.29 2.72-1.16 2.73-2.77-.01-2.2-1.9-2.96-3.66-3.42z"/></svg>
+            Pay {Math.round(cartTotal * (1 + selectedTip/100))} Kč (Stripe)
+          </button>
+          
+          <button class="w-full bg-white border-2 border-fulala-red text-fulala-red rounded-full py-4 font-bold text-lg flex items-center justify-center gap-2 hover:bg-fulala-red/5 hover:scale-[0.98] transition-transform">
+            Pay with Comgate
+          </button>
+        </div>
+
+        <button class="mt-8 text-ink-black/40 font-medium hover:text-ink-black transition-colors" onclick={() => (orderSubmitted = false)}>
+          Wait, I want to order more
+        </button>
+      </div>
     </div>
   {:else}
     <!-- Category Tabs -->
-    <div class="sticky top-[60px] z-30 bg-tiger-orange/30 px-4 py-3">
-      <div class="flex gap-2 overflow-x-auto">
+    <div class="sticky top-[60px] z-30 bg-white/80 backdrop-blur-xl px-4 py-4 border-b border-neutral-100">
+      <div class="flex gap-2 overflow-x-auto hide-scrollbar">
         <button
-          class="whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors {activeCategory === 'all' ? 'bg-fulala-red text-white' : 'bg-white text-soy-brown'}"
+          class="whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-transform active:scale-95 {activeCategory === 'all' ? 'bg-fulala-red text-white shadow-md' : 'bg-neutral-100 text-ink-black hover:bg-neutral-200'}"
           onclick={() => (activeCategory = 'all')}
         >
           All
@@ -195,7 +224,7 @@
         {#if categoriesQuery.data}
           {#each categoriesQuery.data as category}
             <button
-              class="whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors {activeCategory === category.slug ? 'bg-fulala-red text-white' : 'bg-white text-soy-brown'}"
+              class="whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-transform active:scale-95 {activeCategory === category.slug ? 'bg-fulala-red text-white shadow-md' : 'bg-neutral-100 text-ink-black hover:bg-neutral-200'}"
               onclick={() => (activeCategory = category.slug)}
             >
               {category.name}
@@ -206,44 +235,53 @@
     </div>
 
     <!-- Menu Items -->
-    <div class="mx-auto max-w-4xl px-4 py-4">
-      <div class="space-y-3">
+    <div class="mx-auto max-w-4xl px-4 py-6">
+      <div class="space-y-4">
         {#if menuItemsQuery.data === undefined}
           {#each Array(6) as _}
-            <div class="animate-pulse rounded-xl bg-white p-4">
+            <div class="animate-pulse rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
               <div class="h-6 w-1/2 rounded bg-neutral-200"></div>
-              <div class="mt-2 h-4 w-3/4 rounded bg-neutral-200"></div>
+              <div class="mt-3 h-4 w-3/4 rounded bg-neutral-200"></div>
             </div>
           {/each}
         {:else}
-          {#each filteredMenuItems() as item}
+          {#each filteredMenuItems as item}
             {@const qty = getCartQuantity(item._id)}
             <div
-              class="flex items-center gap-4 rounded-xl bg-white p-4 shadow-sm"
+              class="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]"
               transition:fly={{ y: 20, duration: 200 }}
             >
-              <div class="flex-1">
-                <h3 class="font-medium text-soy-brown">{item.title}</h3>
-                <p class="text-sm text-soy-brown/70 line-clamp-2">{item.description}</p>
-                <p class="mt-1 font-bold text-fulala-red">{item.priceDisplay}</p>
+              <div class="flex-1 pr-4">
+                <h3 class="font-bold text-lg text-ink-black">{item.title}</h3>
+                <p class="text-sm text-ink-black/50 line-clamp-2 mt-1">{item.description}</p>
+                <p class="mt-2 font-display text-xl text-fulala-red">{item.priceDisplay}</p>
               </div>
 
-              <div class="flex items-center gap-2">
+              <div class="flex flex-col items-center gap-2">
                 {#if qty > 0}
+                  <div class="flex items-center bg-neutral-100 rounded-full p-1 shadow-inner">
+                    <button
+                      class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink-black shadow-sm font-bold active:scale-95 transition-transform"
+                      onclick={() => removeFromCart(item._id)}
+                    >
+                      -
+                    </button>
+                    <span class="w-8 text-center font-bold text-ink-black">{qty}</span>
+                    <button
+                      class="flex h-10 w-10 items-center justify-center rounded-full bg-fulala-red text-white shadow-sm font-bold active:scale-95 transition-transform"
+                      onclick={() => addToCart(item)}
+                    >
+                      +
+                    </button>
+                  </div>
+                {:else}
                   <button
-                    class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-100 text-soy-brown"
-                    onclick={() => removeFromCart(item._id)}
+                    class="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-100 text-ink-black font-bold active:scale-95 transition-all hover:bg-fulala-red hover:text-white"
+                    onclick={() => addToCart(item)}
                   >
-                    -
+                    +
                   </button>
-                  <span class="w-6 text-center font-bold">{qty}</span>
                 {/if}
-                <button
-                  class="flex h-8 w-8 items-center justify-center rounded-full bg-fulala-red text-white"
-                  onclick={() => addToCart(item)}
-                >
-                  +
-                </button>
               </div>
             </div>
           {/each}
@@ -261,13 +299,13 @@
     ></div>
 
     <div
-      class="fixed bottom-0 left-0 right-0 z-50 max-h-[80vh] overflow-y-auto rounded-t-3xl bg-white p-4 pb-8"
+      class="fixed bottom-0 left-0 right-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-[2.5rem] bg-white p-6 pb-12 shadow-[0_-20px_60px_-15px_rgba(232,54,54,0.15)]"
       transition:fly={{ y: 300, duration: 300 }}
     >
-      <div class="mb-4 flex items-center justify-between">
-        <h2 class="font-heading text-2xl text-fulala-red">Your Order</h2>
+      <div class="mb-6 flex items-center justify-between">
+        <h2 class="font-display text-3xl text-fulala-red">Your Order</h2>
         <button
-          class="rounded-full p-2 hover:bg-neutral-100"
+          class="rounded-full bg-neutral-100 p-3 hover:bg-neutral-200 transition-colors"
           onclick={() => (showCart = false)}
         >
           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -277,25 +315,25 @@
       </div>
 
       {#if cart.length === 0}
-        <p class="py-8 text-center text-soy-brown/70">Your cart is empty</p>
+        <p class="py-12 text-center text-ink-black/40 font-medium">Your cart is empty</p>
       {:else}
-        <div class="space-y-3">
+        <div class="space-y-4">
           {#each cart as item}
-            <div class="flex items-center justify-between rounded-lg bg-neutral-50 p-3">
+            <div class="flex items-center justify-between rounded-2xl bg-neutral-50 p-4">
               <div>
-                <p class="font-medium">{item.title}</p>
-                <p class="text-sm text-neutral-500">{item.price} Kč each</p>
+                <p class="font-bold text-ink-black text-lg">{item.title}</p>
+                <p class="text-sm text-ink-black/50">{item.price} Kč each</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-3">
                 <button
-                  class="h-6 w-6 rounded-full bg-neutral-200"
+                  class="flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm font-bold text-ink-black hover:bg-neutral-100 transition-colors"
                   onclick={() => removeFromCart(item.menuItemId)}
                 >
                   -
                 </button>
-                <span class="w-6 text-center">{item.quantity}</span>
+                <span class="w-6 text-center font-bold text-ink-black">{item.quantity}</span>
                 <button
-                  class="h-6 w-6 rounded-full bg-fulala-red text-white"
+                  class="flex h-8 w-8 items-center justify-center rounded-full bg-fulala-red text-white shadow-sm font-bold hover:bg-red-600 transition-colors"
                   onclick={() => {
                     const menuItem = menuItemsQuery.data?.find((m) => m._id === item.menuItemId);
                     if (menuItem) addToCart(menuItem);
@@ -308,34 +346,37 @@
           {/each}
         </div>
 
-        <div class="mt-4 border-t border-neutral-200 pt-4">
+        <div class="mt-8 space-y-4">
           <input
             type="text"
             placeholder="Your name (optional)"
-            class="mb-2 w-full rounded-lg border border-neutral-300 px-3 py-2"
+            class="w-full rounded-2xl border-2 border-neutral-100 bg-neutral-50 px-5 py-4 focus:border-fulala-red focus:outline-none transition-colors font-medium placeholder-ink-black/30"
             bind:value={customerName}
           />
           <textarea
             placeholder="Special requests..."
-            class="w-full rounded-lg border border-neutral-300 px-3 py-2"
+            class="w-full rounded-2xl border-2 border-neutral-100 bg-neutral-50 px-5 py-4 focus:border-fulala-red focus:outline-none transition-colors font-medium placeholder-ink-black/30"
             rows="2"
             bind:value={orderNotes}
           ></textarea>
         </div>
 
-        <div class="mt-4 flex items-center justify-between text-lg font-bold">
-          <span>Total</span>
-          <span class="text-fulala-red">{cartTotal} Kč</span>
+        <div class="mt-8 flex items-end justify-between font-bold">
+          <span class="text-ink-black/50 uppercase tracking-wider text-sm">Total</span>
+          <span class="font-display text-4xl text-fulala-red">{cartTotal} Kč</span>
         </div>
 
-        <Button
-          class="mt-4"
-          fullWidth
-          loading={submitting}
+        <button
+          class="mt-8 w-full bg-fulala-red text-white rounded-full py-4 font-bold text-lg hover:scale-[0.98] transition-transform shadow-[0_8px_30px_rgba(232,54,54,0.3)] disabled:opacity-50 disabled:scale-100 flex justify-center items-center gap-2"
+          disabled={submitting}
           onclick={submitOrder}
         >
-          Place Order
-        </Button>
+          {#if submitting}
+            <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+          {:else}
+            Send Order to Kitchen
+          {/if}
+        </button>
       {/if}
     </div>
   {/if}
@@ -343,20 +384,20 @@
   <!-- Floating Cart Button (when cart has items) -->
   {#if cartCount > 0 && !showCart && !orderSubmitted}
     <div
-      class="fixed bottom-4 left-4 right-4 z-40"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-sm"
       transition:fly={{ y: 100, duration: 200 }}
     >
       <button
-        class="flex w-full items-center justify-between rounded-xl bg-fulala-red px-4 py-3 text-white shadow-lg"
+        class="flex w-full items-center justify-between rounded-full bg-fulala-red px-6 py-4 text-white shadow-[0_8px_30px_rgba(232,54,54,0.3)] active:scale-95 transition-transform"
         onclick={() => (showCart = true)}
       >
-        <span class="flex items-center gap-2">
-          <span class="flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm font-bold text-fulala-red">
+        <span class="flex items-center gap-3">
+          <span class="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-bold text-fulala-red">
             {cartCount}
           </span>
-          View Order
+          <span class="font-bold tracking-wide">View Order</span>
         </span>
-        <span class="font-bold">{cartTotal} Kč</span>
+        <span class="font-display text-xl">{cartTotal} Kč</span>
       </button>
     </div>
   {/if}
