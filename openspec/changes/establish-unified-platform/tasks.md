@@ -18,14 +18,14 @@
 - [x] 1.4 Table-session machine (`tableSessionMachine.ts`): `idle→active→closed` with **idempotent re-scan** (F5 fix); 4 unit tests.
 - [x] 1.5 Verify — `tsc --noEmit` passes with DOM lib dropped (purity enforced structurally); only runtime dep is `xstate`; no `svelte`/`$app`/DOM imports; `vitest run` = 34/34 green.
 
-## Phase 2 — Unified backend (`unified-backend`)
-- [ ] 2.1 Author canonical Convex schema in `packages/backend` (menu, orders, tables, qrCodes, payments, auth, settings)
-- [ ] 2.2 Single-source VAT/pricing config (default 12%, optional per-item override)
-- [ ] 2.3 Auth + roles (owner/manager/staff) ported from site app; gate staff mutations
-- [ ] 2.4 Pure mapping functions: legacy menu schema → canonical; legacy site schema → canonical (with tests)
-- [ ] 2.5 Seed dev deployment from **exported** snapshots (no live connection; **F2**: exports must use `--include-file-storage` or reconstruct images from static `/images`); verify data parity
-- [ ] 2.7 Adopt `media` registry as canonical image store; resolve image URLs on-read (signed), never persist deployment URLs
-- [ ] 2.6 Verify: full order lifecycle drivable through Convex functions alone (headless contract test)
+## Phase 2 — Unified backend (`unified-backend`) ✅ 2026-06-17 — deployed live to local anon Convex, contract green
+- [x] 2.1 Canonical Convex schema (`packages/backend/convex/schema.ts`): settings, media, categories, menuItems, floorPlans, tables, **tableSessions**, qrCodes, **orders + orderItems** (snapshots), orderSequences, payments, reservations, adminUsers, adminSessions. Money = integer haléř; order status mirrors `@fulala/domain`. Deployed live (all indexes created).
+- [x] 2.2 Single-source VAT (`settings.ts` `vat-config`, default 12% inclusive from `@fulala/domain`); optional per-item `vatRate` override on `menuItems`.
+- [x] 2.3 Auth + roles (`auth.ts` login/logout/me ported; `lib/guards.ts` `requireRole` owner>manager>staff). F4 weak-hash flagged, deferred to prod phase.
+- [x] 2.4 Pure mapping functions — `src/migrate/legacyMenu.ts` (menu app) + `legacySite.ts` (site app) → canonical, reusing `@fulala/domain` money/options; **8/8 vitest green**.
+- [x] 2.5 Seed (`seed.ts seedAll`, idempotent) — ran live on local anon deployment (categories, menu items in haléř, floor plan + 6 tables, owner login, 12% VAT). Images left for `/images` attach (F2). _Full legacy-data import still awaits owner's `--include-file-storage` export._
+- [x] 2.7 `media` registry + on-read signed URLs (`menu.ts resolveMediaUrl` via `ctx.storage.getUrl`); no deployment URLs persisted.
+- [x] 2.6 Headless contract **verified LIVE** (`contractCheck.ts runContractCheck`): seed→browse→create→add(2×=29800 haléř)→submit→confirm→preparing→ready→settle→served→completed (v7), `ok:true`. Drives only public Convex functions, zero web layer. tsc clean.
 
 ## Phase 3 — Migrate apps onto unified backend (`platform-foundation`)
 - [ ] 3.1 Re-point `apps/web-menu` at unified backend; verify menu + cart + submit in localhost
@@ -57,6 +57,7 @@
 - [ ] 7.2 Provision/rotate/deactivate QR from dashboard (role-gated)
 - [ ] 7.3 Unified live order board (KDS) with aging cues; advance state via shared machine
 - [ ] 7.4 Customer-facing live order-status view (incl. paid/unpaid)
+- [ ] 7.6 **⌘K launcher reaches every staff surface** (owner ask 2026-06-17): wire the existing `CommandPalette.svelte` / DevToggle to deep-link all new views — order board, tables/floor, QR provisioning, payments, order `?status` — role-gated.
 - [ ] 7.5 Verify: visual end-to-end via FlowDeck/browser; updates propagate live
 
 ## Phase 8 — UnoCSS migration (`platform-foundation`) — owner-locked CSS engine swap

@@ -1,0 +1,10 @@
+{
+  "extends": "@fulala/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Convex's V8 runtime provides DOM-ish globals (crypto.subtle, TextEncoder,
+    // crypto.getRandomValues), so keep the base DOM lib here (unlike @fulala/domain).
+    "types": []
+  },
+  "include": ["src/**/*.ts", "convex/**/*.ts"],
+  "exclude": ["node_modules", "convex/_generated/**/*.js"]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@fulala/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The single canonical Convex backend — menu, orders, tables, QR, payments, auth — source of truth for every client.",
+  "scripts": {
+    "codegen": "convex codegen",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "convex dev"
+  },
+  "dependencies": {
+    "@fulala/domain": "workspace:*",
+    "convex": "^1.31.5"
+  },
+  "devDependencies": {
+    "@fulala/config": "workspace:*",
+    "typescript": "^5.0.0",
+    "vitest": "^3.0.0"
+  }
+}
