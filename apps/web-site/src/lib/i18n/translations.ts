@@ -4,6 +4,7 @@ export interface TranslationStrings {
   // Navigation
   navHome: string;
   navMenu: string;
+  navOrder: string;
   navReservations: string;
   navStory: string;
   navContact: string;
@@ -166,6 +167,7 @@ export const translations: Record<Lang, TranslationStrings> = {
     // Navigation
     navHome: 'Domů',
     navMenu: 'Menu',
+    navOrder: 'Objednat',
     navReservations: 'Rezervace',
     navStory: 'Náš příběh',
     navContact: 'Kontakt',
@@ -319,6 +321,7 @@ export const translations: Record<Lang, TranslationStrings> = {
     // Navigation
     navHome: 'Home',
     navMenu: 'Menu',
+    navOrder: 'Order',
     navReservations: 'Reservations',
     navStory: 'Our Story',
     navContact: 'Contact',
@@ -472,6 +475,7 @@ export const translations: Record<Lang, TranslationStrings> = {
     // Navigation
     navHome: '首页',
     navMenu: '菜单',
+    navOrder: '点餐',
     navReservations: '预订',
     navStory: '我们的故事',
     navContact: '联系',

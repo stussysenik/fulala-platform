@@ -11,7 +11,7 @@
 	 */
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 	import TvCategory from '$lib/components/tv/TvCategory.svelte';
 	import { readyForDisplay } from '$lib/domain/menuItem';
 

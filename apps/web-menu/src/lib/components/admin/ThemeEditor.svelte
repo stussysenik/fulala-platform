@@ -8,7 +8,7 @@
   import { getCurrencyName } from "$lib/currency/formats";
   import { browser } from "$app/environment";
   import { useAction } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
 
   export let theme: ThemeConfig;
 

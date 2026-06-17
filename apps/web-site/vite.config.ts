@@ -6,7 +6,11 @@ import path from 'path';
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
 	server: {
-		port: 5175,
+		// web-site's dedicated dev port (matches README). strictPort makes Vite
+		// FAIL instead of silently drifting onto another app's port — which is
+		// how requests were landing on an unrelated dev server squatting :5176.
+		port: 5181,
+		strictPort: true,
 		// Bind on all interfaces so a local tunnel (cloudflared) can reach the
 		// dev server. Dev-only — the production build/adapter ignores this.
 		host: true,
@@ -15,7 +19,10 @@ export default defineConfig({
 		// server over the tunnel URL. Scoped to that one domain on purpose.
 		allowedHosts: ['.trycloudflare.com'],
 		fs: {
-			allow: [path.resolve('convex')],
+			// `convex` = local shadow backend; `../../packages/backend` = the
+			// canonical backend the `$canonical` alias imports from. Both must be
+			// servable for dev module resolution to reach across the monorepo.
+			allow: [path.resolve('convex'), path.resolve('../../packages/backend')],
 		},
 	},
 	build: {

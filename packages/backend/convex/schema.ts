@@ -107,6 +107,10 @@ export default defineSchema({
 		sortOrder: v.number(),
 		/** Canonical image lives in `media`; legacy direct storage id kept optional. */
 		mediaId: v.optional(v.id('media')),
+		/** Legacy/static image path (e.g. `/images/menu/x.webp`) served from the
+		 *  web-menu `static/` dir. Used when there is no `mediaId`. Carried over
+		 *  from the prod (cheery-setter-27) data shape during centralization. */
+		imageUrl: v.optional(v.string()),
 		itemCode: v.optional(v.string()),
 		allergenNumbers: v.optional(v.array(v.number())),
 		dietaryTags: v.optional(v.array(v.string())),
@@ -148,6 +152,7 @@ export default defineSchema({
 		}),
 		floorId: v.optional(v.id('floorPlans')),
 		isActive: v.boolean(),
+		accentColor: v.optional(v.union(v.string(), v.null())),
 	})
 		.index('by_code', ['code'])
 		.index('by_floor', ['floorId', 'name'])
@@ -351,4 +356,19 @@ export default defineSchema({
 	})
 		.index('by_page_type', ['pageType', 'isActive'])
 		.index('by_active', ['isActive']),
+
+	/** Display session telemetry — one row per mounted menu/TV surface. Written by
+	 *  the menu surfaces' <AnalyticsTracker> (start on mount, end on unmount).
+	 *  Centralized from the legacy web-menu backend so every surface reports to
+	 *  the canonical deployment. */
+	displayAnalytics: defineTable({
+		sessionId: v.string(),
+		displayType: v.string(), // "mobile" | "tv"
+		startedAt: v.number(),
+		endedAt: v.optional(v.number()),
+		viewportSize: v.optional(v.object({ width: v.number(), height: v.number() })),
+	})
+		.index('by_type', ['displayType'])
+		.index('by_date', ['startedAt'])
+		.index('by_session', ['sessionId']),
 });

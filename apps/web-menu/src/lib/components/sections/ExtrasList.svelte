@@ -10,7 +10,7 @@
 	 */
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 	import { isReadyForDisplay, displayName, secondaryName } from '$lib/domain/menuItem';
 
 	/** Heading shown above the list. */

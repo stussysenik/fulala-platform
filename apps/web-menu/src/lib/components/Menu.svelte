@@ -2,8 +2,8 @@
 	import { browser } from '$app/environment';
 	import Category from './Category.svelte';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../convex/_generated/api';
-	import type { Doc, Id } from '../../../convex/_generated/dataModel';
+	import { api } from '$canonical/_generated/api';
+	import type { Doc, Id } from '$canonical/_generated/dataModel';
 	import { isReadyForDisplay } from '$lib/domain/menuItem';
 
 	type CategoryDoc = Doc<'categories'>;

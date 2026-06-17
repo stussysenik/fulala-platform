@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import { api } from '$canonical/_generated/api';
   import { AdminHeader } from '$lib/components/admin';
+  import StaffLangToggle from '$lib/components/admin/StaffLangToggle.svelte';
+  import { st } from '$lib/i18n/staff.svelte';
   import { Button } from '$lib/components/ui';
 
   const client = useConvexClient();
@@ -501,8 +503,8 @@
 </svelte:head>
 
 <AdminHeader
-  title="Floor Plan"
-  subtitle="Drag to rearrange · click a table to edit"
+  title={st('floorPlan')}
+  subtitle={st('floorPlanSubtitle')}
   breadcrumbs={[
     { label: 'Admin', href: '/admin' },
     { label: 'Tables', href: '/admin/tables' },
@@ -510,13 +512,16 @@
   ]}
 >
   {#snippet actions()}
+    <!-- Language: EN / 中 / both -->
+    <StaffLangToggle />
+
     <!-- Add table -->
     <button
       onclick={addTable}
       disabled={locked}
       class="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-all hover:bg-neutral-50 disabled:opacity-40"
     >
-      <span class="text-base leading-none">＋</span> Add table
+      <span class="text-base leading-none">＋</span> {st('addTable')}
     </button>
 
     <!-- Lock toggle -->
@@ -525,10 +530,9 @@
       class="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all {locked
         ? 'border border-amber-300 bg-amber-50 text-amber-700'
         : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'}"
-      title={locked ? 'Layout locked — click to unlock' : 'Lock layout to prevent edits'}
     >
       <span class="text-base leading-none">{locked ? '🔒' : '🔓'}</span>
-      {locked ? 'Locked' : 'Lock'}
+      {locked ? st('locked') : st('lock')}
     </button>
 
     <!-- Party mode toggle -->
@@ -539,10 +543,10 @@
         : 'border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'}"
     >
       <span class="text-base">{partyMode ? '🎉' : '🎨'}</span>
-      {partyMode ? 'Party Mode ON' : 'Party Mode'}
+      {partyMode ? st('partyModeOn') : st('partyMode')}
     </button>
     <a href="/admin/tables">
-      <Button variant="secondary">List View</Button>
+      <Button variant="secondary">{st('listView')}</Button>
     </a>
   {/snippet}
 </AdminHeader>
@@ -559,7 +563,7 @@
       <span>{floor.name}</span>
       <span class="text-xs text-neutral-400">{floor.tableCount}</span>
       {#if floor.isActive}
-        <span class="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700">LIVE</span>
+        <span class="rounded-full bg-green-100 px-1.5 py-0.5 text-[10px] font-semibold text-green-700">{st('live')}</span>
       {/if}
     </button>
   {/each}
@@ -568,7 +572,7 @@
     onclick={addFloor}
     class="flex items-center gap-1 rounded-lg border border-dashed border-neutral-300 px-3 py-1.5 text-sm text-neutral-500 hover:bg-neutral-50"
   >
-    <span class="text-base leading-none">＋</span> Floor
+    <span class="text-base leading-none">＋</span> {st('floor')}
   </button>
 
   {#if selectedFloorId && floorPlanQuery.data && !floorPlanQuery.data.isActive}
@@ -577,7 +581,7 @@
       class="ml-auto rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100"
       title="Make this the live floor customers' QR codes resolve to"
     >
-      Set as live floor
+      {st('setLiveFloor')}
     </button>
   {/if}
 </div>
@@ -587,41 +591,41 @@
   <div class="flex items-center gap-1.5">
     <span class="h-2 w-2 rounded-full bg-neutral-300"></span>
     <span class="font-semibold text-neutral-900">{counts.occupancyPct}%</span>
-    <span class="text-neutral-400">occupied</span>
+    <span class="text-neutral-400">{st('capOccupied')}</span>
   </div>
   <div class="h-4 w-px bg-neutral-100"></div>
   <div class="flex items-center gap-1.5">
     <span class="h-2 w-2 rounded-full bg-green-500"></span>
     <span class="font-semibold text-green-700">{counts.available}</span>
-    <span class="text-neutral-400">free</span>
+    <span class="text-neutral-400">{st('capFree')}</span>
   </div>
   <div class="flex items-center gap-1.5">
     <span class="h-2 w-2 rounded-full bg-red-500"></span>
     <span class="font-semibold text-red-700">{counts.occupied}</span>
-    <span class="text-neutral-400">seated</span>
+    <span class="text-neutral-400">{st('capSeated')}</span>
   </div>
   <div class="flex items-center gap-1.5">
     <span class="h-2 w-2 rounded-full bg-yellow-500"></span>
     <span class="font-semibold text-yellow-700">{counts.reserved}</span>
-    <span class="text-neutral-400">reserved</span>
+    <span class="text-neutral-400">{st('capReserved')}</span>
   </div>
   <div class="flex items-center gap-1.5">
     <span class="h-2 w-2 rounded-full bg-blue-500"></span>
     <span class="font-semibold text-blue-700">{counts.cleaning}</span>
-    <span class="text-neutral-400">cleaning</span>
+    <span class="text-neutral-400">{st('capCleaning')}</span>
   </div>
   <div class="ml-auto text-neutral-400">
-    {counts.seatedGuests}/{counts.totalSeats} guests
+    {counts.seatedGuests}/{counts.totalSeats} {st('capGuests')}
   </div>
 
   {#if locked}
-    <div class="ml-2 flex items-center gap-1 text-xs font-medium text-amber-600">🔒 Layout locked</div>
+    <div class="ml-2 flex items-center gap-1 text-xs font-medium text-amber-600">🔒 {st('hintLocked')}</div>
   {:else if partyMode}
     <div class="ml-2 text-xs font-medium text-fuchsia-600">
-      Click a table to assign a color
+      {st('hintAssignColor')}
     </div>
   {:else}
-    <div class="text-xs text-neutral-300">Click = edit · Drag = move</div>
+    <div class="text-xs text-neutral-300">{st('hintEdit')}</div>
   {/if}
 </div>
 
@@ -631,8 +635,8 @@
     <div class="flex h-full items-center justify-center text-neutral-400">Loading…</div>
   {:else if !floorPlanQuery.data || floorPlanQuery.data.tables.length === 0}
     <div class="pointer-events-none flex h-full flex-col items-center justify-center gap-3 text-neutral-500">
-      <p>No tables on this floor yet.</p>
-      <p class="text-sm text-neutral-400">Use “＋ Add table” above to place one.</p>
+      <p>{st('emptyNoTables')}</p>
+      <p class="text-sm text-neutral-400">{st('emptyUseAdd')}</p>
     </div>
   {/if}
 
@@ -655,7 +659,7 @@
       onclick={(e) => e.stopPropagation()}
     >
       <div class="rounded-xl border border-neutral-200 bg-white p-3 shadow-xl">
-        <p class="mb-2 text-xs font-medium text-neutral-500">Table color</p>
+        <p class="mb-2 text-xs font-medium text-neutral-500">{st('tableColor')}</p>
         <div class="grid grid-cols-6 gap-1.5">
           {#each PARTY_COLORS as { label, value }}
             <button
@@ -671,7 +675,7 @@
             onclick={() => applyColor(null)}
             class="flex-1 rounded-lg border border-neutral-200 px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-50"
           >
-            Clear color
+            {st('clearColor')}
           </button>
           <button
             onclick={() => (pickerTableId = null)}
@@ -696,7 +700,7 @@
     >
       <div class="w-60 rounded-xl border border-neutral-200 bg-white p-3 shadow-xl">
         <!-- Title -->
-        <label class="mb-1 block text-xs font-medium text-neutral-500" for="edit-name">Title</label>
+        <label class="mb-1 block text-xs font-medium text-neutral-500" for="edit-name">{st('title')}</label>
         <input
           id="edit-name"
           bind:value={editDraft.name}
@@ -706,7 +710,7 @@
         />
 
         <!-- Person count -->
-        <p class="mt-3 mb-1 text-xs font-medium text-neutral-500">Person count</p>
+        <p class="mt-3 mb-1 text-xs font-medium text-neutral-500">{st('personCount')}</p>
         <div class="flex items-center gap-2">
           <button
             onclick={() => stepCapacity(-1)}
@@ -719,32 +723,32 @@
             class="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-50"
             aria-label="Increase person count"
           >+</button>
-          <span class="ml-1 text-xs text-neutral-400">seats</span>
+          <span class="ml-1 text-xs text-neutral-400">{st('seats')}</span>
         </div>
 
         <!-- Status -->
-        <p class="mt-3 mb-1 text-xs font-medium text-neutral-500">Status</p>
+        <p class="mt-3 mb-1 text-xs font-medium text-neutral-500">{st('statusLabel')}</p>
         <div class="grid grid-cols-2 gap-1.5">
           {#each STATUSES as status}
             <button
               onclick={() => setEditStatus(status)}
-              class="rounded-lg border px-2 py-1 text-xs capitalize transition-colors {editDraft.status === status
+              class="rounded-lg border px-2 py-1 text-xs transition-colors {editDraft.status === status
                 ? 'border-indigo-300 bg-indigo-50 font-semibold text-indigo-700'
                 : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'}"
-            >{status}</button>
+            >{st(status)}</button>
           {/each}
         </div>
 
         <!-- Shape -->
-        <p class="mt-3 mb-1 text-xs font-medium text-neutral-500">Shape</p>
+        <p class="mt-3 mb-1 text-xs font-medium text-neutral-500">{st('shapeLabel')}</p>
         <div class="grid grid-cols-3 gap-1.5">
           {#each SHAPES as shape}
             <button
               onclick={() => (editDraft.shape = shape)}
-              class="rounded-lg border px-2 py-1 text-xs capitalize transition-colors {editDraft.shape === shape
+              class="rounded-lg border px-2 py-1 text-xs transition-colors {editDraft.shape === shape
                 ? 'border-indigo-300 bg-indigo-50 font-semibold text-indigo-700'
                 : 'border-neutral-200 text-neutral-500 hover:bg-neutral-50'}"
-            >{shape}</button>
+            >{st(shape)}</button>
           {/each}
         </div>
 
@@ -754,11 +758,11 @@
             onclick={saveEdit}
             disabled={!editDraft.name.trim()}
             class="flex-1 rounded-lg bg-indigo-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
-          >Save</button>
+          >{st('save')}</button>
           <button
             onclick={() => (editTableId = null)}
             class="rounded-lg border border-neutral-200 px-2 py-1.5 text-xs text-neutral-400 hover:bg-neutral-50"
-          >Cancel</button>
+          >{st('cancel')}</button>
         </div>
 
         <!-- Remove table -->
@@ -766,7 +770,7 @@
           <button
             onclick={deleteTable}
             class="w-full rounded-lg px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-          >Remove table</button>
+          >{st('removeTable')}</button>
           {#if removeError}
             <p class="mt-1 text-center text-[11px] text-red-500">{removeError}</p>
           {/if}
@@ -781,7 +785,7 @@
   {#each Object.entries({ available: '#16a34a', occupied: '#dc2626', reserved: '#ca8a04', cleaning: '#2563eb' }) as [status, color]}
     <span class="flex items-center gap-1.5">
       <span class="h-2.5 w-2.5 rounded-full" style="background: {color}"></span>
-      {status}
+      {st(status)}
     </span>
   {/each}
   {#if partyMode}

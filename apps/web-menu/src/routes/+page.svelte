@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 	import AnalyticsTracker from '$lib/components/AnalyticsTracker.svelte';
 	import CurrencyLens from '$lib/components/CurrencyLens.svelte';
 	import LanguageToggle from '$lib/components/LanguageToggle.svelte';

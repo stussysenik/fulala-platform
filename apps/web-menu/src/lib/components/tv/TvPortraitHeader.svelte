@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 
 	export let currentTime: string = '';
 	/** Holiday decor: extra emoji after the brand while a holiday is enabled. */

@@ -11,7 +11,7 @@
 	 */
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import SectionTitle from '../atoms/SectionTitle.svelte';
 	import { isReadyForDisplay, displayName, secondaryName } from '$lib/domain/menuItem';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import TvMenuItem from './TvMenuItem.svelte';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 
 	export let category: Doc<'categories'>;
 	export let items: Doc<'menuItems'>[];

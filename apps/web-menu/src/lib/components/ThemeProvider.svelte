@@ -3,7 +3,7 @@
   import { writable, type Writable } from "svelte/store";
   import { browser } from "$app/environment";
   import { useQuery } from "$lib/convex";
-  import { api } from "../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
   import {
     defaultTheme,
     themeToCssVars,

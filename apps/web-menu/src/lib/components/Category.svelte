@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import MenuItem from './MenuItem.svelte';
-	import type { Doc } from '../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import { lang } from '$lib/i18n/store';
 
 	export let category: Doc<'categories'>;

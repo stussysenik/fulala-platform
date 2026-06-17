@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { useQuery, useMutation } from '$lib/convex';
-	import { api } from '../../../convex/_generated/api';
-	import type { Doc } from '../../../convex/_generated/dataModel';
+	import { api } from '$canonical/_generated/api';
+	import type { Doc } from '$canonical/_generated/dataModel';
 
 	import LayoutRenderer from '$lib/components/layouts/LayoutRenderer.svelte';
 	import ModifierSelector from '$lib/components/modifiers/ModifierSelector.svelte';

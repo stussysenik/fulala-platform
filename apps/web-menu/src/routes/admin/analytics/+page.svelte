@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/environment";
   import { useQuery } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
 
   // Get analytics data (only on browser)
   const summary = browser ? useQuery(api.analytics.getSummary, {}) : null;

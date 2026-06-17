@@ -7,7 +7,7 @@
 	 */
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 	import SectionRenderer from '$lib/components/sections/SectionRenderer.svelte';
 	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
 

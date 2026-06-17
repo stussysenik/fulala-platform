@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser, dev } from '$app/environment';
 	import { useQuery, useMutation } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { api } from '$canonical/_generated/api';
 	import { onMount } from 'svelte';
 	import type { ComponentType } from 'svelte';
 

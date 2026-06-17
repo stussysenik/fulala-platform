@@ -31,7 +31,7 @@
       {#if mounted}
         <div in:fly={{ y: 20, duration: 500, delay: 300 }} class="mb-5 md:mb-6">
           <h1
-            class="text-4xl md:text-6xl lg:text-7xl text-fulala-red text-shadow leading-[0.95]"
+            class="font-display text-5xl md:text-7xl lg:text-8xl text-fulala-red text-shadow leading-[0.95]"
           >
             {getT().heroTagline1}<br />
             <span class="text-ink-black">{getT().heroTagline2}</span>
@@ -47,12 +47,18 @@
 
         <!-- Tier 3: CTAs — clear primary action + secondary -->
         <div in:fly={{ y: 20, duration: 500, delay: 500 }} class="flex flex-wrap gap-4 justify-center">
-          <a href="/menu" class="btn-primary text-lg px-8 py-3">
-            {getT().viewMenu}
-          </a>
-          <a href="/story" class="btn-secondary px-8 py-3">
-            {getT().ourStory}
-          </a>
+          <span class="menu-cta">
+            <MenuBubble />
+            <a href="/menu" class="btn-primary text-lg px-8 py-3">
+              {getT().viewMenu}
+            </a>
+          </span>
+          <span class="story-cta">
+            <StoryBubble />
+            <a href="/story" class="btn-secondary px-8 py-3">
+              {getT().ourStory}
+            </a>
+          </span>
         </div>
       {/if}
     </div>
@@ -123,6 +129,13 @@
 </section>
 
 <style>
+  /* CTA wrappers: anchor the hand-inked hover bubbles above each button */
+  .menu-cta,
+  .story-cta {
+    position: relative;
+    display: inline-flex;
+  }
+
   .tiger-mascot {
     width: 120px;
     height: 120px;

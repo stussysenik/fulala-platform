@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import { api } from '$canonical/_generated/api';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import DimSumGrid from './DimSumGrid.svelte';
 	import CardGrid from './CardGrid.svelte';
 	import TraditionalChineseGrid from './TraditionalChineseGrid.svelte';

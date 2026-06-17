@@ -1,9 +1,9 @@
 <script lang="ts">
   import { useQuery, useConvexClient } from 'convex-svelte';
-  import { api } from '$convex/_generated/api';
+  import { api } from '$canonical/_generated/api';
   import { AdminHeader } from '$lib/components/admin';
   import { Button, Input, Select, Card, Badge, Dialog, DataTable } from '$lib/components/ui';
-  import type { Id } from '../../../../convex/_generated/dataModel';
+  import type { Id } from '$canonical/_generated/dataModel';
 
   // Convex client for mutations
   const client = useConvexClient();

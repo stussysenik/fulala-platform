@@ -33,12 +33,16 @@
   // Effective currency: use lens store if set, otherwise fall back to mode-specific logic
   $: effectiveCurrency = $currencyLens ?? displayCurrencies[0] ?? baseCurrency;
 
-  // Convert and format a price for a specific currency
+  // Convert and format a price for a specific currency.
+  // Prices arrive in haléř (Cents) — the canonical money unit shared with the
+  // order/payment kernel — so divide by 100 to reach whole base-currency units
+  // before applying exchange rates and locale formatting.
   function getFormattedPrice(
     cents: number,
     targetCurrency: CurrencyCode
   ): string {
-    const converted = convertPrice(cents, baseCurrency, targetCurrency, rates);
+    const baseUnits = cents / 100;
+    const converted = convertPrice(baseUnits, baseCurrency, targetCurrency, rates);
     return formatCurrency(converted, targetCurrency, showSymbols, compactMode);
   }
 

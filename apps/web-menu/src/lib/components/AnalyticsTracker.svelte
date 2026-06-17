@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from "svelte";
   import { browser } from "$app/environment";
   import { useMutation } from "$lib/convex";
-  import { api } from "../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
 
   export let displayType: "mobile" | "tv" = "mobile";
 

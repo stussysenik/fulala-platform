@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useQuery, useConvexClient } from 'convex-svelte';
-  import { api } from '$convex/_generated/api';
+  import { api } from '$canonical/_generated/api';
   import { Button, Card, Tabs } from '$lib/components/ui';
   import { getT } from '$lib/i18n/store.svelte';
 

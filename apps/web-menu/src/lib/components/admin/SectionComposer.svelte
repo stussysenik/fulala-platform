@@ -24,8 +24,8 @@
   import { cubicOut } from "svelte/easing";
   import { Collapsible } from "bits-ui";
   import { useQuery, useMutation } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
-  import type { Id } from "../../../../convex/_generated/dataModel";
+  import { api } from "$canonical/_generated/api";
+  import type { Id } from "$canonical/_generated/dataModel";
   import { SECTION_REGISTRY } from "../sections/registry";
   import SectionItemsEditor from "./SectionItemsEditor.svelte";
   import {

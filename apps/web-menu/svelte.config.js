@@ -8,7 +8,10 @@ const config = {
 		adapter: adapter({
 			runtime: 'nodejs20.x',
 			regions: ['fra1']
-		})
+		}),
+		alias: {
+			$canonical: '../../packages/backend/convex'
+		}
 	}
 };
 

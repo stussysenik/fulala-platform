@@ -173,3 +173,136 @@ export const getPageSettings = query({
 		return row ? ((row.value as Record<string, PageSettings>) ?? {}) : {};
 	},
 });
+
+// ── Theme ─────────────────────────────────────────────────────────────────────
+// The visual theme drives every menu surface's CSS variables (fonts, colors,
+// spacing, TV scale). It is read by the layout-level <ThemeProvider>, so a
+// MISSING `getTheme` path tears down the whole Convex websocket on every page
+// (FunctionPathNotFound → reconnect loop → blank menu). It must therefore live
+// in the canonical backend, returning `defaultTheme` when unconfigured so an
+// un-seeded deployment still renders the house style.
+
+const THEME_KEY = 'theme';
+
+/** Shape consumed by the menu surfaces' ThemeProvider/components. */
+export interface ThemeConfig {
+	fonts: { headline: string; body: string; price: string };
+	typography: {
+		headlineSize: string;
+		subheadlineSize: string;
+		bodySize: string;
+		priceSize: string;
+		allergenSize: string;
+		lineSpacing: number;
+	};
+	colors: {
+		text: string;
+		textMuted: string;
+		price: string;
+		background: string;
+		surface: string;
+		accent: string;
+		available: string;
+		unavailable: string;
+		border: string;
+	};
+	spacing: { scale: number; itemGap: string; categoryGap: string };
+	display: {
+		showCurrencySymbol: boolean;
+		priceAlignment: 'left' | 'right' | 'dots';
+		showImages: boolean;
+		imageSize: 'small' | 'medium' | 'large';
+	};
+	tv: { scaleFactor: number; columnCount: number };
+	currency: {
+		baseCurrency: 'CZK' | 'EUR' | 'USD' | 'CNY';
+		displayCurrencies: ('CZK' | 'EUR' | 'USD' | 'CNY')[];
+		displayMode: 'single' | 'multi' | 'toggle';
+		rates: { CZK: number; EUR: number; USD: number; CNY: number };
+		showSymbols: boolean;
+		compactMode: boolean;
+	};
+}
+
+/** House default — Fulala style. Ported verbatim from the legacy web-menu backend. */
+export const defaultTheme: ThemeConfig = {
+	fonts: {
+		headline: 'Cormorant Garamond, serif',
+		body: 'Inter, sans-serif',
+		price: 'DM Mono, monospace',
+	},
+	typography: {
+		headlineSize: '1.75rem',
+		subheadlineSize: '1.25rem',
+		bodySize: '1rem',
+		priceSize: '1.125rem',
+		allergenSize: '0.8125rem',
+		lineSpacing: 1.6,
+	},
+	colors: {
+		text: '#2C2C2C',
+		textMuted: '#6B6B6B',
+		price: '#16a34a',
+		background: '#FFFFFF',
+		surface: '#FFFFFF',
+		accent: '#E83636',
+		available: '#2d5016',
+		unavailable: '#dc2626',
+		border: '#E8E8E4',
+	},
+	spacing: { scale: 1.25, itemGap: '1.25rem', categoryGap: '2.5rem' },
+	display: {
+		showCurrencySymbol: true,
+		priceAlignment: 'right',
+		showImages: true,
+		imageSize: 'large',
+	},
+	tv: { scaleFactor: 1.5, columnCount: 3 },
+	currency: {
+		baseCurrency: 'CZK',
+		displayCurrencies: ['CZK', 'EUR'],
+		displayMode: 'single',
+		rates: { CZK: 1, EUR: 0.039, USD: 0.042, CNY: 0.31 },
+		showSymbols: true,
+		compactMode: true,
+	},
+};
+
+/** Effective theme, or the house default when unconfigured. */
+export const getTheme = query({
+	args: {},
+	handler: async (ctx): Promise<ThemeConfig> => {
+		const row = await ctx.db
+			.query('settings')
+			.withIndex('by_key', (q) => q.eq('key', THEME_KEY))
+			.unique();
+		return row ? (row.value as ThemeConfig) : defaultTheme;
+	},
+});
+
+// ── Customer info ──────────────────────────────────────────────────────────────
+// Free-form info cards shown above the menu (hours, contact, notices). Read by
+// the home page's <CustomerInfo>; returns null when unconfigured.
+
+const CUSTOMER_INFO_KEY = 'customer-info';
+
+type CustomerInfo = {
+	sections: {
+		title: string;
+		titleLocal?: string;
+		description: string;
+		descriptionLocal?: string;
+	}[];
+};
+
+/** Customer-info cards, or null when none are configured. */
+export const getCustomerInfo = query({
+	args: {},
+	handler: async (ctx): Promise<CustomerInfo | null> => {
+		const row = await ctx.db
+			.query('settings')
+			.withIndex('by_key', (q) => q.eq('key', CUSTOMER_INFO_KEY))
+			.unique();
+		return row ? (row.value as CustomerInfo) : null;
+	},
+});

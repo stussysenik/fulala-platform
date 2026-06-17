@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import type { Writable } from 'svelte/store';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import type { ThemeConfig } from '$lib/theme/defaults';
 	import { defaultTheme } from '$lib/theme/defaults';
 	import PriceDisplay from '../PriceDisplay.svelte';

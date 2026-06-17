@@ -6,7 +6,7 @@
 	import MenuItemImage from './MenuItemImage.svelte';
 	import AllergenBadge from './AllergenBadge.svelte';
 	import { getAllergenDisplayName, getAllergenByCode } from '$lib/allergens';
-	import type { Doc } from '../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import type { ThemeConfig } from '$lib/theme/defaults';
 	import { defaultTheme } from '$lib/theme/defaults';
 	import { lang, t } from '$lib/i18n/store';
@@ -44,9 +44,9 @@
 		return () => observer.disconnect();
 	});
 
-	// Format price for aria-label
+	// Format price for aria-label. `price` is in haléř (Cents) — divide to crowns.
 	function formatPriceLabel(price: number): string {
-		return `${price} Kč`;
+		return `${Math.round(price / 100)} Kč`;
 	}
 
 	// Check if item was recently modified (within last 5 minutes)

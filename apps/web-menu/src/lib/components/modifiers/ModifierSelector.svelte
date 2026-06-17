@@ -6,7 +6,7 @@
 	 * "the button enabled" and "the server accepts" can never disagree.
 	 */
 	import { createEventDispatcher } from 'svelte';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import PriceDisplay from '../PriceDisplay.svelte';
 	import DietaryTags from '../DietaryTags.svelte';
 	import {

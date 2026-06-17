@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useQuery, useConvexClient } from 'convex-svelte';
-  import { api } from '$convex/_generated/api';
+  import { api } from '$canonical/_generated/api';
   import { AdminHeader } from '$lib/components/admin';
   import { Button, Card, Badge, Dialog, Input, Select, Tabs } from '$lib/components/ui';
 

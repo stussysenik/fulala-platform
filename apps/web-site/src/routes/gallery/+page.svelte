@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useQuery } from 'convex-svelte';
-  import { api } from '$convex/_generated/api';
+  import { api } from '$canonical/_generated/api';
   import { fade, scale } from 'svelte/transition';
 
   // Queries - convex-svelte returns {isLoading, error, data}

@@ -6,13 +6,14 @@
 
   let mobileMenuOpen = $state(false);
 
-  const navHrefs = ['/', '/menu', '/reservations', '/story', '/contact'] as const;
+  const navHrefs = ['/', '/menu', '/order', '/reservations', '/story', '/contact'] as const;
 
   function getNavLinks() {
     const t = getT();
     return [
       { href: '/', label: t.navHome },
       { href: '/menu', label: t.navMenu },
+      { href: '/order', label: t.navOrder },
       { href: '/reservations', label: t.navReservations },
       { href: '/story', label: t.navStory },
       { href: '/contact', label: t.navContact },

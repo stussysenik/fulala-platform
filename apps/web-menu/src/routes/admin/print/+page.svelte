@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/environment";
   import { useQuery } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
   import PrintableMenu from "$lib/components/print/PrintableMenu.svelte";
 
   const fullMenu = browser ? useQuery(api.menu.getFullMenu, {}) : null;

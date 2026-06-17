@@ -76,7 +76,7 @@
   }
 
   .bubble-fill {
-    fill: #fffdf8;
+    fill: #ffffff;
     opacity: 0;
     transition: opacity 0.4s ease 0.05s;
   }

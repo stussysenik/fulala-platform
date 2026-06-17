@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/environment";
   import { useQuery, useMutation } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
   import MenuItemEditor from "$lib/components/admin/MenuItemEditor.svelte";
   import ImagePicker from "$lib/components/admin/ImagePicker.svelte";
   import { displayName, secondaryName, menuItemReadiness, readinessSummary } from "$lib/domain/menuItem";

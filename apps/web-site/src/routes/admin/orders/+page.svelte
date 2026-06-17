@@ -1,6 +1,7 @@
 <script lang="ts">
   import { useQuery, useConvexClient } from 'convex-svelte';
-  import { api } from '$convex/_generated/api';
+  import { page } from '$app/stores';
+  import { api } from '$canonical/_generated/api';
   import { AdminHeader } from '$lib/components/admin';
   import { Button, Card, Badge, Tabs, Dialog } from '$lib/components/ui';
 
@@ -8,22 +9,30 @@
   const client = useConvexClient();
 
   // Queries
-  const ordersQuery = useQuery(api.orders.list, () => ({}));
+  const ordersQuery = useQuery(api.orders.listBoard, () => ({}));
   const orderStatsQuery = useQuery(api.orders.getStats, () => ({}));
 
   // State
   let activeTab = $state('all');
-  let selectedOrder = $state<NonNullable<typeof ordersQuery.data>[number] | null>(null);
+
+  // Deep-linkable live views: /admin/orders?status=ready jumps straight to a
+  // filtered, real-time status board.
+  $effect(() => {
+    const s = $page.url.searchParams.get('status');
+    if (s) activeTab = s;
+  });
+  let selectedOrder = $state<any>(null);
   let showOrderDetails = $state(false);
 
   const tabs = $derived(() => {
     const stats = orderStatsQuery.data;
     return [
-      { id: 'all', label: 'All Orders' },
-      { id: 'pending', label: 'Pending', badge: stats?.pendingCount },
-      { id: 'preparing', label: 'Preparing', badge: stats?.preparingCount },
-      { id: 'ready', label: 'Ready', badge: stats?.readyCount },
-      { id: 'completed', label: 'Completed' },
+      { id: 'all', label: 'Board' },
+      { id: 'submitted', label: 'Submitted', badge: stats?.byStatus?.['submitted'] },
+      { id: 'confirmed', label: 'Confirmed', badge: stats?.byStatus?.['confirmed'] },
+      { id: 'preparing', label: 'Preparing', badge: stats?.byStatus?.['preparing'] },
+      { id: 'ready', label: 'Ready', badge: stats?.byStatus?.['ready'] },
+      { id: 'served', label: 'Served', badge: stats?.byStatus?.['served'] },
     ];
   });
 
@@ -35,7 +44,8 @@
   });
 
   const statusColors: Record<string, 'warning' | 'info' | 'success' | 'danger' | 'default'> = {
-    pending: 'warning',
+    draft: 'default',
+    submitted: 'warning',
     confirmed: 'info',
     preparing: 'info',
     ready: 'success',
@@ -45,32 +55,45 @@
   };
 
   const nextStatus: Record<string, string> = {
-    pending: 'confirmed',
+    submitted: 'confirmed',
     confirmed: 'preparing',
     preparing: 'ready',
     ready: 'served',
     served: 'completed',
   };
 
-  function viewOrder(order: NonNullable<typeof selectedOrder>) {
+  const nextLabels: Record<string, string> = {
+    submitted: 'Confirm',
+    confirmed: 'Start Preparing',
+    preparing: 'Mark Ready',
+    ready: 'Mark Served',
+    served: 'Complete',
+  };
+
+  function viewOrder(order: any) {
     selectedOrder = order;
     showOrderDetails = true;
   }
 
-  async function advanceStatus(order: NonNullable<typeof selectedOrder>) {
+  async function advanceStatus(order: any) {
     const next = nextStatus[order.status];
     if (next) {
-      await client.mutation(api.orders.updateStatus, {
-        id: order._id,
-        status: next as any,
+      await client.mutation(api.orders.transitionOrder, {
+        orderId: order._id,
+        to: next as any,
+        expectedVersion: order.stateVersion
       });
     }
   }
 
-  async function cancelOrder(order: NonNullable<typeof selectedOrder>) {
-    await client.mutation(api.orders.updateStatus, {
-      id: order._id,
-      status: 'cancelled',
+  async function cancelOrder(order: any) {
+    const reason = prompt('Reason for cancellation:');
+    if (!reason) return;
+    await client.mutation(api.orders.transitionOrder, {
+      orderId: order._id,
+      to: 'cancelled',
+      expectedVersion: order.stateVersion,
+      reason
     });
     showOrderDetails = false;
     selectedOrder = null;
@@ -81,6 +104,10 @@
       hour: '2-digit',
       minute: '2-digit',
     });
+  }
+
+  function czk(cents: number): string {
+    return (cents / 100).toLocaleString('cs-CZ') + ' Kč';
   }
 </script>
 
@@ -97,7 +124,7 @@
 <!-- Stats -->
 <div class="mb-6 grid gap-4 sm:grid-cols-4">
   <Card class="text-center">
-    <p class="text-2xl font-bold text-neutral-900">{orderStatsQuery.data?.totalToday ?? 0}</p>
+    <p class="text-2xl font-bold text-neutral-900">{orderStatsQuery.data?.todayCount ?? 0}</p>
     <p class="text-sm text-neutral-500">Today's Orders</p>
   </Card>
   <Card class="text-center">
@@ -105,12 +132,12 @@
     <p class="text-sm text-neutral-500">Active</p>
   </Card>
   <Card class="text-center">
-    <p class="text-2xl font-bold text-green-600">{orderStatsQuery.data?.completedToday ?? 0}</p>
+    <p class="text-2xl font-bold text-green-600">{orderStatsQuery.data?.completedCount ?? 0}</p>
     <p class="text-sm text-neutral-500">Completed</p>
   </Card>
   <Card class="text-center">
-    <p class="text-2xl font-bold text-neutral-900">{(orderStatsQuery.data?.revenueToday ?? 0).toLocaleString()} Kč</p>
-    <p class="text-sm text-neutral-500">Revenue</p>
+    <p class="text-2xl font-bold text-neutral-900">{czk(orderStatsQuery.data?.revenueToday ?? 0)}</p>
+    <p class="text-sm text-neutral-500">Revenue Today</p>
   </Card>
 </div>
 
@@ -123,7 +150,7 @@
 
 <!-- Orders Grid -->
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  {#if ordersQuery.data === undefined}
+  {#if ordersQuery.isLoading}
     {#each Array(6) as _}
       <Card>
         <div class="animate-pulse space-y-3">
@@ -143,7 +170,7 @@
       </Card>
     </div>
   {:else}
-    {#each filteredOrders() as order}
+    {#each filteredOrders() as order (order._id)}
       <Card
         interactive
         onclick={() => viewOrder(order)}
@@ -162,8 +189,8 @@
         <div class="mt-3 space-y-1">
           {#each order.items.slice(0, 3) as item}
             <div class="flex justify-between text-sm">
-              <span class="text-neutral-600">{item.quantity}x {item.title}</span>
-              <span class="text-neutral-500">{item.price * item.quantity} Kč</span>
+              <span class="text-neutral-600">{item.quantity}x {item.nameSnapshot}</span>
+              <span class="text-neutral-500">{czk(item.unitPrice * item.quantity)}</span>
             </div>
           {/each}
           {#if order.items.length > 3}
@@ -172,17 +199,13 @@
         </div>
 
         <div class="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3">
-          <span class="font-bold text-neutral-900">{order.total} Kč</span>
+          <span class="font-bold text-neutral-900">{czk(order.total)}</span>
           {#if nextStatus[order.status]}
             <Button
               size="sm"
               onclick={(e) => { e.stopPropagation(); advanceStatus(order); }}
             >
-              {nextStatus[order.status] === 'confirmed' ? 'Confirm' : ''}
-              {nextStatus[order.status] === 'preparing' ? 'Start Preparing' : ''}
-              {nextStatus[order.status] === 'ready' ? 'Mark Ready' : ''}
-              {nextStatus[order.status] === 'served' ? 'Mark Served' : ''}
-              {nextStatus[order.status] === 'completed' ? 'Complete' : ''}
+              {nextLabels[order.status]}
             </Button>
           {/if}
         </div>
@@ -203,18 +226,22 @@
         <Badge variant={statusColors[selectedOrder.status]} size="lg">
           {selectedOrder.status}
         </Badge>
-        <span class="text-sm text-neutral-500">
-          {new Date(selectedOrder.createdAt).toLocaleString('cs-CZ')}
-        </span>
+        <div class="text-right">
+          <p class="text-sm text-neutral-500">
+            {new Date(selectedOrder.createdAt).toLocaleString('cs-CZ')}
+          </p>
+          {#if selectedOrder.scheduledFor}
+            <p class="text-xs font-bold text-fulala-red mt-1">
+              Vyzvednutí: {new Date(selectedOrder.scheduledFor).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}
+            </p>
+          {/if}
+        </div>
       </div>
 
       {#if selectedOrder.customerName}
         <div class="rounded-lg bg-neutral-50 p-3">
           <p class="text-sm font-medium text-neutral-500">Customer</p>
           <p class="text-neutral-900">{selectedOrder.customerName}</p>
-          {#if selectedOrder.customerPhone}
-            <p class="text-sm text-neutral-500">{selectedOrder.customerPhone}</p>
-          {/if}
         </div>
       {/if}
 
@@ -224,12 +251,15 @@
           {#each selectedOrder.items as item}
             <div class="flex items-center justify-between rounded-lg bg-neutral-50 p-3">
               <div>
-                <p class="font-medium text-neutral-900">{item.quantity}x {item.title}</p>
+                <p class="font-medium text-neutral-900">{item.quantity}x {item.nameSnapshot}</p>
+                {#if item.selectedOptions}
+                  <p class="text-xs text-neutral-500">{Object.values(item.selectedOptions).join(' · ')}</p>
+                {/if}
                 {#if item.notes}
                   <p class="text-sm text-neutral-500">{item.notes}</p>
                 {/if}
               </div>
-              <p class="font-medium text-neutral-900">{item.price * item.quantity} Kč</p>
+              <p class="font-medium text-neutral-900">{czk(item.unitPrice * item.quantity)}</p>
             </div>
           {/each}
         </div>
@@ -238,15 +268,20 @@
       <div class="border-t border-neutral-200 pt-4">
         <div class="flex justify-between text-sm">
           <span class="text-neutral-500">Subtotal</span>
-          <span>{selectedOrder.subtotal} Kč</span>
+          <span>{czk(selectedOrder.subtotal)}</span>
         </div>
         <div class="flex justify-between text-sm">
-          <span class="text-neutral-500">Tax (21%)</span>
-          <span>{selectedOrder.tax} Kč</span>
+          <span class="text-neutral-500">VAT ({selectedOrder.vatRate * 100}%)</span>
+          <span>{czk(selectedOrder.tax)}</span>
         </div>
         <div class="mt-2 flex justify-between text-lg font-bold">
-          <span>Total</span>
-          <span>{selectedOrder.total} Kč</span>
+          <div class="flex items-center gap-2">
+            <span>Total</span>
+            <Badge variant={selectedOrder.settled ? 'success' : 'warning'}>
+              {selectedOrder.settled ? 'PAID' : 'UNPAID'}
+            </Badge>
+          </div>
+          <span>{czk(selectedOrder.total)}</span>
         </div>
       </div>
 
@@ -268,11 +303,7 @@
     <Button variant="ghost" onclick={() => (showOrderDetails = false)}>Close</Button>
     {#if selectedOrder && nextStatus[selectedOrder.status]}
       <Button onclick={() => selectedOrder && advanceStatus(selectedOrder)}>
-        {nextStatus[selectedOrder.status] === 'confirmed' ? 'Confirm Order' : ''}
-        {nextStatus[selectedOrder.status] === 'preparing' ? 'Start Preparing' : ''}
-        {nextStatus[selectedOrder.status] === 'ready' ? 'Mark as Ready' : ''}
-        {nextStatus[selectedOrder.status] === 'served' ? 'Mark as Served' : ''}
-        {nextStatus[selectedOrder.status] === 'completed' ? 'Complete Order' : ''}
+        {nextLabels[selectedOrder.status]}
       </Button>
     {/if}
   {/snippet}

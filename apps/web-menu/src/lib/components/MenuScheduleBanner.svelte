@@ -1,7 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/environment";
   import { useQuery } from "$lib/convex";
-  import { api } from "../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
   import { lang, t } from '$lib/i18n/store';
 
   const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;

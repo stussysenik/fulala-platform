@@ -3,6 +3,7 @@
   import { page } from '$app/stores';
   import { enhance } from '$app/forms';
   import { AdminSidebar } from '$lib/components/admin';
+  import CommandPalette from '$lib/components/admin/CommandPalette.svelte';
   import type { LayoutData } from './$types';
 
   interface Props {
@@ -23,6 +24,7 @@
   {@render children()}
 {:else}
   <div class="min-h-screen bg-neutral-50">
+    <CommandPalette />
     <AdminSidebar
       collapsed={sidebarCollapsed}
       onToggle={() => (sidebarCollapsed = !sidebarCollapsed)}

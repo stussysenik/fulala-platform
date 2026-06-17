@@ -3,7 +3,7 @@
 	import BilingualName from '../atoms/BilingualName.svelte';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import PriceTag from '../atoms/PriceTag.svelte';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 
 	export let item: Doc<'menuItems'>;
 

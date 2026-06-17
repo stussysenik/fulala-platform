@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { useQuery, useConvexClient } from 'convex-svelte';
-  import { api } from '$convex/_generated/api';
+  import { api } from '$canonical/_generated/api';
   import { Button, Card, Badge } from '$lib/components/ui';
   import { fly, fade } from 'svelte/transition';
 
@@ -13,22 +13,31 @@
 
   // Queries - use arrow function syntax for args
   const qrCodeQuery = useQuery(api.qrCodes.getByCode, () => (tableCode ? { code: tableCode } : 'skip'));
-  const menuItemsQuery = useQuery(api.menu.list, () => ({}));
-  const categoriesQuery = useQuery(api.categories.list, () => ({}));
+  const menuQuery = useQuery(api.menu.getFullMenu, () => ({}));
 
-  // Record scan on mount
+  // Session state
+  let sessionId = $state<string | null>(null);
+
+  // Record scan and open session on mount
   $effect(() => {
     if (tableCode) {
-      client.mutation(api.qrCodes.recordScan, { code: tableCode }).catch(() => {});
+      client.mutation(api.tableSessions.openOnScan, { code: tableCode })
+        .then((res) => {
+          sessionId = res.sessionId;
+        })
+        .catch((err) => {
+          console.error('Failed to open session:', err);
+        });
     }
   });
 
   // Cart state
   interface CartItem {
     menuItemId: string;
-    title: string;
-    price: number;
+    name: string;
+    unitPrice: number;
     quantity: number;
+    selectedOptions?: Record<string, string>;
     notes?: string;
   }
 
@@ -36,25 +45,33 @@
   let activeCategory = $state('all');
   let showCart = $state(false);
   let customerName = $state('');
-  let customerPhone = $state('');
   let orderNotes = $state('');
   let submitting = $state(false);
   let orderSubmitted = $state(false);
   let orderNumber = $state('');
   let selectedTip = $state(10);
 
-  const cartTotal = $derived(cart.reduce((sum, item) => sum + item.price * item.quantity, 0));
+  const cartTotal = $derived(cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
   const cartCount = $derived(cart.reduce((sum, item) => sum + item.quantity, 0));
 
-  const filteredMenuItems = $derived.by(() => {
-    const menuItems = menuItemsQuery.data;
-    if (!menuItems) return [];
-    const available = menuItems.filter((item) => item.isAvailable);
-    if (activeCategory === 'all') return available;
-    return available.filter((item) => item.category === activeCategory);
+  function czk(cents: number): string {
+    return (cents / 100).toLocaleString('cs-CZ') + ' Kč';
+  }
+
+  const categories = $derived.by(() => {
+    const data = menuQuery.data;
+    if (!data) return [];
+    return data.map(c => ({ _id: c._id, name: c.displayName || c.name, slug: c.name }));
   });
 
-  function addToCart(item: NonNullable<typeof menuItemsQuery.data>[number]) {
+  const filteredMenuItems = $derived.by(() => {
+    const data = menuQuery.data;
+    if (!data) return [];
+    if (activeCategory === 'all') return data.flatMap(c => c.items);
+    return data.find(c => c.name === activeCategory)?.items || [];
+  });
+
+  function addToCart(item: any) {
     const existing = cart.find((c) => c.menuItemId === item._id);
     if (existing) {
       existing.quantity += 1;
@@ -64,8 +81,8 @@
         ...cart,
         {
           menuItemId: item._id,
-          title: item.title,
-          price: item.price,
+          name: item.name,
+          unitPrice: item.price,
           quantity: 1,
         },
       ];
@@ -87,33 +104,41 @@
   }
 
   async function submitOrder() {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || !sessionId) return;
 
     submitting = true;
 
     try {
       const qrCode = qrCodeQuery.data;
-      const orderId = await client.mutation(api.orders.create, {
+      const result = await client.mutation(api.orders.placeOrder, {
+        source: 'qr',
+        fulfillment: 'dine-in',
         tableId: qrCode?.tableId || undefined,
+        sessionId: sessionId as any,
         items: cart.map((item) => ({
           menuItemId: item.menuItemId as any,
-          title: item.title,
-          price: item.price,
           quantity: item.quantity,
+          selectedOptions: item.selectedOptions,
           notes: item.notes,
         })),
         customerName: customerName || undefined,
-        customerPhone: customerPhone || undefined,
         notes: orderNotes || undefined,
       });
 
-      // Get order number from response
-      orderNumber = `ORD-${Date.now().toString().slice(-6)}`;
+      // PAYMENT SEAM: In dine-in QR flow, we often allow deferred counter payment
+      await client.mutation(api.payments.capturePayment, {
+        orderId: result.orderId,
+        method: 'pay-at-counter',
+        idempotencyKey: result.orderId
+      });
+
+      orderNumber = result.orderNumber;
       orderSubmitted = true;
       cart = [];
       showCart = false;
     } catch (error) {
       console.error('Order failed:', error);
+      alert((error as Error)?.message || 'Order failed');
     } finally {
       submitting = false;
     }
@@ -174,7 +199,7 @@
         <div class="w-full bg-neutral-50 rounded-3xl p-6 mb-8">
           <div class="flex justify-between items-end mb-4">
             <span class="text-ink-black/60 font-medium">To Pay</span>
-            <span class="font-display text-4xl text-ink-black">{cartTotal} Kč</span>
+            <span class="font-display text-4xl text-ink-black">{czk(cartTotal)}</span>
           </div>
           
           <!-- Tip Selector -->
@@ -198,7 +223,7 @@
           <button class="w-full bg-ink-black text-white rounded-full py-4 font-bold text-lg flex items-center justify-center gap-2 hover:scale-[0.98] transition-transform shadow-xl">
             <!-- Apple Pay / Generic Pay Icon -->
             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.31-8.86c-1.77-.45-2.34-.94-2.34-1.67 0-.84.79-1.43 2.1-1.43 1.38 0 1.9.66 1.94 1.64h1.71c-.05-1.34-.87-2.57-2.49-2.97V5H10.9v1.69c-1.51.32-2.72 1.3-2.72 2.81 0 1.79 1.49 2.69 3.66 3.21 1.95.46 2.34 1.15 2.34 1.87 0 .53-.39 1.39-2.1 1.39-1.6 0-2.23-.72-2.32-1.64H8.04c.1 1.7 1.36 2.66 2.86 2.97V19h2.34v-1.67c1.52-.29 2.72-1.16 2.73-2.77-.01-2.2-1.9-2.96-3.66-3.42z"/></svg>
-            Pay {Math.round(cartTotal * (1 + selectedTip/100))} Kč (Stripe)
+            Pay {czk(Math.round(cartTotal * (1 + selectedTip/100)))} (Stripe)
           </button>
           
           <button class="w-full bg-white border-2 border-fulala-red text-fulala-red rounded-full py-4 font-bold text-lg flex items-center justify-center gap-2 hover:bg-fulala-red/5 hover:scale-[0.98] transition-transform">
@@ -221,23 +246,21 @@
         >
           All
         </button>
-        {#if categoriesQuery.data}
-          {#each categoriesQuery.data as category}
-            <button
-              class="whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-transform active:scale-95 {activeCategory === category.slug ? 'bg-fulala-red text-white shadow-md' : 'bg-neutral-100 text-ink-black hover:bg-neutral-200'}"
-              onclick={() => (activeCategory = category.slug)}
-            >
-              {category.name}
-            </button>
-          {/each}
-        {/if}
+        {#each categories as category}
+          <button
+            class="whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-transform active:scale-95 {activeCategory === category.slug ? 'bg-fulala-red text-white shadow-md' : 'bg-neutral-100 text-ink-black hover:bg-neutral-200'}"
+            onclick={() => (activeCategory = category.slug)}
+          >
+            {category.name}
+          </button>
+        {/each}
       </div>
     </div>
 
     <!-- Menu Items -->
     <div class="mx-auto max-w-4xl px-4 py-6">
       <div class="space-y-4">
-        {#if menuItemsQuery.data === undefined}
+        {#if menuQuery.isLoading || menuQuery.data === undefined}
           {#each Array(6) as _}
             <div class="animate-pulse rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
               <div class="h-6 w-1/2 rounded bg-neutral-200"></div>
@@ -251,10 +274,13 @@
               class="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]"
               transition:fly={{ y: 20, duration: 200 }}
             >
-              <div class="flex-1 pr-4">
-                <h3 class="font-bold text-lg text-ink-black">{item.title}</h3>
-                <p class="text-sm text-ink-black/50 line-clamp-2 mt-1">{item.description}</p>
-                <p class="mt-2 font-display text-xl text-fulala-red">{item.priceDisplay}</p>
+              {#if item.imageUrl}
+                <img src={item.imageUrl} alt={item.name} class="h-20 w-20 rounded-2xl object-cover flex-shrink-0" />
+              {/if}
+              <div class="flex-1 pr-4 min-w-0">
+                <h3 class="font-bold text-lg text-ink-black truncate">{item.name}</h3>
+                {#if item.nameLocal}<p class="text-sm text-ink-black/50 truncate mt-1">{item.nameLocal}</p>{/if}
+                <p class="mt-2 font-display text-xl text-fulala-red">{czk(item.price)}</p>
               </div>
 
               <div class="flex flex-col items-center gap-2">

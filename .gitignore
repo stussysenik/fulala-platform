@@ -35,5 +35,8 @@ _inspect/
 **/bun.lockb
 backups/
 
+# pocketbase provenance binary (do not track the ~31MB executable/zip)
+tools/pocketbase/
+
 # local override for global git hooks (never commit)
 .skip-global-hooks

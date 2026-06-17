@@ -4,7 +4,7 @@
   import type { Writable } from "svelte/store";
   import ThemeEditor from "$lib/components/admin/ThemeEditor.svelte";
   import { useQuery, useMutation } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
+  import { api } from "$canonical/_generated/api";
   import type { ThemeConfig } from "$lib/theme/defaults";
   import { defaultTheme, themePresets } from "$lib/theme/defaults";
 
