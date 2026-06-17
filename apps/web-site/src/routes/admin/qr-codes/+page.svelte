@@ -23,11 +23,15 @@
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://fulala.cz';
 
+  // The backend stores a deployment-agnostic `path` (e.g. /order/TBL-AB12); the
+  // client composes the absolute URL to encode/print with its own origin. This
+  // is what makes a printed QR follow the deployment instead of being frozen.
+  const fullUrl = (qr: { path: string }) => `${baseUrl}${qr.path}`;
+
   async function handleCreate() {
     await client.mutation(api.qrCodes.create, {
       type: newQRType,
       tableId: newQRTableId ? (newQRTableId as any) : undefined,
-      baseUrl,
     });
     showCreateDialog = false;
     newQRType = 'table_order';
@@ -35,7 +39,7 @@
   }
 
   async function handleGenerateAll() {
-    await client.mutation(api.qrCodes.generateForAllTables, { baseUrl });
+    await client.mutation(api.qrCodes.generateForAllTables, {});
   }
 
   async function handleToggle(qr: NonNullable<typeof selectedQR>) {
@@ -60,7 +64,7 @@
   async function downloadQR(qr: NonNullable<typeof selectedQR>) {
     // Generate a high-res PNG locally (offline) and trigger a download — no
     // third-party service, print-ready for table tents.
-    const url = await QRCode.toDataURL(qr.url, {
+    const url = await QRCode.toDataURL(fullUrl(qr), {
       width: 1024,
       margin: 2,
       errorCorrectionLevel: 'M',
@@ -141,7 +145,7 @@
           role="button"
           tabindex="0"
         >
-          <QrCode value={qr.url} size={128} class="h-32 w-32 mx-auto" />
+          <QrCode value={fullUrl(qr)} size={128} class="h-32 w-32 mx-auto" />
         </div>
 
         <p class="font-mono text-sm font-bold">{qr.code}</p>
@@ -245,10 +249,10 @@
 <Dialog bind:open={showQRDialog} title={selectedQR?.code || 'QR Code'} size="sm">
   {#if selectedQR}
     <div class="text-center">
-      <QrCode value={selectedQR.url} size={256} class="mx-auto h-64 w-64" />
+      <QrCode value={fullUrl(selectedQR)} size={256} class="mx-auto h-64 w-64" />
 
       <p class="mt-4 font-mono text-xs text-neutral-500 break-all">
-        {selectedQR.url}
+        {fullUrl(selectedQR)}
       </p>
 
       <div class="mt-4 flex justify-center gap-2">
@@ -258,7 +262,7 @@
           </svg>
           Download
         </Button>
-        <Button onclick={() => window.open(selectedQR?.url, '_blank')}>
+        <Button onclick={() => selectedQR && window.open(fullUrl(selectedQR), '_blank')}>
           Open Link
         </Button>
       </div>
