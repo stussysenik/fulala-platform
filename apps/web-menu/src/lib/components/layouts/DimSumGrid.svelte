@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import type { Writable } from 'svelte/store';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import type { ThemeConfig } from '$lib/theme/defaults';
 	import { defaultTheme } from '$lib/theme/defaults';
 	import PriceDisplay from '../PriceDisplay.svelte';
 	import DietaryTags from '../DietaryTags.svelte';
+	import MenuItemImage from '../MenuItemImage.svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	export let categories: Array<Doc<'categories'> & { items: Doc<'menuItems'>[] }>;
@@ -77,6 +78,8 @@
 
 	$: columns = config.columnsPerRow ?? 2;
 	$: useColors = config.categoryStyle === 'colored';
+	// Images everywhere: default on; each item only renders a thumb when it has a photo.
+	$: showImages = config.showImages ?? true;
 </script>
 
 <div class="dim-sum-menu">
@@ -104,6 +107,12 @@
 								{#if selectedItems[item._id]}
 									<span class="checkmark">✓</span>
 								{/if}
+							</div>
+						{/if}
+
+						{#if showImages && item.imageUrl}
+							<div class="item-thumb">
+								<MenuItemImage src={item.imageUrl} alt={item.name} />
 							</div>
 						{/if}
 
@@ -238,6 +247,21 @@
 		color: white;
 		font-weight: bold;
 		font-size: 14px;
+	}
+
+	.item-thumb {
+		width: 48px;
+		height: 48px;
+		border-radius: var(--radius-md, 8px);
+		overflow: hidden;
+		flex-shrink: 0;
+		background: var(--color-border, #f0f0f0);
+	}
+
+	.item-thumb :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.item-info {

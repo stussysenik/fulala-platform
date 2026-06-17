@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { getContext } from 'svelte';
 	import type { Writable } from 'svelte/store';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import type { Doc } from '$canonical/_generated/dataModel';
 	import type { ThemeConfig } from '$lib/theme/defaults';
 	import { defaultTheme } from '$lib/theme/defaults';
 	import PriceDisplay from '../PriceDisplay.svelte';
+	import MenuItemImage from '../MenuItemImage.svelte';
 	import { createEventDispatcher } from 'svelte';
 
 	export let categories: Array<Doc<'categories'> & { items: Doc<'menuItems'>[] }>;
@@ -58,6 +59,8 @@
 
 	$: scheme = colorSchemes[config.colorScheme ?? 'classic-red'];
 	$: columns = config.columnsPerRow ?? 2;
+	// Images everywhere: default on; only items with a photo render a thumb.
+	$: showImages = config.showImages ?? true;
 
 	function getQuantity(itemId: string): number {
 		return quantities[itemId] || 0;
@@ -146,6 +149,11 @@
 						>
 							{#if config.showItemNumbers && item.itemCode}
 								<span class="item-number">{item.itemCode}</span>
+							{/if}
+							{#if showImages && item.imageUrl}
+								<span class="item-thumb">
+									<MenuItemImage src={item.imageUrl} alt={item.name} />
+								</span>
 							{/if}
 							<span class="item-name">{item.name}</span>
 							<span class="item-price">
@@ -334,6 +342,22 @@
 		border-radius: 2px;
 		min-width: 32px;
 		text-align: center;
+	}
+
+	.item-thumb {
+		width: 40px;
+		height: 40px;
+		border-radius: 2px;
+		overflow: hidden;
+		flex-shrink: 0;
+		border: 1px solid var(--border-color);
+		background: var(--secondary);
+	}
+
+	.item-thumb :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.item-name {

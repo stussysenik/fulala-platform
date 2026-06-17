@@ -112,7 +112,7 @@ export const defaultTheme: ThemeConfig = {
   display: {
     showCurrencySymbol: false,    // Research: +8% without $
     priceAlignment: "right",
-    showImages: false,
+    showImages: true,             // Images everywhere: items with a photo render it; photoless items fall back to text cleanly.
     imageSize: "medium",
   },
   tv: {
