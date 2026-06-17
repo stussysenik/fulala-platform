@@ -7,7 +7,8 @@
 ## Gap map (web-menu calls → kernel status)
 `✓` exists on kernel · `~` exists under a different name · `✗` missing
 
-- menu: `getFullMenu ✓` · `getCategories ~(listCategories)` · `getMenuItems ✗` · `getCategoryWithItems ✗` · `createMenuItem ✗` · `updateMenuItem ✗` · `deleteMenuItem ✗` · `toggleAvailability ✗` · `generateImageUploadUrl ~(media.generateUploadUrl)`
+- menu: `getFullMenu ✓` · `getCategories ✓` · `getMenuItems ✓` · `getCategoryWithItems ✗` · `createMenuItem ✓(menuAdmin)` · `updateMenuItem ✓(menuAdmin)` · `deleteMenuItem ✓(menuAdmin)` · `toggleAvailability ✓(menuAdmin)` · `generateImageUploadUrl ~(media.generateUploadUrl)`
+  > Update 2026-06-18: `getCategories`/`getMenuItems` landed on the kernel (fixes the `/order` standard-list socket loop). Menu CRUD landed in the new `menuAdmin` module (with provenance) — see the `menu-items-provenance` change.
 - settings: `getMenuSchedule ✓` · `getPageSettings ✓` · `getTheme ✗` · `getCustomerInfo ✗` · `getOrderingEnabled ✗` · `getHolidayPrefs ✗` · `getPresets ✗` · `updateTheme ✗` · `savePreset ✗` · `loadPreset ✗` · `resetTheme ✗` · `setHolidayPref ✗` · `updateMenuSchedule ✗` · `updateOrderingEnabled ✗` · `updatePageSetting ✗`
 - analytics: `startSession ✗` · `endSession ✗` · `getSessions ✗` · `getSummary ✗` · `getHourlyDistribution ✗`
 - displaySections: `getDraftConfig ✗` · `getPublishedConfig ✗` · `getVersions ✗` · `publish ✗` · `restoreVersion ✗` · `saveDraft ✗`
