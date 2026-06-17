@@ -59,7 +59,7 @@
 
 ## 9. commerce-verification suite
 
-- [ ] 9.1 `packages/domain`: add `fast-check`; property tests — money conservation, VAT consistency, bill-split exactness.
+- [x] 9.1 `packages/domain`: add `fast-check`; property tests — money conservation, VAT consistency, bill-split exactness. (5 properties green; 84 domain tests total.)
 - [x] 9.2 Domain exhaustiveness test — every illegal order-machine (from,to) rejected; every legal one accepted; completion gated on settlement. (45 tests green: full cartesian product + settlement gate.)
 - [x] 9.3 `packages/backend/scripts/stress.mjs` concurrency driver (`ConvexHttpClient` → `:3210`): parallel double-submit, double-capture (same key), version-race transitions, parallel QR scans; assert invariants. (Local-only guard; 6/6 hold. Duplicate-webhook scenario deferred to Phase 3 when `applyProviderEvent` exists.)
 - [x] 9.4 Fault injection: provider decline/unavailable — no phantom capture, order re-payable. (Green. Timeout + reconciliation convergence lands with Phase 6.)
