@@ -9,6 +9,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "stress": "node scripts/stress.mjs",
     "dev": "convex dev"
   },
   "dependencies": {

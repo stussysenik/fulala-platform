@@ -14,7 +14,8 @@
     "build": "turbo run build",
     "check": "turbo run check",
     "test": "turbo run test",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "verify:commerce": "turbo run test --filter=@fulala/domain --filter=@fulala/backend && pnpm --filter @fulala/backend run stress"
   },
   "devDependencies": {
     "turbo": "^2.5.0"
