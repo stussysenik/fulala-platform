@@ -10,13 +10,22 @@
  */
 
 import { v } from 'convex/values';
-import { internalMutation, mutation, query, type MutationCtx } from './_generated/server';
+import { action, internalMutation, mutation, query, type MutationCtx } from './_generated/server';
+import { api, internal } from './_generated/api';
 import { stubProvider } from './lib/payments/stub.js';
+import {
+	resolveProvider,
+	type PaymentChannel,
+	type ProviderName,
+	type RoutingEnv,
+} from './lib/payments/router.js';
+import { createStripeCheckout } from './lib/payments/stripe.js';
 import { applySettlement } from './orders.js';
 import type { Id } from './_generated/dataModel';
 
 const settlementKindV = v.union(v.literal('paid'), v.literal('pay-at-counter'));
 const simulateV = v.union(v.literal('decline'), v.literal('unavailable'));
+const providerNameV = v.union(v.literal('stub'), v.literal('comgate'), v.literal('stripe'));
 const providerOutcomeV = v.union(
 	v.literal('captured'),
 	v.literal('failed'),
@@ -119,6 +128,146 @@ export const capturePayment = mutation({
 export const recordCounterPayment = mutation({
 	args: { orderId: v.id('orders') },
 	handler: async (ctx, args) => applySettlement(ctx, args.orderId, 'pay-at-counter'),
+});
+
+// ── Provider seam v2: redirect/webhook gateways (Stripe today, Comgate next) ──
+//
+// `capturePayment` (above) is the SYNCHRONOUS stub path. A real gateway hosts its
+// own payment UI and settles via webhook, so it can't live in a mutation (no
+// network IO, no env there). `startPayment` is the one entry the client calls; it
+// resolves the provider behind the seam and either settles inline (stub) or hands
+// back a redirect URL (Stripe). The provider choice NEVER leaks to the UI.
+
+/** Provider readiness from the deployment env (set via `convex env set`). */
+function routingEnvFromProcess(override?: ProviderName): RoutingEnv {
+	return {
+		comgateReady: Boolean(process.env.COMGATE_MERCHANT && process.env.COMGATE_SECRET),
+		stripeReady: Boolean(process.env.STRIPE_SECRET_KEY),
+		...(override ? { override } : {}),
+	};
+}
+
+/**
+ * Persist a hosted-checkout intent as a `processing` payment BEFORE the customer
+ * pays — so the order shows "payment started" and the webhook has a row to settle
+ * against. Idempotent on `idempotencyKey`: a retried start reuses the row.
+ */
+export const recordPaymentIntent = internalMutation({
+	args: {
+		orderId: v.id('orders'),
+		provider: v.string(),
+		amount: v.number(),
+		idempotencyKey: v.string(),
+		intentRef: v.string(),
+	},
+	handler: async (ctx, args) => {
+		const now = Date.now();
+		const priors = await ctx.db
+			.query('payments')
+			.withIndex('by_idempotency', (q) => q.eq('idempotencyKey', args.idempotencyKey))
+			.collect();
+		const existing = priors.find((p) => p.status === 'processing' || p.status === 'captured');
+		if (existing) return existing._id;
+		return ctx.db.insert('payments', {
+			orderId: args.orderId,
+			provider: args.provider,
+			status: 'processing',
+			amount: args.amount,
+			method: 'paid',
+			idempotencyKey: args.idempotencyKey,
+			intentRef: args.intentRef,
+			createdAt: now,
+			updatedAt: now,
+		});
+	},
+});
+
+/**
+ * Result of `startPayment`. Explicitly annotated because the action references
+ * `api`/`internal` of its OWN module — without a declared return type, TS would
+ * try to infer it from a graph that includes the action itself and collapse the
+ * whole generated `api` type to `any` (a known Convex self-reference pitfall).
+ */
+type StartPaymentResult =
+	| { kind: 'settled'; provider: ProviderName; result: unknown }
+	| { kind: 'redirect'; provider: ProviderName; redirectUrl: string; intentRef: string }
+	| { kind: 'error'; provider: ProviderName; error: string };
+
+/**
+ * Begin payment for an order. Resolves the provider from channel + currency + the
+ * configured env, then:
+ *   • stub   → settle synchronously via `capturePayment` (the localhost loop).
+ *   • stripe → open a hosted Checkout Session and return its redirect URL; the
+ *     authoritative `http.ts` webhook settles the order once the customer pays.
+ * Callers branch on the returned `kind` and never learn which gateway ran.
+ */
+export const startPayment = action({
+	args: {
+		orderId: v.id('orders'),
+		idempotencyKey: v.string(),
+		amount: v.optional(v.number()),
+		successUrl: v.optional(v.string()),
+		cancelUrl: v.optional(v.string()),
+		override: v.optional(providerNameV),
+		simulate: v.optional(simulateV),
+	},
+	handler: async (ctx, args): Promise<StartPaymentResult> => {
+		const order = await ctx.runQuery(api.orders.getOrder, { orderId: args.orderId });
+		if (!order) throw new Error('Order not found');
+
+		const amount = args.amount ?? order.total;
+		const currency = 'CZK';
+		const channel = order.source as PaymentChannel;
+		const provider = resolveProvider({
+			channel,
+			currency,
+			env: routingEnvFromProcess(args.override),
+		});
+
+		if (provider === 'stub') {
+			const result = await ctx.runMutation(api.payments.capturePayment, {
+				orderId: args.orderId,
+				method: 'paid',
+				idempotencyKey: args.idempotencyKey,
+				amount,
+				...(args.simulate ? { simulate: args.simulate } : {}),
+			});
+			return { kind: 'settled' as const, provider, result };
+		}
+
+		if (provider === 'stripe') {
+			const secretKey = process.env.STRIPE_SECRET_KEY;
+			if (!secretKey) throw new Error('Stripe selected but STRIPE_SECRET_KEY is unset');
+			const appUrl = process.env.APP_URL ?? 'http://127.0.0.1:5181';
+			const session = await createStripeCheckout(
+				{
+					orderId: String(args.orderId),
+					amount,
+					currency,
+					idempotencyKey: args.idempotencyKey,
+					successUrl: args.successUrl ?? `${appUrl}/order/${args.orderId}?paid=1`,
+					cancelUrl: args.cancelUrl ?? `${appUrl}/order/${args.orderId}?canceled=1`,
+				},
+				secretKey
+			);
+			if (!session.ok) return { kind: 'error' as const, provider, error: session.error.message };
+			await ctx.runMutation(internal.payments.recordPaymentIntent, {
+				orderId: args.orderId,
+				provider,
+				amount,
+				idempotencyKey: args.idempotencyKey,
+				intentRef: session.value.intentRef,
+			});
+			return {
+				kind: 'redirect' as const,
+				provider,
+				redirectUrl: session.value.redirectUrl,
+				intentRef: session.value.intentRef,
+			};
+		}
+
+		throw new Error(`Provider '${provider}' has no adapter yet — configure Stripe or use the stub`);
+	},
 });
 
 // ── Webhook-driven settlement (spec: payment-providers) ─────────────────────
