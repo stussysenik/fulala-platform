@@ -206,6 +206,8 @@ export default defineSchema({
 		customerName: v.optional(v.string()),
 		customerPhone: v.optional(v.string()),
 		notes: v.optional(v.string()),
+		/** Pre-order fulfilment target (epoch ms). Absent = ASAP. Validated ≥ 15 min ahead. */
+		scheduledFor: v.optional(v.number()),
 		cancelReason: v.optional(v.string()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
@@ -243,18 +245,52 @@ export default defineSchema({
 	// ── Payments (provider-agnostic; stub in local) ──────────────────────────
 	payments: defineTable({
 		orderId: v.id('orders'),
-		provider: v.string(), // 'stub' | future: 'comgate' | 'stripe' | 'gopay'
+		provider: v.string(), // 'stub' | 'comgate' | 'stripe' (see lib/payments/router.ts)
 		status: paymentStatus,
 		amount: v.number(), // haléř
 		method: settlementKind,
 		/** Idempotency key so a retried capture never double-charges. */
 		idempotencyKey: v.string(),
+		/** Provider intent/transaction id (authorize/PaymentIntent), distinct from the capture ref. */
+		intentRef: v.optional(v.string()),
+		/** Provider capture reference (set once captured). */
 		externalRef: v.optional(v.string()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})
 		.index('by_order', ['orderId'])
 		.index('by_idempotency', ['idempotencyKey']),
+
+	/**
+	 * Append-only payment audit trail (spec: payment-providers / online-payments).
+	 * Every payment-relevant event leaves an immutable row so each money state
+	 * change is explainable, and `eventKey` (provider event id) makes duplicate
+	 * webhook deliveries an idempotent no-op via `by_event_key`.
+	 */
+	paymentEvents: defineTable({
+		orderId: v.id('orders'),
+		paymentId: v.optional(v.id('payments')),
+		provider: v.string(),
+		type: v.union(
+			v.literal('authorize'),
+			v.literal('capture'),
+			v.literal('refund'),
+			v.literal('void'),
+			v.literal('webhook_received'),
+			v.literal('webhook_rejected'),
+			v.literal('reconcile')
+		),
+		fromStatus: v.optional(paymentStatus),
+		toStatus: v.optional(paymentStatus),
+		externalRef: v.optional(v.string()),
+		/** Provider event id for webhook idempotency; absent for local-origin events. */
+		eventKey: v.optional(v.string()),
+		detail: v.optional(v.string()),
+		createdAt: v.number(),
+	})
+		.index('by_order', ['orderId'])
+		.index('by_payment', ['paymentId'])
+		.index('by_event_key', ['eventKey']),
 
 	// ── Reservations (ported from site) ──────────────────────────────────────
 	reservations: defineTable({
@@ -305,4 +341,14 @@ export default defineSchema({
 		.index('by_token', ['token'])
 		.index('by_user', ['userId'])
 		.index('by_expires', ['expiresAt']),
+
+	// ── Display Layouts ──────────────────────────────────────────────────────
+	displayLayouts: defineTable({
+		layoutType: v.string(),
+		pageType: v.string(),
+		config: v.any(),
+		isActive: v.boolean(),
+	})
+		.index('by_page_type', ['pageType', 'isActive'])
+		.index('by_active', ['isActive']),
 });

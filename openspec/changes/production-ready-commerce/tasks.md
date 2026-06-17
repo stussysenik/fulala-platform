@@ -4,14 +4,14 @@
 
 ## 1. Schema foundations (additive, no destructive migration)
 
-- [ ] 1.1 Add `intentRef` (optional) to `payments` and widen `provider` usage to `'stub' | 'comgate' | 'stripe'` (string already permits; document the union in code).
-- [ ] 1.2 Add append-only `paymentEvents` table: `paymentId?`, `orderId`, `provider`, `type`, `fromStatus?`, `toStatus?`, `externalRef?`, `eventKey?`, `createdAt`; indexes `by_order`, `by_payment`, `by_event_key`.
-- [ ] 1.3 Confirm `paymentStatus` covers `requires_payment | processing | captured | failed | refunded | voided`; extend if missing.
-- [ ] 1.4 `npx convex dev` against `:3210` picks up schema with no migration error; commit schema.
+- [x] 1.1 Add `intentRef` (optional) to `payments` and widen `provider` usage to `'stub' | 'comgate' | 'stripe'` (string already permits; document the union in code).
+- [x] 1.2 Add append-only `paymentEvents` table: `paymentId?`, `orderId`, `provider`, `type`, `fromStatus?`, `toStatus?`, `externalRef?`, `eventKey?`, `createdAt`; indexes `by_order`, `by_payment`, `by_event_key`.
+- [x] 1.3 Confirm `paymentStatus` covers `requires_payment | processing | captured | failed | refunded | voided`; extend if missing. (Already complete in schema.)
+- [x] 1.4 `npx convex dev` against `:3210` picks up schema with no migration error; commit schema.
 
 ## 2. Provider seam v2 (action + internal mutations + router)
 
-- [ ] 2.1 `lib/payments/router.ts`: pure `resolveProvider({ channel, currency, env })` — stub when no real keys; Comgate for QR/CZK; Stripe for web; explicit env override wins. Unit-test the policy.
+- [x] 2.1 `lib/payments/router.ts`: pure `resolveProvider({ channel, currency, env })` — stub when no real keys; Comgate for QR/CZK; Stripe for web; explicit env override wins. Unit-test the policy. (7 tests green.)
 - [ ] 2.2 Refactor `payments.ts`: split `capturePayment` into an idempotent settlement entry that delegates to a `startPayment` **action** for network providers; keep the stub path synchronous.
 - [ ] 2.3 Internal mutations `recordAuthorized` / `recordCaptured` / `recordFailed` — all DB writes transactional, idempotent on `idempotencyKey`; each writes a `paymentEvents` row.
 - [ ] 2.4 Existing headless contract check still passes via the stub (no regression).
@@ -60,7 +60,7 @@
 ## 9. commerce-verification suite
 
 - [ ] 9.1 `packages/domain`: add `fast-check`; property tests — money conservation, VAT consistency, bill-split exactness.
-- [ ] 9.2 Domain exhaustiveness test — every illegal order-machine (from,to) rejected; every legal one accepted; completion gated on settlement.
+- [x] 9.2 Domain exhaustiveness test — every illegal order-machine (from,to) rejected; every legal one accepted; completion gated on settlement. (45 tests green: full cartesian product + settlement gate.)
 - [ ] 9.3 `packages/backend/scripts/stress.mjs` concurrency driver (`ConvexHttpClient` → `:3210`): parallel double-submit, double-capture (same key), version-race transitions, parallel QR scans, duplicate webhook deliveries; assert invariants.
 - [ ] 9.4 Fault injection: provider timeout/decline/unavailable — no phantom capture, order re-payable, reconciliation converges.
 - [ ] 9.5 `pnpm verify:commerce` aggregates all checks with deterministic seed/teardown; exits non-zero naming the violated invariant.
