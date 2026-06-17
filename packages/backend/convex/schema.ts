@@ -125,6 +125,40 @@ export default defineSchema({
 		.index('by_category', ['categoryId', 'sortOrder'])
 		.index('by_available', ['isAvailable']),
 
+	/**
+	 * Append-only provenance log for every menu item. One row per change, so the
+	 * full edit history of text / price / image / availability is replayable and
+	 * any past version can be inspected or restored. NEVER updated or deleted —
+	 * a "restore" is itself a new revision, keeping the chain tamper-evident.
+	 *
+	 * `snapshot` holds the COMPLETE item state AFTER the change (so each revision
+	 * is independently renderable — true time-travel). `changedFields` lists the
+	 * keys that differ from the prior revision, for a cheap field-level diff.
+	 */
+	menuItemRevisions: defineTable({
+		menuItemId: v.id('menuItems'),
+		/** Monotonic per item: 1, 2, 3 … */
+		revision: v.number(),
+		changeType: v.union(
+			v.literal('created'),
+			v.literal('updated'),
+			v.literal('deleted'),
+			v.literal('restored')
+		),
+		/** Full item state after this change (minus system fields). */
+		snapshot: v.any(),
+		/** Field keys that changed vs the previous revision. */
+		changedFields: v.optional(v.array(v.string())),
+		/** When changeType === 'restored', the revision number it was restored from. */
+		restoredFrom: v.optional(v.number()),
+		/** Who made the change (auth comes later; 'admin' for now). */
+		editor: v.optional(v.string()),
+		note: v.optional(v.string()),
+		createdAt: v.number(),
+	})
+		.index('by_item', ['menuItemId', 'revision'])
+		.index('by_created', ['createdAt']),
+
 	// ── Floor plan, tables, sessions ─────────────────────────────────────────
 	floorPlans: defineTable({
 		name: v.string(),
