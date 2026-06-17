@@ -21,7 +21,7 @@
 - [ ] 3.1 Confirm Comgate sandbox endpoints, params, and return/signature verification from current Comgate docs (resolve design Open Question).
 - [ ] 3.2 `lib/payments/comgate.ts`: implement `PaymentProvider` over Comgate REST (hosted-page redirect, CZK, haléř amount), returning typed `Result`; map declines→`declined`, unreachable/timeout→`provider_unavailable`.
 - [ ] 3.3 `convex/http.ts`: `POST /webhooks/comgate` `httpAction` — verify signature/secret, re-fetch status, call `payments.applyProviderEvent`.
-- [ ] 3.4 `payments.applyProviderEvent` internal mutation — idempotent on `eventKey` via `paymentEvents.by_event_key`; capture event → `captured` + `applySettlement(order,'paid')`.
+- [x] 3.4 `payments.applyProviderEvent` internal mutation — idempotent on `eventKey` via `paymentEvents.by_event_key`; capture event → `captured` + `applySettlement(order,'paid')`. (Provider-agnostic core `settleFromProviderEvent` + dev-gated `devSimulateProviderEvent`; duplicate-webhook idempotency proven by stress S6.)
 - [ ] 3.5 Sandbox e2e via tunnel: scan → order → Comgate test pay → webhook settles → board shows paid.
 
 ## 4. Stripe adapter + webhook
@@ -61,7 +61,7 @@
 
 - [x] 9.1 `packages/domain`: add `fast-check`; property tests — money conservation, VAT consistency, bill-split exactness. (5 properties green; 84 domain tests total.)
 - [x] 9.2 Domain exhaustiveness test — every illegal order-machine (from,to) rejected; every legal one accepted; completion gated on settlement. (45 tests green: full cartesian product + settlement gate.)
-- [x] 9.3 `packages/backend/scripts/stress.mjs` concurrency driver (`ConvexHttpClient` → `:3210`): parallel double-submit, double-capture (same key), version-race transitions, parallel QR scans; assert invariants. (Local-only guard; 6/6 hold. Duplicate-webhook scenario deferred to Phase 3 when `applyProviderEvent` exists.)
+- [x] 9.3 `packages/backend/scripts/stress.mjs` concurrency driver (`ConvexHttpClient` → `:3210`): parallel double-submit, double-capture (same key), version-race transitions, parallel QR scans, duplicate-webhook delivery; assert invariants. (Local-only guard; 7/7 hold.)
 - [x] 9.4 Fault injection: provider decline/unavailable — no phantom capture, order re-payable. (Green. Timeout + reconciliation convergence lands with Phase 6.)
 - [x] 9.5 `pnpm verify:commerce` aggregates domain+backend suites then the stress driver; exits non-zero naming the violated invariant.
 

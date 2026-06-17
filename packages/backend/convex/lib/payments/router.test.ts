@@ -8,7 +8,8 @@ import { resolveProvider, type ProviderName, type PaymentChannel } from './route
 const env = (comgateReady: boolean, stripeReady: boolean, override?: ProviderName) => ({
 	comgateReady,
 	stripeReady,
-	override,
+	// Omit when absent — `exactOptionalPropertyTypes` forbids an explicit `undefined`.
+	...(override ? { override } : {}),
 });
 
 describe('resolveProvider', () => {

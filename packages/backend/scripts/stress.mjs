@@ -151,6 +151,28 @@ async function s5_faultThenRecover(menuItemId, simulate) {
 	record(`S5 fault(${simulate}) recovers & re-pays`, ok, `recovered=${ok2.status}, settled=${after.settled}`);
 }
 
+// ── S6: duplicate webhook delivery settles exactly once ─────────────────────
+async function s6_duplicateWebhook(menuItemId) {
+	const { orderId } = await placeSubmittedOrder(menuItemId);
+	const eventKey = `evt_${orderId}`; // same provider event id, delivered N times
+	const rs = await Promise.allSettled(
+		Array.from({ length: N }, () =>
+			client.mutation(api.payments.devSimulateProviderEvent, {
+				orderId,
+				provider: 'stub',
+				eventKey,
+				outcome: 'captured',
+			})
+		)
+	);
+	const applied = settled(rs)
+		.map((r) => r.value)
+		.filter((v) => v && v.applied === true).length;
+	const order = await client.query(api.orders.getOrder, { orderId });
+	const ok = applied === 1 && order.settled === true;
+	record('S6 duplicate-webhook settles once', ok, `applied=${applied}/${N}, settled=${order.settled}`);
+}
+
 async function main() {
 	console.log(`stress: driving ${URL} with ${N} parallel actors per race\n`);
 	const item = await pickSimpleItem();
@@ -160,6 +182,7 @@ async function main() {
 	await s4_parallelScan();
 	await s5_faultThenRecover(item, 'decline');
 	await s5_faultThenRecover(item, 'unavailable');
+	await s6_duplicateWebhook(item);
 
 	const failed = results.filter((r) => !r.ok);
 	console.log(`\n${results.length - failed.length}/${results.length} invariants held.`);

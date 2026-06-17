@@ -15,15 +15,39 @@ import {
 	canTransition,
 	computeTotals,
 	pragueDayKey,
+	pragueUtcOffsetHours,
 	validateSelections,
 	BOARD_STATUSES,
+	DAY_MS,
 	type Cents,
 	type OrderStatus,
 	type PricedLine,
 } from '@fulala/domain';
 import { mutation, query, type MutationCtx } from './_generated/server';
 import type { Id } from './_generated/dataModel';
-import { readVatConfig } from './settings.js';
+import { readVatConfig, readOpeningHours } from './settings.js';
+
+const HOUR_MS = 3_600_000;
+
+function isWithinOpeningHours(timestampMs: number, hours: any): boolean {
+	const offset = pragueUtcOffsetHours(timestampMs);
+	const local = new Date(timestampMs + offset * HOUR_MS);
+	const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+	const dayName = days[local.getUTCDay()]!; // getUTCDay() is always 0-6 → tuple index is safe
+	const intervals = hours[dayName];
+	if (!intervals || intervals.length === 0) return false;
+
+	const currentMinutes = local.getUTCHours() * 60 + local.getUTCMinutes();
+
+	for (const interval of intervals) {
+		const [openH, openM] = interval.open.split(':').map(Number);
+		const [closeH, closeM] = interval.close.split(':').map(Number);
+		const openMinutes = openH! * 60 + openM!;
+		const closeMinutes = closeH! * 60 + closeM!;
+		if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) return true;
+	}
+	return false;
+}
 
 const sourceV = v.union(v.literal('qr'), v.literal('online'), v.literal('staff'));
 const fulfillmentV = v.union(v.literal('dine-in'), v.literal('takeout'));
@@ -83,6 +107,20 @@ export const createOrder = mutation({
 	},
 	handler: async (ctx, args) => {
 		const now = Date.now();
+
+		// Dine-in is bound to an ACTIVE table session (spec: table-sessions). This is
+		// the gate that scopes a guest's order to exactly one table and refuses
+		// ordering against an idle/closed/absent session.
+		let tableId = args.tableId;
+		if (args.fulfillment === 'dine-in') {
+			if (!args.sessionId) throw new Error('Dine-in order requires an active table session');
+			const session = await ctx.db.get(args.sessionId);
+			if (!session || session.status !== 'active') {
+				throw new Error('Dine-in order requires an active table session');
+			}
+			tableId = session.tableId; // attribute items to the session's table only
+		}
+
 		const { dayKey, seq } = await nextDailySeq(ctx, now);
 		const vat = await readVatConfig(ctx);
 		return ctx.db.insert('orders', {
@@ -92,7 +130,7 @@ export const createOrder = mutation({
 			status: 'draft',
 			source: args.source,
 			fulfillment: args.fulfillment,
-			...(args.tableId ? { tableId: args.tableId } : {}),
+			...(tableId ? { tableId } : {}),
 			...(args.sessionId ? { sessionId: args.sessionId } : {}),
 			subtotal: 0,
 			tax: 0,
@@ -143,6 +181,124 @@ export const addItem = mutation({
 	},
 });
 
+/**
+ * Single-shot self-order: create a draft, append every cart line
+ * server-authoritatively (price + option validation pulled from the DB, never
+ * trusted from the client), recompute totals against the one VAT source, and
+ * submit — all in ONE transaction. This is the convenience surface a QR/web
+ * customer calls once at checkout; staff/native flows can still drive the
+ * granular createOrder → addItem → submitOrder path when they need a live cart.
+ */
+export const placeOrder = mutation({
+	args: {
+		source: v.optional(sourceV),
+		fulfillment: v.optional(fulfillmentV),
+		tableId: v.optional(v.id('tables')),
+		sessionId: v.optional(v.id('tableSessions')),
+		items: v.array(
+			v.object({
+				menuItemId: v.id('menuItems'),
+				quantity: v.number(),
+				selectedOptions: v.optional(v.any()),
+				notes: v.optional(v.string()),
+			})
+		),
+		customerName: v.optional(v.string()),
+		customerPhone: v.optional(v.string()),
+		notes: v.optional(v.string()),
+		/** Pre-order pickup time (epoch ms). Omit for ASAP. */
+		scheduledFor: v.optional(v.number()),
+	},
+	handler: async (ctx, args) => {
+		if (args.items.length === 0) throw new Error('Cannot place an empty order');
+		const now = Date.now();
+
+		// Pre-order lead-time guard. Opening-hours validation is a Gemini task
+		// (needs a settings `opening-hours` key); 15-min lead is enforced here so
+		// the surface can never accept an un-fulfillable "in 2 minutes" pre-order.
+		const LEAD_MS = 15 * 60_000;
+		if (args.scheduledFor !== undefined && args.scheduledFor < now + LEAD_MS) {
+			throw new Error('Pre-order must be at least 15 minutes ahead');
+		}
+
+		// Opening hours guard.
+		const hours = await readOpeningHours(ctx);
+		const targetTime = args.scheduledFor ?? now;
+		if (!isWithinOpeningHours(targetTime, hours)) {
+			throw new Error('Restaurant is closed at the requested time');
+		}
+
+		const source = args.source ?? 'qr';
+		const fulfillment = args.fulfillment ?? 'dine-in';
+
+		// Best-effort table binding: a live session pins the order to its table.
+		// Unlike createOrder, placeOrder tolerates a dine-in order without a live
+		// session (walk-up / manual table entry) so the public surface never 500s
+		// on a stale QR — the table link is attributed when we can prove it.
+		let tableId = args.tableId;
+		if (args.sessionId) {
+			const session = await ctx.db.get(args.sessionId);
+			if (session && session.status === 'active') tableId = session.tableId;
+		}
+
+		const { dayKey, seq } = await nextDailySeq(ctx, now);
+		const vat = await readVatConfig(ctx);
+		const orderNumber = `ORD-${seq}`;
+		const orderId = await ctx.db.insert('orders', {
+			orderNumber,
+			dayKey,
+			dailySeq: seq,
+			status: 'draft',
+			source,
+			fulfillment,
+			...(tableId ? { tableId } : {}),
+			...(args.sessionId ? { sessionId: args.sessionId } : {}),
+			subtotal: 0,
+			tax: 0,
+			total: 0,
+			vatRate: vat.rate,
+			settled: false,
+			stateVersion: 0,
+			...(args.customerName ? { customerName: args.customerName } : {}),
+			...(args.customerPhone ? { customerPhone: args.customerPhone } : {}),
+			...(args.notes ? { notes: args.notes } : {}),
+			...(args.scheduledFor !== undefined ? { scheduledFor: args.scheduledFor } : {}),
+			createdAt: now,
+			updatedAt: now,
+		});
+
+		for (const line of args.items) {
+			const item = await ctx.db.get(line.menuItemId);
+			if (!item || !item.isAvailable) throw new Error('Item unavailable');
+			if (line.quantity < 1) throw new Error('Quantity must be ≥ 1');
+			const issues = validateSelections(item.optionGroups, line.selectedOptions);
+			if (issues.length > 0) {
+				throw new Error(`Invalid options: ${issues.map((i) => i.message).join('; ')}`);
+			}
+			await ctx.db.insert('orderItems', {
+				orderId,
+				menuItemId: line.menuItemId,
+				nameSnapshot: item.name,
+				unitPrice: item.price,
+				quantity: line.quantity,
+				...(line.selectedOptions ? { selectedOptions: line.selectedOptions } : {}),
+				effectiveVatRate: item.vatRate ?? vat.rate,
+				lineSubtotal: item.price * line.quantity,
+				...(line.notes !== undefined ? { notes: line.notes } : {}),
+			});
+		}
+
+		const totals = await recomputeTotals(ctx, orderId);
+		// Promote draft → submitted (the customer has committed the cart).
+		await ctx.db.patch(orderId, {
+			status: 'submitted',
+			stateVersion: 1,
+			updatedAt: Date.now(),
+		});
+		return { orderId, orderNumber, total: totals.total };
+	},
+});
+
 export const submitOrder = mutation({
 	args: { orderId: v.id('orders'), expectedVersion: v.number() },
 	handler: async (ctx, args) => {
@@ -167,23 +323,28 @@ export const submitOrder = mutation({
 	},
 });
 
-export const settleOrder = mutation({
-	args: {
-		orderId: v.id('orders'),
-		settlement: v.union(v.literal('paid'), v.literal('pay-at-counter')),
-	},
-	handler: async (ctx, args) => {
-		const order = await ctx.db.get(args.orderId);
-		if (!order) throw new Error('Order not found');
-		await ctx.db.patch(args.orderId, {
-			settled: true,
-			settlement: args.settlement,
-			stateVersion: order.stateVersion + 1,
-			updatedAt: Date.now(),
-		});
-		return { settled: true };
-	},
-});
+/**
+ * Mark an order settled. **Internal** — the public settlement surface lives in
+ * `payments.ts` (`capturePayment` for pay-via-QR, `recordCounterPayment` for
+ * staff confirming a counter payment). Settlement is no longer a bare public
+ * shortcut: completion stays gated on this flag, but the flag is only ever set
+ * by a real (stubbed) capture or an explicit staff counter-payment.
+ */
+export async function applySettlement(
+	ctx: MutationCtx,
+	orderId: Id<'orders'>,
+	settlement: 'paid' | 'pay-at-counter'
+) {
+	const order = await ctx.db.get(orderId);
+	if (!order) throw new Error('Order not found');
+	await ctx.db.patch(orderId, {
+		settled: true,
+		settlement,
+		stateVersion: order.stateVersion + 1,
+		updatedAt: Date.now(),
+	});
+	return { settled: true };
+}
 
 export const transitionOrder = mutation({
 	args: {
@@ -238,6 +399,38 @@ export const listBoard = query({
 			)
 		);
 		return lanes.flat().sort((a, b) => a.createdAt - b.createdAt);
+	},
+});
+
+/**
+ * Header stats for the staff board: today's volume + revenue and the per-status
+ * badge counts. Full-collect is fine at restaurant-day scale (tens–hundreds of
+ * rows); revisit with a by_day index if a single day ever grows unbounded.
+ */
+export const getStats = query({
+	args: {},
+	handler: async (ctx) => {
+		const today = pragueDayKey(Date.now());
+		const all = await ctx.db.query('orders').collect();
+		const todays = all.filter((o) => o.dayKey === today);
+		const byStatus: Record<string, number> = {};
+		for (const status of BOARD_STATUSES) byStatus[status] = 0;
+		let active = 0;
+		for (const o of all) {
+			if ((BOARD_STATUSES as readonly string[]).includes(o.status)) {
+				byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;
+				active += 1;
+			}
+		}
+		const completedToday = todays.filter((o) => o.status === 'completed');
+		const revenueToday = completedToday.reduce((sum, o) => sum + o.total, 0);
+		return {
+			todayCount: todays.length,
+			activeCount: active,
+			completedCount: completedToday.length,
+			revenueToday, // haléř (Cents)
+			byStatus,
+		};
 	},
 });
 
