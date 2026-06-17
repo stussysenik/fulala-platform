@@ -403,6 +403,46 @@ export const listBoard = query({
 });
 
 /**
+ * The Pass — live service board. Every active (not completed/cancelled) order
+ * with its line items + table name, oldest first. Each station view filters
+ * this single reactive stream to the statuses it owns, so one Convex
+ * subscription feeds the whole brigade and every tap propagates instantly.
+ *
+ * Extends BOARD_STATUSES with `served` so a floor/runner station can close out
+ * dine-in orders (served → completed).
+ */
+const SERVICE_STATUSES = ['submitted', 'confirmed', 'preparing', 'ready', 'served'] as const;
+
+export const serviceBoard = query({
+	args: {},
+	handler: async (ctx) => {
+		const lanes = await Promise.all(
+			SERVICE_STATUSES.map((status) =>
+				ctx.db
+					.query('orders')
+					.withIndex('by_status', (q) => q.eq('status', status))
+					.collect()
+			)
+		);
+		const orders = lanes.flat().sort((a, b) => a.createdAt - b.createdAt);
+		return Promise.all(
+			orders.map(async (order) => {
+				const items = await ctx.db
+					.query('orderItems')
+					.withIndex('by_order', (q) => q.eq('orderId', order._id))
+					.collect();
+				let tableName: string | null = null;
+				if (order.tableId) {
+					const table = await ctx.db.get(order.tableId);
+					tableName = table?.name ?? null;
+				}
+				return { ...order, items, tableName };
+			})
+		);
+	},
+});
+
+/**
  * Header stats for the staff board: today's volume + revenue and the per-status
  * badge counts. Full-collect is fine at restaurant-day scale (tens–hundreds of
  * rows); revisit with a by_day index if a single day ever grows unbounded.
