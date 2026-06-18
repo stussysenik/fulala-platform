@@ -46,6 +46,25 @@ export const itemsWithUnmigratedImage = query({
 });
 
 /**
+ * Raw image state for EVERY item — used by the migration to decide each item's
+ * best source (real prod blob from the seed-assets manifest, keyed by `name`;
+ * else the legacy `imageUrl`; else imageless). Returns raw fields (not the
+ * read-resolved signed URL the menu queries expose).
+ */
+export const itemsForImageMigration = query({
+	args: {},
+	handler: async (ctx) => {
+		const items = await ctx.db.query('menuItems').collect();
+		return items.map((i) => ({
+			id: i._id,
+			name: i.name,
+			imageUrl: i.imageUrl ?? null,
+			hasMedia: !!i.mediaId,
+		}));
+	},
+});
+
+/**
  * Link a stored blob to a menu item by its stable Convex `_id` and CLEAR the now-
  * redundant legacy `imageUrl`, so the item is fully migrated to blob storage
  * (signed URLs that resolve from any app — not a per-app `static/` path).

@@ -56,7 +56,14 @@ const items = prodItems.map((it) => {
 	if (it.nameLocal) out.nameLocal = it.nameLocal;
 	if (it.nameChinese) out.nameChinese = it.nameChinese;
 	if (it.description) out.description = it.description;
-	if (it.imageUrl) out.imageUrl = it.imageUrl;
+	// Image provenance: prod stores TWO layers — `imageStorageId` (the real
+	// uploaded photo, blob in `_storage/`) and a legacy `imageUrl` (an older
+	// placeholder layer of reused static paths). Prefer the real one and DROP the
+	// stale placeholder so a real-photo item never carries a misleading path.
+	// The blobs themselves are committed under packages/backend/seed-assets/menu/
+	// (+ manifest.json), uploaded into blob storage by scripts/migrate-images.mjs.
+	if (it.imageStorageId) out.imageStorageId = it.imageStorageId;
+	else if (it.imageUrl) out.imageUrl = it.imageUrl;
 	if (Array.isArray(it.allergenNumbers) && it.allergenNumbers.length)
 		out.allergenNumbers = it.allergenNumbers.map(Number);
 	if (it.itemCode) out.itemCode = it.itemCode;
@@ -170,7 +177,10 @@ export interface RealItem {
 	price: number;
 	sortOrder: number;
 	isAvailable: boolean;
+	/** Legacy static path (older placeholder layer); only when no real photo. */
 	imageUrl?: string;
+	/** Prod storage id of the REAL uploaded photo; blob committed in seed-assets/menu. */
+	imageStorageId?: string;
 	itemCode?: string;
 	allergenNumbers?: number[];
 }

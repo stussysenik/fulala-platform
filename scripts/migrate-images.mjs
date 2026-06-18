@@ -1,24 +1,26 @@
 #!/usr/bin/env node
 /**
- * Migrate EVERY menu-item image into LOCAL Convex blob storage (spec: `menu-display`).
- *
- * Why this exists: the real prod export (cheery-setter-27) carries item images as
- * legacy `imageUrl`s — most are static paths (`/images/menu/x.webp`, served only
- * from web-menu's `static/` dir, so they 404 on the web-site /admin + /order
- * surfaces) and one is a giant inline `data:image/webp;base64,...` blob. Neither
- * resolves cleanly across apps. Blob storage does: `menu.ts resolveItemImage`
- * returns a signed Convex URL that works from any surface.
- *
- * Unlike the older `seed-images.mjs` (keyed by `itemCode`, which the prod export
- * does NOT have), this script links by the item's stable Convex `_id`, derived
- * entirely from what `loadRealMenu` already inserted — no hand-maintained mapping.
- *
- * Run it AFTER `loadRealMenu:run`, against the LOCAL deployment only:
+ * Take over EVERY menu-item image into LOCAL Convex blob storage, faithfully
+ * (spec: `menu-display`). Run AFTER `loadRealMenu:run`, LOCAL deployment only:
  *
  *   PUBLIC_CONVEX_URL=http://127.0.0.1:3210 node scripts/migrate-images.mjs
  *
- * Idempotent: items already linked (`mediaId` set) are skipped by the query, so
- * re-running never duplicates blobs. NEVER point this at a production deployment.
+ * Source of truth, per item, in priority order:
+ *   1. REAL prod photo — `packages/backend/seed-assets/menu/manifest.json` maps
+ *      item `name` → the actual uploaded blob (recovered from the cheery-setter-27
+ *      export's `imageStorageId`/`_storage`, committed byte-identical). This is
+ *      why images finally MATCH: prod kept the real photo in `imageStorageId`,
+ *      while the older `imageUrl` was a reused-placeholder layer.
+ *   2. Legacy static `imageUrl` (`/images/...`) — the items prod only ever had a
+ *      static path for; read from web-menu's `static/` dir.
+ *   3. Inline `data:` URL — decoded in place (defensive; the export's one base64
+ *      item is now covered by case 1).
+ * Items with none of the above stay imageless (prod genuinely has no photo).
+ *
+ * Links by stable Convex `_id` and clears the legacy `imageUrl`, so every item
+ * ends up pointing at a signed Convex URL that resolves from ANY app — the
+ * substrate for centralising the menu surfaces. Idempotent: items that already
+ * have a `mediaId` are skipped. NEVER point this at a cloud deployment.
  */
 
 import { readFile } from 'node:fs/promises';
@@ -29,7 +31,6 @@ import { createRequire } from 'node:module';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
 
-// `convex` is a workspace dep of packages/backend (not hoisted to the repo root).
 const backendRequire = createRequire(resolve(repoRoot, 'packages/backend/package.json'));
 const { ConvexHttpClient } = backendRequire('convex/browser');
 const { anyApi } = backendRequire('convex/server');
@@ -40,7 +41,7 @@ if (/convex\.cloud/.test(CONVEX_URL)) {
 	process.exit(1);
 }
 
-// Static `imageUrl`s resolve against web-menu's static dir (where the photos live).
+const SEED_DIR = resolve(repoRoot, 'packages/backend/seed-assets/menu');
 const STATIC_ROOT = resolve(repoRoot, 'apps/web-menu/static');
 
 const contentTypeFor = (p) =>
@@ -49,72 +50,73 @@ const contentTypeFor = (p) =>
 	: p.endsWith('.jpg') || p.endsWith('.jpeg') ? 'image/jpeg'
 	: 'application/octet-stream';
 
-/**
- * Turn a legacy `imageUrl` into `{ bytes, contentType, filename }`.
- * Handles both inline `data:` URLs and static `/images/...` paths.
- */
-async function resolveSource(imageUrl) {
-	if (imageUrl.startsWith('data:')) {
-		// data:image/webp;base64,XXXX
-		const match = /^data:([^;]+);base64,(.*)$/s.exec(imageUrl);
-		if (!match) throw new Error('Unparseable data: URL');
-		const [, contentType, b64] = match;
-		const ext = contentType.split('/')[1] ?? 'bin';
-		return { bytes: Buffer.from(b64, 'base64'), contentType, filename: `inline.${ext}` };
+/** Resolve an item to its image bytes, or null if it has no image. */
+async function resolveSource(item, manifestByName) {
+	const real = manifestByName.get(item.name);
+	if (real) {
+		const bytes = await readFile(resolve(SEED_DIR, real.file));
+		return { kind: 'real', bytes, contentType: real.contentType, filename: real.file, alt: real.alt };
 	}
-	// Static path — strip leading slash, read from web-menu/static.
-	const rel = imageUrl.replace(/^\//, '');
-	const abs = resolve(STATIC_ROOT, rel);
-	const bytes = await readFile(abs);
-	return { bytes, contentType: contentTypeFor(imageUrl), filename: rel.split('/').pop() };
+	const url = item.imageUrl;
+	if (url && url.startsWith('data:')) {
+		const m = /^data:([^;]+);base64,(.*)$/s.exec(url);
+		if (!m) throw new Error('Unparseable data: URL');
+		const ext = m[1].split('/')[1] ?? 'bin';
+		return { kind: 'base64', bytes: Buffer.from(m[2], 'base64'), contentType: m[1], filename: `inline.${ext}`, alt: item.name };
+	}
+	if (url) {
+		const rel = url.replace(/^\//, '');
+		const bytes = await readFile(resolve(STATIC_ROOT, rel));
+		return { kind: 'static', bytes, contentType: contentTypeFor(url), filename: rel.split('/').pop(), alt: item.name };
+	}
+	return null; // imageless
 }
 
 async function main() {
 	const client = new ConvexHttpClient(CONVEX_URL);
-	console.log(`Migrating images → ${CONVEX_URL}`);
+	console.log(`Taking over images → ${CONVEX_URL}`);
 
-	const items = await client.query(anyApi.media.itemsWithUnmigratedImage, {});
-	console.log(`${items.length} item(s) with an unmigrated image.\n`);
+	const manifest = JSON.parse(await readFile(resolve(SEED_DIR, 'manifest.json'), 'utf8'));
+	const manifestByName = new Map(manifest.map((m) => [m.name, m]));
 
-	let linked = 0;
-	let skipped = 0;
+	const items = await client.query(anyApi.media.itemsForImageMigration, {});
+	const pending = items.filter((i) => !i.hasMedia);
+	console.log(`${items.length} items | ${pending.length} need an image | ${manifest.length} real prod photos available\n`);
+
+	const tally = { real: 0, static: 0, base64: 0, imageless: 0, skipped: 0 };
 	const failures = [];
 
-	for (const { id, name, imageUrl } of items) {
-		const label = imageUrl.startsWith('data:') ? '(inline base64)' : imageUrl;
+	for (const item of pending) {
 		try {
-			const { bytes, contentType, filename } = await resolveSource(imageUrl);
-
+			const src = await resolveSource(item, manifestByName);
+			if (!src) {
+				tally.imageless++;
+				console.log(`  ·  ${item.name}  (no image in prod)`);
+				continue;
+			}
 			const uploadUrl = await client.mutation(anyApi.media.generateUploadUrl, {});
-			const res = await fetch(uploadUrl, {
-				method: 'POST',
-				headers: { 'Content-Type': contentType },
-				body: bytes,
-			});
+			const res = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': src.contentType }, body: src.bytes });
 			if (!res.ok) throw new Error(`upload failed: ${res.status}`);
 			const { storageId } = await res.json();
 
 			const result = await client.mutation(anyApi.media.linkItemImageById, {
-				itemId: id,
-				storageId,
-				filename,
-				contentType,
-				alt: name,
+				itemId: item.id, storageId, filename: src.filename, contentType: src.contentType, alt: src.alt,
 			});
 			if (result.linked) {
-				linked++;
-				console.log(`  ✓ ${name} ← ${label}`);
+				tally[src.kind]++;
+				const tag = src.kind === 'real' ? '★ REAL' : src.kind;
+				console.log(`  ✓ ${item.name}  ←  ${tag} (${src.filename})`);
 			} else {
-				skipped++;
-				console.log(`  • ${name} already linked — skipped`);
+				tally.skipped++;
+				console.log(`  • ${item.name} already linked — skipped`);
 			}
 		} catch (err) {
-			failures.push({ name, imageUrl: label, error: String(err.message ?? err) });
-			console.log(`  ✗ ${name} ← ${label}  (${err.message ?? err})`);
+			failures.push({ name: item.name, error: String(err.message ?? err) });
+			console.log(`  ✗ ${item.name}  (${err.message ?? err})`);
 		}
 	}
 
-	console.log(`\nDone: ${linked} migrated, ${skipped} already present, ${failures.length} failed.`);
+	console.log(`\nDone: ${tally.real} real, ${tally.static} static, ${tally.base64} base64, ${tally.imageless} imageless, ${tally.skipped} skipped, ${failures.length} failed.`);
 	if (failures.length) {
 		console.log('\nFailures:');
 		for (const f of failures) console.log(`  - ${f.name}: ${f.error}`);
