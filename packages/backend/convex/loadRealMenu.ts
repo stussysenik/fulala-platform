@@ -5,6 +5,12 @@
  *
  *   npx convex run loadRealMenu:run
  *
+ * IMPORTANT: this re-inserts items with their LEGACY `imageUrl` (static paths /
+ * inline base64), which 404 on the web-site surfaces. ALWAYS follow a load with
+ * the image migration so every item points at blob storage instead:
+ *
+ *   PUBLIC_CONVEX_URL=http://127.0.0.1:3210 node scripts/migrate-images.mjs
+ *
  * Idempotent: clears `categories` + `menuItems` then re-inserts from the
  * generated data module, remapping category FKs by slug. Also upserts the
  * carried-over menu settings (theme, customer-info, schedule, page-settings).
