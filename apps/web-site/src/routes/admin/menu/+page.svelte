@@ -8,9 +8,20 @@
   // Convex client for mutations
   const client = useConvexClient();
 
-  // Queries
-  const menuItemsQuery = useQuery(api.menu.list, () => ({}));
-  const categoriesQuery = useQuery(api.categories.list, () => ({}));
+  // Queries — canonical backend. `getMenuItems` returns ALL items (available or
+  // not) with an on-read `imageUrl` resolved from the media registry, which is
+  // exactly what an admin surface needs. `listCategories` returns active
+  // categories. (The old page called api.menu.list / api.categories.list, which
+  // don't exist — every subscription resolved to FunctionPathNotFound, so the
+  // page rendered blank.)
+  const menuItemsQuery = useQuery(api.menu.getMenuItems, () => ({}));
+  const categoriesQuery = useQuery(api.menu.listCategories, () => ({}));
+
+  // All money is stored as integer cents (haléř). The form edits whole Kč for
+  // sanity; we convert at the mutation boundary.
+  function czk(cents: number): string {
+    return (cents / 100).toLocaleString('cs-CZ') + ' Kč';
+  }
 
   // State
   let showCreateDialog = $state(false);
@@ -19,51 +30,58 @@
   let selectedItem = $state<NonNullable<typeof menuItemsQuery.data>[number] | null>(null);
   let searchQuery = $state('');
   let categoryFilter = $state('all');
+  let saving = $state(false);
 
-  // Form state
+  // Form state — `priceKc` is whole crowns; converted to cents on save.
   let formData = $state({
-    title: '',
+    name: '',
     description: '',
-    price: 0,
-    priceDisplay: '',
-    category: '',
+    priceKc: 0,
+    categoryId: '' as string,
     isAvailable: true,
   });
 
-  // Filter menu items
-  const filteredItems = $derived(() => {
+  // categoryId → display name, for rendering an item's category label.
+  const categoryNameById = $derived.by(() => {
+    const map = new Map<string, string>();
+    for (const c of categoriesQuery.data ?? []) {
+      map.set(c._id, c.displayName || c.name);
+    }
+    return map;
+  });
+
+  // Filter menu items (name/description search + category filter).
+  const filteredItems = $derived.by(() => {
     const menuItems = menuItemsQuery.data;
     if (!menuItems) return [];
+    const q = searchQuery.toLowerCase();
     return menuItems.filter((item) => {
-      const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory = categoryFilter === 'all' || item.category === categoryFilter;
+      const matchesSearch =
+        item.name.toLowerCase().includes(q) ||
+        (item.description ?? '').toLowerCase().includes(q);
+      const matchesCategory = categoryFilter === 'all' || item.categoryId === categoryFilter;
       return matchesSearch && matchesCategory;
     });
   });
 
-  // Category options for select
-  const categoryOptions = $derived(() => {
-    const categories = categoriesQuery.data;
+  // Category options for the filter dropdown (value = category _id).
+  const categoryOptions = $derived.by(() => {
     const base = [{ value: 'all', label: 'All Categories' }];
-    if (!categories) return base;
-    return [...base, ...categories.map((c) => ({ value: c.slug, label: c.name }))];
+    const cats = categoriesQuery.data ?? [];
+    return [...base, ...cats.map((c) => ({ value: c._id as string, label: c.displayName || c.name }))];
   });
 
-  const categoryOptionsForForm = $derived(() => {
-    const categories = categoriesQuery.data;
-    if (!categories) return [];
-    return categories.map((c) => ({ value: c.slug, label: c.name }));
-  });
+  const categoryOptionsForForm = $derived.by(() =>
+    (categoriesQuery.data ?? []).map((c) => ({ value: c._id as string, label: c.displayName || c.name }))
+  );
 
   function openCreateDialog() {
     const categories = categoriesQuery.data;
     formData = {
-      title: '',
+      name: '',
       description: '',
-      price: 0,
-      priceDisplay: '',
-      category: categories?.[0]?.slug || '',
+      priceKc: 0,
+      categoryId: (categories?.[0]?._id as string) || '',
       isAvailable: true,
     };
     showCreateDialog = true;
@@ -72,11 +90,10 @@
   function openEditDialog(item: NonNullable<typeof selectedItem>) {
     selectedItem = item;
     formData = {
-      title: item.title,
-      description: item.description,
-      price: item.price,
-      priceDisplay: item.priceDisplay,
-      category: item.category,
+      name: item.name,
+      description: item.description ?? '',
+      priceKc: Math.round(item.price / 100),
+      categoryId: item.categoryId as string,
       isAvailable: item.isAvailable,
     };
     showEditDialog = true;
@@ -88,47 +105,67 @@
   }
 
   async function handleCreate() {
-    await client.mutation(api.menu.create, {
-      title: formData.title,
-      description: formData.description,
-      price: formData.price,
-      priceDisplay: formData.priceDisplay || `${formData.price} Kč`,
-      category: formData.category,
-      isAvailable: formData.isAvailable,
-    });
-    showCreateDialog = false;
+    if (!formData.name || !formData.categoryId) return;
+    saving = true;
+    try {
+      await client.mutation(api.menuAdmin.createMenuItem, {
+        name: formData.name,
+        description: formData.description || undefined,
+        price: Math.round(formData.priceKc * 100),
+        categoryId: formData.categoryId as Id<'categories'>,
+        isAvailable: formData.isAvailable,
+        editor: 'admin',
+      });
+      showCreateDialog = false;
+    } finally {
+      saving = false;
+    }
   }
 
   async function handleUpdate() {
     if (!selectedItem) return;
-    await client.mutation(api.menu.update, {
-      id: selectedItem._id,
-      title: formData.title,
-      description: formData.description,
-      price: formData.price,
-      priceDisplay: formData.priceDisplay,
-      category: formData.category,
-      isAvailable: formData.isAvailable,
-    });
-    showEditDialog = false;
-    selectedItem = null;
+    saving = true;
+    try {
+      await client.mutation(api.menuAdmin.updateMenuItem, {
+        id: selectedItem._id,
+        name: formData.name,
+        description: formData.description || undefined,
+        price: Math.round(formData.priceKc * 100),
+        categoryId: formData.categoryId as Id<'categories'>,
+        isAvailable: formData.isAvailable,
+        editor: 'admin',
+      });
+      showEditDialog = false;
+      selectedItem = null;
+    } finally {
+      saving = false;
+    }
   }
 
   async function handleDelete() {
     if (!selectedItem) return;
-    await client.mutation(api.menu.remove, { id: selectedItem._id });
-    showDeleteDialog = false;
-    selectedItem = null;
+    saving = true;
+    try {
+      await client.mutation(api.menuAdmin.deleteMenuItem, { id: selectedItem._id, editor: 'admin' });
+      showDeleteDialog = false;
+      selectedItem = null;
+    } finally {
+      saving = false;
+    }
   }
 
-  // Table columns
-  const columns = [
-    { key: 'title', label: 'Item', sortable: true },
-    { key: 'category', label: 'Category', sortable: true },
-    { key: 'priceDisplay', label: 'Price', sortable: true, align: 'right' as const },
-    { key: 'isAvailable', label: 'Status' },
-    { key: 'actions', label: '' },
-  ];
+  type MenuRow = NonNullable<typeof menuItemsQuery.data>[number];
+
+  // Table columns. `render` is a per-column snippet (item, index) — defined in
+  // the markup below. `columns` is $derived so those snippet references resolve
+  // at render time (when the markup snippets are in scope).
+  const columns = $derived([
+    { key: 'name', label: 'Item', sortable: true, render: nameCell },
+    { key: 'category', label: 'Category', sortable: true, render: categoryCell },
+    { key: 'price', label: 'Price', sortable: true, align: 'right' as const, render: priceCell },
+    { key: 'isAvailable', label: 'Status', render: statusCell },
+    { key: 'actions', label: '', render: actionsCell },
+  ]);
 </script>
 
 <svelte:head>
@@ -163,65 +200,78 @@
       </div>
       <div class="w-48">
         <Select
-          options={categoryOptions()}
+          options={categoryOptions}
           bind:value={categoryFilter}
         />
       </div>
     </div>
     <p class="text-sm text-neutral-500">
-      {filteredItems().length} items
+      {filteredItems.length} items
     </p>
   </div>
 </Card>
 
+<!-- Per-column cell renderers (referenced from `columns` above). -->
+{#snippet nameCell(item: MenuRow)}
+  <div class="flex items-center gap-3">
+    {#if item.imageUrl}
+      <img src={item.imageUrl} alt={item.name} class="h-10 w-10 rounded-lg object-cover" />
+    {:else}
+      <div class="h-10 w-10 rounded-lg bg-neutral-100 flex items-center justify-center">
+        <span class="text-lg">🥟</span>
+      </div>
+    {/if}
+    <div>
+      <p class="font-medium text-neutral-900">{item.name}</p>
+      <p class="text-sm text-neutral-500 line-clamp-1">{item.nameLocal ?? item.description ?? ''}</p>
+    </div>
+  </div>
+{/snippet}
+
+{#snippet categoryCell(item: MenuRow)}
+  <Badge variant="default">{categoryNameById.get(item.categoryId) ?? '—'}</Badge>
+{/snippet}
+
+{#snippet priceCell(item: MenuRow)}
+  <span class="font-medium tabular-nums">{czk(item.price)}</span>
+{/snippet}
+
+{#snippet statusCell(item: MenuRow)}
+  <Badge variant={item.isAvailable ? 'success' : 'danger'} dot>
+    {item.isAvailable ? 'Available' : 'Unavailable'}
+  </Badge>
+{/snippet}
+
+{#snippet actionsCell(item: MenuRow)}
+  <div class="flex items-center gap-2" onclick={(e) => e.stopPropagation()}>
+    <button
+      class="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600"
+      onclick={() => openEditDialog(item)}
+    >
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+      </svg>
+    </button>
+    <button
+      class="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600"
+      onclick={() => openDeleteDialog(item)}
+    >
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    </button>
+  </div>
+{/snippet}
+
 <!-- Menu Items Table -->
 <DataTable
-  data={filteredItems()}
+  data={filteredItems}
   {columns}
   loading={menuItemsQuery.data === undefined}
   emptyMessage="No menu items found"
   hoverable
   onRowClick={(item) => openEditDialog(item)}
->
-  {#snippet render(item, _index, column)}
-    {#if column === 'title'}
-      <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-lg bg-neutral-100 flex items-center justify-center">
-          <span class="text-lg">🥟</span>
-        </div>
-        <div>
-          <p class="font-medium text-neutral-900">{item.title}</p>
-          <p class="text-sm text-neutral-500 line-clamp-1">{item.description}</p>
-        </div>
-      </div>
-    {:else if column === 'category'}
-      <Badge variant="default">{item.category}</Badge>
-    {:else if column === 'isAvailable'}
-      <Badge variant={item.isAvailable ? 'success' : 'danger'} dot>
-        {item.isAvailable ? 'Available' : 'Unavailable'}
-      </Badge>
-    {:else if column === 'actions'}
-      <div class="flex items-center gap-2" onclick={(e) => e.stopPropagation()}>
-        <button
-          class="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600"
-          onclick={() => openEditDialog(item)}
-        >
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-        </button>
-        <button
-          class="rounded p-1 text-neutral-400 hover:bg-red-50 hover:text-red-600"
-          onclick={() => openDeleteDialog(item)}
-        >
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-        </button>
-      </div>
-    {/if}
-  {/snippet}
-</DataTable>
+/>
 
 <!-- Create Dialog -->
 <Dialog
@@ -231,9 +281,9 @@
 >
   <form onsubmit={(e) => { e.preventDefault(); handleCreate(); }} class="space-y-4">
     <Input
-      label="Title"
+      label="Name"
       placeholder="e.g., Pork Dumplings"
-      bind:value={formData.title}
+      bind:value={formData.name}
       required
     />
 
@@ -250,24 +300,17 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <Input
         type="number"
-        label="Price"
+        label="Price (Kč)"
         placeholder="185"
-        bind:value={formData.price}
+        bind:value={formData.priceKc}
         required
       />
-      <Input
-        label="Price Display"
-        placeholder="185 Kč"
-        bind:value={formData.priceDisplay}
-        hint="Leave empty for automatic"
+      <Select
+        label="Category"
+        options={categoryOptionsForForm}
+        bind:value={formData.categoryId}
       />
     </div>
-
-    <Select
-      label="Category"
-      options={categoryOptionsForForm()}
-      bind:value={formData.category}
-    />
 
     <label class="flex items-center gap-2">
       <input
@@ -281,7 +324,7 @@
 
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (showCreateDialog = false)}>Cancel</Button>
-    <Button onclick={handleCreate}>Create Item</Button>
+    <Button onclick={handleCreate} disabled={saving}>Create Item</Button>
   {/snippet}
 </Dialog>
 
@@ -293,8 +336,8 @@
 >
   <form onsubmit={(e) => { e.preventDefault(); handleUpdate(); }} class="space-y-4">
     <Input
-      label="Title"
-      bind:value={formData.title}
+      label="Name"
+      bind:value={formData.name}
       required
     />
 
@@ -310,21 +353,16 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <Input
         type="number"
-        label="Price"
-        bind:value={formData.price}
+        label="Price (Kč)"
+        bind:value={formData.priceKc}
         required
       />
-      <Input
-        label="Price Display"
-        bind:value={formData.priceDisplay}
+      <Select
+        label="Category"
+        options={categoryOptionsForForm}
+        bind:value={formData.categoryId}
       />
     </div>
-
-    <Select
-      label="Category"
-      options={categoryOptionsForForm()}
-      bind:value={formData.category}
-    />
 
     <label class="flex items-center gap-2">
       <input
@@ -338,7 +376,7 @@
 
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (showEditDialog = false)}>Cancel</Button>
-    <Button onclick={handleUpdate}>Save Changes</Button>
+    <Button onclick={handleUpdate} disabled={saving}>Save Changes</Button>
   {/snippet}
 </Dialog>
 
@@ -351,12 +389,12 @@
 >
   {#if selectedItem}
     <p class="text-neutral-600">
-      You are about to delete <strong>{selectedItem.title}</strong>.
+      You are about to delete <strong>{selectedItem.name}</strong>.
     </p>
   {/if}
 
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (showDeleteDialog = false)}>Cancel</Button>
-    <Button variant="danger" onclick={handleDelete}>Delete</Button>
+    <Button variant="danger" onclick={handleDelete} disabled={saving}>Delete</Button>
   {/snippet}
 </Dialog>

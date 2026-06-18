@@ -221,15 +221,24 @@ export const placeOrder = mutation({
 			throw new Error('Pre-order must be at least 15 minutes ahead');
 		}
 
-		// Opening hours guard.
-		const hours = await readOpeningHours(ctx);
-		const targetTime = args.scheduledFor ?? now;
-		if (!isWithinOpeningHours(targetTime, hours)) {
-			throw new Error('Restaurant is closed at the requested time');
-		}
-
 		const source = args.source ?? 'qr';
 		const fulfillment = args.fulfillment ?? 'dine-in';
+
+		// Opening hours guard. Only enforce for orders that aren't already in the
+		// room: online orders and ANY scheduled pre-order must land inside open
+		// hours. An in-venue ASAP order (QR/staff, no scheduledFor) means a guest
+		// is physically seated on a session staff opened — the venue is open by
+		// definition, so we don't reject it just because it's past closing on the
+		// clock (e.g. late-night service or a clock-skewed test).
+		const isPreOrder = args.scheduledFor !== undefined;
+		const isInVenueAsap = !isPreOrder && source !== 'online';
+		if (!isInVenueAsap) {
+			const hours = await readOpeningHours(ctx);
+			const targetTime = args.scheduledFor ?? now;
+			if (!isWithinOpeningHours(targetTime, hours)) {
+				throw new Error('Restaurant is closed at the requested time');
+			}
+		}
 
 		// Best-effort table binding: a live session pins the order to its table.
 		// Unlike createOrder, placeOrder tolerates a dine-in order without a live

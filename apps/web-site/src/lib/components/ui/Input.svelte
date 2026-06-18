@@ -7,11 +7,16 @@
     hint?: string;
   }
 
+  // `value` is declared $bindable so `bind:value` round-trips (two-way). Without
+  // this, `value` would fall into `...rest` as a one-way attribute and typing
+  // would never propagate back to the parent's state — every caller in the admin
+  // uses `bind:value`, so this is the contract they all expect.
   let {
     label,
     error,
     hint,
     id,
+    value = $bindable(),
     class: className = '',
     ...rest
   }: Props = $props();
@@ -34,7 +39,7 @@
     </label>
   {/if}
 
-  <input id={inputId} class={inputClasses} {...rest} />
+  <input id={inputId} class={inputClasses} bind:value {...rest} />
 
   {#if error}
     <p class="text-sm text-red-600">{error}</p>

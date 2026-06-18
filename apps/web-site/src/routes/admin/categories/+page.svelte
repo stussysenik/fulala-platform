@@ -7,31 +7,31 @@
   // Convex client for mutations
   const client = useConvexClient();
 
-  // Queries
-  const categoriesQuery = useQuery(api.categories.list, () => ({}));
+  // Reads come from the canonical kernel: `menu.listCategories` returns active
+  // categories sorted by `sortOrder`. (The old page called api.categories.list /
+  // .create / .update / .remove — none of which exist — so every query looped on
+  // FunctionPathNotFound and the page rendered blank. Writes now go through
+  // `menuAdmin.*`, the menu write surface.)
+  const categoriesQuery = useQuery(api.menu.listCategories, () => ({}));
 
   // State
   let showCreateDialog = $state(false);
   let showEditDialog = $state(false);
   let showDeleteDialog = $state(false);
   let selectedCategory = $state<NonNullable<typeof categoriesQuery.data>[number] | null>(null);
+  let errorMessage = $state('');
 
-  // Form state
+  // Form state — mirrors the real `categories` schema: `name` is the internal
+  // label, `displayName` is what guests see, `subtitle` is an optional tagline.
   let formData = $state({
     name: '',
-    slug: '',
-    description: '',
+    displayName: '',
+    subtitle: '',
   });
 
-  function generateSlug(name: string): string {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
-  }
-
   function openCreateDialog() {
-    formData = { name: '', slug: '', description: '' };
+    formData = { name: '', displayName: '', subtitle: '' };
+    errorMessage = '';
     showCreateDialog = true;
   }
 
@@ -39,51 +39,63 @@
     selectedCategory = category;
     formData = {
       name: category.name,
-      slug: category.slug,
-      description: category.description || '',
+      displayName: category.displayName || '',
+      subtitle: category.subtitle || '',
     };
+    errorMessage = '';
     showEditDialog = true;
   }
 
   function openDeleteDialog(category: NonNullable<typeof selectedCategory>) {
     selectedCategory = category;
+    errorMessage = '';
     showDeleteDialog = true;
   }
 
   async function handleCreate() {
-    await client.mutation(api.categories.create, {
-      name: formData.name,
-      slug: formData.slug || generateSlug(formData.name),
-      description: formData.description || undefined,
-    });
-    showCreateDialog = false;
+    errorMessage = '';
+    try {
+      await client.mutation(api.menuAdmin.createCategory, {
+        name: formData.name,
+        displayName: formData.displayName || formData.name,
+        subtitle: formData.subtitle || undefined,
+      });
+      showCreateDialog = false;
+    } catch (e) {
+      errorMessage = e instanceof Error ? e.message : 'Failed to create category';
+    }
   }
 
   async function handleUpdate() {
     if (!selectedCategory) return;
-    await client.mutation(api.categories.update, {
-      id: selectedCategory._id,
-      name: formData.name,
-      slug: formData.slug,
-      description: formData.description || undefined,
-    });
-    showEditDialog = false;
-    selectedCategory = null;
+    errorMessage = '';
+    try {
+      await client.mutation(api.menuAdmin.updateCategory, {
+        id: selectedCategory._id,
+        name: formData.name,
+        displayName: formData.displayName || formData.name,
+        subtitle: formData.subtitle || undefined,
+      });
+      showEditDialog = false;
+      selectedCategory = null;
+    } catch (e) {
+      errorMessage = e instanceof Error ? e.message : 'Failed to update category';
+    }
   }
 
   async function handleDelete() {
     if (!selectedCategory) return;
-    await client.mutation(api.categories.remove, { id: selectedCategory._id });
-    showDeleteDialog = false;
-    selectedCategory = null;
-  }
-
-  // Auto-generate slug when name changes
-  $effect(() => {
-    if (showCreateDialog && formData.name && !formData.slug) {
-      formData.slug = generateSlug(formData.name);
+    errorMessage = '';
+    try {
+      await client.mutation(api.menuAdmin.deleteCategory, { id: selectedCategory._id });
+      showDeleteDialog = false;
+      selectedCategory = null;
+    } catch (e) {
+      // The backend refuses to orphan menu items — surface its message instead
+      // of silently swallowing the rejection.
+      errorMessage = e instanceof Error ? e.message : 'Failed to delete category';
     }
-  });
+  }
 </script>
 
 <svelte:head>
@@ -142,8 +154,8 @@
               {index + 1}
             </div>
             <div>
-              <h3 class="font-medium text-neutral-900">{category.name}</h3>
-              <p class="text-sm text-neutral-500">/{category.slug}</p>
+              <h3 class="font-medium text-neutral-900">{category.displayName || category.name}</h3>
+              <p class="text-sm text-neutral-500">{category.name}</p>
             </div>
           </div>
           <div class="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
@@ -165,8 +177,8 @@
             </button>
           </div>
         </div>
-        {#if category.description}
-          <p class="mt-3 text-sm text-neutral-600">{category.description}</p>
+        {#if category.subtitle}
+          <p class="mt-3 text-sm text-neutral-600">{category.subtitle}</p>
         {/if}
       </Card>
     {/each}
@@ -181,28 +193,34 @@
 >
   <form onsubmit={(e) => { e.preventDefault(); handleCreate(); }} class="space-y-4">
     <Input
-      label="Name"
+      label="Display name"
       placeholder="e.g., Dumplings"
-      bind:value={formData.name}
+      bind:value={formData.displayName}
+      hint="What guests see on the menu"
       required
     />
 
     <Input
-      label="Slug"
+      label="Internal name"
       placeholder="e.g., dumplings"
-      bind:value={formData.slug}
-      hint="URL-friendly identifier (auto-generated)"
+      bind:value={formData.name}
+      hint="Canonical label used internally"
+      required
     />
 
     <div>
-      <label class="mb-1.5 block text-sm font-medium text-neutral-700">Description (optional)</label>
+      <label class="mb-1.5 block text-sm font-medium text-neutral-700">Subtitle (optional)</label>
       <textarea
         class="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:border-fulala-red focus:outline-none focus:ring-2 focus:ring-fulala-red focus:ring-offset-1"
         rows="2"
-        placeholder="Brief description of this category..."
-        bind:value={formData.description}
+        placeholder="Short tagline shown under the category..."
+        bind:value={formData.subtitle}
       ></textarea>
     </div>
+
+    {#if errorMessage}
+      <p class="text-sm text-red-600">{errorMessage}</p>
+    {/if}
   </form>
 
   {#snippet footer()}
@@ -218,24 +236,31 @@
 >
   <form onsubmit={(e) => { e.preventDefault(); handleUpdate(); }} class="space-y-4">
     <Input
-      label="Name"
-      bind:value={formData.name}
+      label="Display name"
+      bind:value={formData.displayName}
+      hint="What guests see on the menu"
       required
     />
 
     <Input
-      label="Slug"
-      bind:value={formData.slug}
+      label="Internal name"
+      bind:value={formData.name}
+      hint="Canonical label used internally"
+      required
     />
 
     <div>
-      <label class="mb-1.5 block text-sm font-medium text-neutral-700">Description (optional)</label>
+      <label class="mb-1.5 block text-sm font-medium text-neutral-700">Subtitle (optional)</label>
       <textarea
         class="w-full rounded-lg border border-neutral-300 px-3 py-2 focus:border-fulala-red focus:outline-none focus:ring-2 focus:ring-fulala-red focus:ring-offset-1"
         rows="2"
-        bind:value={formData.description}
+        bind:value={formData.subtitle}
       ></textarea>
     </div>
+
+    {#if errorMessage}
+      <p class="text-sm text-red-600">{errorMessage}</p>
+    {/if}
   </form>
 
   {#snippet footer()}
@@ -248,13 +273,17 @@
 <Dialog
   bind:open={showDeleteDialog}
   title="Delete Category"
-  description="Are you sure? Menu items in this category will need to be reassigned."
+  description="Categories with menu items can't be deleted until those items are reassigned."
   size="sm"
 >
   {#if selectedCategory}
     <p class="text-neutral-600">
-      You are about to delete <strong>{selectedCategory.name}</strong>.
+      You are about to delete <strong>{selectedCategory.displayName || selectedCategory.name}</strong>.
     </p>
+  {/if}
+
+  {#if errorMessage}
+    <p class="mt-3 text-sm text-red-600">{errorMessage}</p>
   {/if}
 
   {#snippet footer()}

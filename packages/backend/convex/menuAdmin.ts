@@ -267,6 +267,98 @@ export const restoreMenuItem = mutation({
 	},
 });
 
+// ── Categories ───────────────────────────────────────────────────────────────
+// Categories are the menu's top-level grouping. They have no provenance log
+// (that machinery is menu-item specific) — they're a small, low-churn set, so a
+// plain CRUD surface is the right altitude. `name` is the internal/canonical
+// label; `displayName` is what guests see; `subtitle` is an optional tagline.
+// Ordering is driven by `sortOrder` (the `by_sort` index reads in this order).
+
+/** Create a category. New categories land at the end of the list by default and
+ *  are active unless told otherwise. */
+export const createCategory = mutation({
+	args: {
+		name: v.string(),
+		displayName: v.optional(v.string()),
+		displayNameLocal: v.optional(v.string()),
+		subtitle: v.optional(v.string()),
+		sortOrder: v.optional(v.number()),
+		isActive: v.optional(v.boolean()),
+	},
+	handler: async (ctx, args) => {
+		// Default sortOrder = (current max) + 1, so a new category appends rather
+		// than colliding at 0 with whatever already sits at the top.
+		let sortOrder = args.sortOrder;
+		if (sortOrder === undefined) {
+			const last = await ctx.db.query('categories').withIndex('by_sort').order('desc').first();
+			sortOrder = (last?.sortOrder ?? -1) + 1;
+		}
+		return await ctx.db.insert('categories', {
+			name: args.name,
+			// displayName is required by the schema; fall back to the canonical name
+			// so callers can create a category with a single label.
+			displayName: args.displayName ?? args.name,
+			...(args.displayNameLocal !== undefined ? { displayNameLocal: args.displayNameLocal } : {}),
+			...(args.subtitle !== undefined ? { subtitle: args.subtitle } : {}),
+			sortOrder,
+			isActive: args.isActive ?? true,
+		});
+	},
+});
+
+/** Patch a category. All fields optional (undefined = leave alone). */
+export const updateCategory = mutation({
+	args: {
+		id: v.id('categories'),
+		name: v.optional(v.string()),
+		displayName: v.optional(v.string()),
+		displayNameLocal: v.optional(v.string()),
+		subtitle: v.optional(v.string()),
+		sortOrder: v.optional(v.number()),
+		isActive: v.optional(v.boolean()),
+	},
+	handler: async (ctx, args) => {
+		const { id, ...patch } = args;
+		const existing = await ctx.db.get(id);
+		if (!existing) throw new Error('Category not found');
+
+		const clean: Record<string, unknown> = {};
+		for (const [k, val] of Object.entries(patch)) {
+			if (val !== undefined) clean[k] = val;
+		}
+		await ctx.db.patch(id, clean);
+		return { updated: true };
+	},
+});
+
+/**
+ * Delete a category — but only if nothing references it. Menu items carry a
+ * required `categoryId`, so removing a category with live items would leave
+ * dangling foreign keys (items pointing at a row that no longer exists). We
+ * refuse and tell the caller how many items to reassign first; this keeps the
+ * data model referentially intact without a cascade we'd later regret.
+ */
+export const deleteCategory = mutation({
+	args: { id: v.id('categories') },
+	handler: async (ctx, args) => {
+		const existing = await ctx.db.get(args.id);
+		if (!existing) throw new Error('Category not found');
+
+		const items = await ctx.db
+			.query('menuItems')
+			.filter((q) => q.eq(q.field('categoryId'), args.id))
+			.collect();
+		if (items.length > 0) {
+			throw new Error(
+				`Cannot delete "${existing.displayName || existing.name}": ${items.length} menu item${items.length === 1 ? '' : 's'} still use this category. Reassign or delete them first.`
+			);
+		}
+
+		await ctx.db.delete(args.id);
+		return { deleted: true };
+	},
+});
+
 /**
  * Attach an uploaded blob to an item (browser flow: POST file to
  * `media.generateUploadUrl`, then call this with the returned storageId). Writes

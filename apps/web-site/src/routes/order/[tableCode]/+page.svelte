@@ -50,12 +50,26 @@
   let orderSubmitted = $state(false);
   let orderNumber = $state('');
   let selectedTip = $state(10);
+  // Captured at submit time, because `cart` is cleared once the order is sent —
+  // the post-order bill must keep showing what was actually ordered.
+  let submittedTotal = $state(0);
 
   const cartTotal = $derived(cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
   const cartCount = $derived(cart.reduce((sum, item) => sum + item.quantity, 0));
 
+  // All money in this app is stored as integer cents (haléře). Always format
+  // through czk() — never print a raw cents value, or you get "18900 Kč".
   function czk(cents: number): string {
     return (cents / 100).toLocaleString('cs-CZ') + ' Kč';
+  }
+
+  // Bump quantity of an item already in the cart (used by the cart drawer's +).
+  function incrementCart(menuItemId: string) {
+    const existing = cart.find((c) => c.menuItemId === menuItemId);
+    if (existing) {
+      existing.quantity += 1;
+      cart = [...cart];
+    }
   }
 
   const categories = $derived.by(() => {
@@ -133,6 +147,7 @@
       });
 
       orderNumber = result.orderNumber;
+      submittedTotal = cartTotal;
       orderSubmitted = true;
       cart = [];
       showCart = false;
@@ -193,13 +208,13 @@
         </div>
 
         <h2 class="font-display text-4xl text-fulala-red mb-2">Order Sent</h2>
-        <p class="text-ink-black/60 font-medium mb-8">Table {qrCodeQuery.data?.table?.name || tableCode} • {orderNumber}</p>
+        <p class="text-ink-black/60 font-medium mb-8">{qrCodeQuery.data?.table?.name || tableCode} • {orderNumber}</p>
 
         <!-- Bill Summary -->
         <div class="w-full bg-neutral-50 rounded-3xl p-6 mb-8">
           <div class="flex justify-between items-end mb-4">
             <span class="text-ink-black/60 font-medium">To Pay</span>
-            <span class="font-display text-4xl text-ink-black">{czk(cartTotal)}</span>
+            <span class="font-display text-4xl text-ink-black">{czk(submittedTotal)}</span>
           </div>
           
           <!-- Tip Selector -->
@@ -223,7 +238,7 @@
           <button class="w-full bg-ink-black text-white rounded-full py-4 font-bold text-lg flex items-center justify-center gap-2 hover:scale-[0.98] transition-transform shadow-xl">
             <!-- Apple Pay / Generic Pay Icon -->
             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.31-8.86c-1.77-.45-2.34-.94-2.34-1.67 0-.84.79-1.43 2.1-1.43 1.38 0 1.9.66 1.94 1.64h1.71c-.05-1.34-.87-2.57-2.49-2.97V5H10.9v1.69c-1.51.32-2.72 1.3-2.72 2.81 0 1.79 1.49 2.69 3.66 3.21 1.95.46 2.34 1.15 2.34 1.87 0 .53-.39 1.39-2.1 1.39-1.6 0-2.23-.72-2.32-1.64H8.04c.1 1.7 1.36 2.66 2.86 2.97V19h2.34v-1.67c1.52-.29 2.72-1.16 2.73-2.77-.01-2.2-1.9-2.96-3.66-3.42z"/></svg>
-            Pay {czk(Math.round(cartTotal * (1 + selectedTip/100)))} (Stripe)
+            Pay {czk(Math.round(submittedTotal * (1 + selectedTip/100)))} (Stripe)
           </button>
           
           <button class="w-full bg-white border-2 border-fulala-red text-fulala-red rounded-full py-4 font-bold text-lg flex items-center justify-center gap-2 hover:bg-fulala-red/5 hover:scale-[0.98] transition-transform">
@@ -347,8 +362,8 @@
           {#each cart as item}
             <div class="flex items-center justify-between rounded-2xl bg-neutral-50 p-4">
               <div>
-                <p class="font-bold text-ink-black text-lg">{item.title}</p>
-                <p class="text-sm text-ink-black/50">{item.price} Kč each</p>
+                <p class="font-bold text-ink-black text-lg">{item.name}</p>
+                <p class="text-sm text-ink-black/50">{czk(item.unitPrice)} each</p>
               </div>
               <div class="flex items-center gap-3">
                 <button
@@ -360,10 +375,7 @@
                 <span class="w-6 text-center font-bold text-ink-black">{item.quantity}</span>
                 <button
                   class="flex h-8 w-8 items-center justify-center rounded-full bg-fulala-red text-white shadow-sm font-bold hover:bg-red-600 transition-colors"
-                  onclick={() => {
-                    const menuItem = menuItemsQuery.data?.find((m) => m._id === item.menuItemId);
-                    if (menuItem) addToCart(menuItem);
-                  }}
+                  onclick={() => incrementCart(item.menuItemId)}
                 >
                   +
                 </button>
@@ -389,7 +401,7 @@
 
         <div class="mt-8 flex items-end justify-between font-bold">
           <span class="text-ink-black/50 uppercase tracking-wider text-sm">Total</span>
-          <span class="font-display text-4xl text-fulala-red">{cartTotal} Kč</span>
+          <span class="font-display text-4xl text-fulala-red">{czk(cartTotal)}</span>
         </div>
 
         <button
@@ -423,7 +435,7 @@
           </span>
           <span class="font-bold tracking-wide">View Order</span>
         </span>
-        <span class="font-display text-xl">{cartTotal} Kč</span>
+        <span class="font-display text-xl">{czk(cartTotal)}</span>
       </button>
     </div>
   {/if}
