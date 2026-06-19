@@ -35,7 +35,10 @@ export function resetOrderSession() {
   orderSessionId.set(newSessionId);
 }
 
-// Table number store (persists in session)
+// Table label store. No longer free-text: it is set programmatically from the
+// table resolved off the scanned QR token, and shown read-only. Persisted in
+// session storage so the label survives the round-trip to the payment provider
+// and back to /order/success.
 const storedTableNumber = browser ? sessionStorage.getItem('tableNumber') : null;
 export const tableNumber = writable<string>(storedTableNumber ?? '');
 
@@ -45,6 +48,23 @@ if (browser) {
       sessionStorage.setItem('tableNumber', value);
     } else {
       sessionStorage.removeItem('tableNumber');
+    }
+  });
+}
+
+// Opaque QR token for the current table (from `/order?t=<token>`). Persisted so
+// a customer who gets redirected to the payment provider returns to the same
+// locked table. This is the source of table identity — the label above is only
+// for display.
+const storedTableToken = browser ? sessionStorage.getItem('tableToken') : null;
+export const tableToken = writable<string>(storedTableToken ?? '');
+
+if (browser) {
+  tableToken.subscribe((value) => {
+    if (value) {
+      sessionStorage.setItem('tableToken', value);
+    } else {
+      sessionStorage.removeItem('tableToken');
     }
   });
 }

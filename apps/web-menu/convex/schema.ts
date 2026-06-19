@@ -180,9 +180,37 @@ export default defineSchema({
     .index("by_page_type", ["pageType", "isActive"]),
 
   // Customer Orders (Phase 4)
+  // Physical tables. A QR code printed for each encodes an opaque `token`, not
+  // the raw label — so codes can't be guessed/spoofed and can be rotated if a
+  // printout leaks. `active` soft-disables a table without losing order history.
+  tables: defineTable({
+    label: v.string(),            // human-facing, e.g. "12" or "Patio 3"
+    token: v.string(),            // opaque slug embedded in the QR URL
+    seats: v.optional(v.number()),
+    area: v.optional(v.string()), // "indoor" | "patio" | ...
+    active: v.boolean(),
+    sortOrder: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.optional(v.number()),
+  })
+    .index("by_token", ["token"])
+    .index("by_active", ["active"]),
+
   customerOrders: defineTable({
     sessionId: v.string(),
-    status: v.union(v.literal("active"), v.literal("submitted"), v.literal("completed")),
+    // Lifecycle: active (cart) -> awaiting_payment -> paid -> in_progress ->
+    // completed, with payment_failed / cancelled side states. "submitted" is
+    // retained for backward-compatibility with pre-prepayment order history.
+    status: v.union(
+      v.literal("active"),
+      v.literal("awaiting_payment"),
+      v.literal("paid"),
+      v.literal("in_progress"),
+      v.literal("submitted"),
+      v.literal("completed"),
+      v.literal("payment_failed"),
+      v.literal("cancelled"),
+    ),
     items: v.array(v.object({
       menuItemId: v.id("menuItems"),
       name: v.string(),
@@ -201,13 +229,41 @@ export default defineSchema({
     subtotal: v.number(),
     tax: v.number(),
     total: v.number(),
+    // Table identity. New orders carry tableId (+ a denormalized tableLabel
+    // snapshot for history/printing); tableNumber is kept for legacy rows.
+    tableId: v.optional(v.id("tables")),
+    tableLabel: v.optional(v.string()),
     tableNumber: v.optional(v.string()),
     notes: v.optional(v.string()),
+    // Prepayment. The webhook is the source of truth for everything here.
+    paymentStatus: v.optional(v.union(
+      v.literal("unpaid"),
+      v.literal("processing"),
+      v.literal("paid"),
+      v.literal("failed"),
+      v.literal("refunded"),
+    )),
+    paymentProvider: v.optional(v.string()),  // "stripe"
+    paymentRef: v.optional(v.string()),       // Stripe Checkout Session id
+    amountPaid: v.optional(v.number()),        // minor units, from the webhook
+    paidAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
     .index("by_session", ["sessionId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_table", ["tableId"])
+    .index("by_payment_ref", ["paymentRef"]),
+
+  // Processed payment-provider webhook events, for idempotency. Stripe retries
+  // deliveries; recording the event id lets us ignore duplicates safely.
+  paymentEvents: defineTable({
+    eventId: v.string(),
+    provider: v.string(),
+    type: v.string(),
+    processedAt: v.number(),
+  })
+    .index("by_event", ["eventId"]),
 
   // Event Packages (Phase 5)
   eventPackages: defineTable({

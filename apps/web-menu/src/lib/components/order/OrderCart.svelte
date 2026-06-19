@@ -148,7 +148,7 @@
 
 				<footer class="cart-footer">
 					<button class="checkout-btn" on:click={handleCheckout}>
-						Proceed to Checkout
+						Pay &amp; send order
 					</button>
 				</footer>
 			{/if}

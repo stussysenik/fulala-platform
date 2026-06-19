@@ -98,3 +98,76 @@ Rule: build + verify in dev (FlowDeck / browser). No prod deploys.
 
 ## Phase 6 — Variants + menu state (PENDING REVIEW)
 - [ ] Catering / school / holiday surfaces; unified menu-state resolution + state panel
+
+---
+
+# QR Tables + Prepayment (POS-style)  ← ACTIVE 2026-06-19
+
+Spec: `docs/superpowers/specs/2026-06-19-qr-tables-prepay-design.md`
+Goal: fixed tables, QR per table (locked identity), prepayment (Stripe webhook = truth),
+table-level tracking, printable verified QR sheet. No empty pages — stubs hidden until functional.
+
+## Phase 0 — Recon (parallel, read-only) ✅ DONE
+- [x] Presentation/routing inventory + empty-page audit (no empty admin pages existed)
+- [x] State layer (order/currency stores) map
+- [x] Data layer (Convex schema + functions + client wiring) map
+- [x] Payments readiness (totals CZK whole-units, env, http endpoints, deps) map
+- [x] QR + print layer (PrintableMenu pattern, FULALA branding, tokens) map
+
+## Phase 1 — Tables registry (data) ✅ DONE (code; deploy gated)
+- [x] `tables` table in schema + indexes (by_token, by_active)
+- [x] `convex/tables.ts` CRUD + getByToken + rotateToken + bulkCreate
+- [x] Extend `customerOrders` (tableId, tableLabel, payment fields, widened statuses,
+      by_table + by_payment_ref indexes); `paymentEvents` table for idempotency
+
+## Phase 2 — QR + print ✅ DONE (code; physical scan gated)
+- [x] QrCode.svelte component (inline SVG, print-crisp) — verified generates valid SVG
+- [x] admin/tables CRUD page (add/bulk/rename/rotate/enable/delete + live QR + copy link)
+- [x] admin/tables/print page (A4 grid, page-break-safe cards, FULALA branding)
+- [ ] Verify two printed codes scan correctly — GATED on running app + deployment
+
+## Phase 3 — Lock table on order page ✅ DONE (code)
+- [x] Resolve `?t=token` -> table via getByToken, lock identity, setTable mutation
+- [x] Removed free-text table input + modal; read-only table badge
+- [x] Guarded screen for missing/invalid token ("scan your table QR / ask staff")
+
+## Phase 4 — Prepayment (Stripe) ✅ DONE (code; keys + deploy gated)
+- [x] /order/checkout/+server.ts — Stripe Checkout via REST (no SDK), server-recomputed total
+- [x] /api/stripe-webhook/+server.ts — Web Crypto signature verify + replay window
+- [x] beginCheckout/confirmPayment/failPayment (idempotent on event id, amount-checked)
+- [x] order/success page (live Convex query, no polling needed)
+- [x] kitchenQueue = paid + in_progress only (money before kitchen)
+
+## Phase 5 — Tracking + no-empty-pages ✅ DONE (code)
+- [x] /admin/orders — kitchen queue (start preparing / complete) + recent orders by table
+- [x] Nav links added (Tables & QR, Orders) with icons; no new empty pages introduced
+- [ ] E2E + visual verification — GATED on running app + deployment + Stripe test keys
+
+## Local dev unblocked (2026-06-19) — "it's not loading" fixed
+- Root cause: monorepo web-menu had NO Convex backend wired up — `convex/_generated/`
+  absent (20+ components import `api`/`Doc`) AND no `.env.local` (Convex URL unset),
+  so `getConvexClient()` threw on mount + Vite couldn't resolve `_generated` imports.
+- Fix: ran `pnpm exec convex dev` in apps/web-menu. It generated `_generated/`, pushed
+  schema (all new indexes incl. tables/paymentEvents/customerOrders.by_table created OK),
+  and wrote `.env.local` (PUBLIC_CONVEX_URL=http://127.0.0.1:3212).
+- NOTE: this took the ANONYMOUS LOCAL backend route (no cloud login), NOT sandbox
+  focused-giraffe-228. App now LOADS (verified: /order 200, console clean, menu renders)
+  but DB is EMPTY — no menu items/tables until seeded or until linked to cloud (npx convex login).
+- Restarted web-menu vite so it reads new .env.local. Keep `convex dev` watcher running
+  (it holds the local backend + _generated).
+
+## Review (QR/prepay)
+- Code complete; svelte-check clean except pre-existing environmental `_generated`/`$types`
+  errors (convex/_generated absent in this checkout — affects ALL files equally, resolves
+  on `convex dev`).
+- Deps: added `qrcode` only (typed via src/qrcode.d.ts); Stripe is dependency-free (REST).
+- NOT deployed (June-13 prod rule respected; .env.local absent). GATED next steps below.
+
+### GATED (needs owner) — to go live
+1. Point dev at SANDBOX (focused-giraffe-228), run `convex dev` → generates types + deploys
+   new schema/functions to sandbox. Then svelte-check is fully green.
+2. Stripe TEST keys: STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET (Convex/SvelteKit env);
+   point a Stripe webhook at /api/stripe-webhook.
+3. Visual + physical verification: create tables, print sheet, scan TWO codes, complete a
+   test-mode prepayment, confirm paid ticket lands in /admin/orders for the right table.
+4. Production: only after owner sign-off, deploy schema to cheery-setter-27 + live Stripe keys.

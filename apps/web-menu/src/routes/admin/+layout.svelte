@@ -11,6 +11,8 @@
         { href: "/admin", label: "Dashboard", icon: "home" },
         { href: "/admin/menu", label: "Menu Items", icon: "grid" },
         { href: "/admin/displays", label: "Displays", icon: "tv" },
+        { href: "/admin/tables", label: "Tables & QR", icon: "table" },
+        { href: "/admin/orders", label: "Orders", icon: "orders" },
       ],
     },
     {
@@ -126,6 +128,19 @@
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
                 <line x1="3" y1="9" x2="21" y2="9" />
                 <line x1="9" y1="21" x2="9" y2="9" />
+              </svg>
+            {:else if item.icon === "table"}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="16" rx="2" ry="2" />
+                <line x1="3" y1="9" x2="21" y2="9" />
+                <line x1="3" y1="14" x2="21" y2="14" />
+                <line x1="12" y1="9" x2="12" y2="20" />
+              </svg>
+            {:else if item.icon === "orders"}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 2l1.5 1.5L9 2l1.5 1.5L12 2l1.5 1.5L15 2l1.5 1.5L18 2v20l-1.5-1.5L15 22l-1.5-1.5L12 22l-1.5-1.5L9 22l-1.5-1.5L6 22z" />
+                <line x1="9" y1="8" x2="15" y2="8" />
+                <line x1="9" y1="12" x2="15" y2="12" />
               </svg>
             {/if}
           </span>

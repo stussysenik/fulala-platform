@@ -84,7 +84,16 @@ export const getOrder = query({
 // Get all orders (for admin)
 export const getAllOrders = query({
   args: {
-    status: v.optional(v.union(v.literal("active"), v.literal("submitted"), v.literal("completed"))),
+    status: v.optional(v.union(
+      v.literal("active"),
+      v.literal("awaiting_payment"),
+      v.literal("paid"),
+      v.literal("in_progress"),
+      v.literal("submitted"),
+      v.literal("completed"),
+      v.literal("payment_failed"),
+      v.literal("cancelled"),
+    )),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
@@ -387,5 +396,239 @@ export const deleteOrder = mutation({
   },
   handler: async (ctx, args) => {
     await ctx.db.delete(args.orderId);
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Table identity + prepayment
+// ---------------------------------------------------------------------------
+
+// Bind the active order to a real table (resolved from a scanned QR token on
+// the client). Stores both the id and a denormalized label snapshot, so the
+// kitchen ticket/history stays readable even if the table is later renamed.
+export const setTable = mutation({
+  args: { sessionId: v.string(), tableId: v.id("tables") },
+  handler: async (ctx, args) => {
+    const table = await ctx.db.get(args.tableId);
+    if (!table) throw new Error("Unknown table");
+
+    const orders = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_session", (q) => q.eq("sessionId", args.sessionId))
+      .collect();
+
+    let order = orders.find((o) => o.status === "active");
+    if (!order) {
+      await ctx.db.insert("customerOrders", {
+        sessionId: args.sessionId,
+        status: "active",
+        items: [],
+        subtotal: 0,
+        tax: 0,
+        total: 0,
+        tableId: table._id,
+        tableLabel: table.label,
+        tableNumber: table.label,
+        paymentStatus: "unpaid",
+        createdAt: Date.now(),
+      });
+      return;
+    }
+
+    await ctx.db.patch(order._id, {
+      tableId: table._id,
+      tableLabel: table.label,
+      tableNumber: table.label,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// Step 1 of prepayment: lock the active order for payment. Re-validates every
+// line (configs may have changed since add-to-cart), records the provider
+// reference, and flips the order to awaiting_payment. The order is now hidden
+// from the kitchen until the webhook confirms money has actually moved.
+//
+// Returns the authoritative total (whole CZK units) so the caller charges
+// exactly what the server computed — never a client-supplied amount.
+export const beginCheckout = mutation({
+  args: { sessionId: v.string(), paymentRef: v.string(), provider: v.string() },
+  handler: async (ctx, args) => {
+    const orders = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_session", (q) => q.eq("sessionId", args.sessionId))
+      .collect();
+
+    const order = orders.find((o) => o.status === "active");
+    if (!order) throw new Error("No active order found");
+    if (order.items.length === 0) throw new Error("Cannot pay for an empty order");
+    if (!order.tableId) throw new Error("No table assigned to this order");
+
+    for (const item of order.items) {
+      await assertValidSelections(
+        ctx,
+        item.menuItemId,
+        item.selectedModifiers,
+        "beginCheckout",
+      );
+    }
+
+    await ctx.db.patch(order._id, {
+      status: "awaiting_payment",
+      paymentStatus: "processing",
+      paymentProvider: args.provider,
+      paymentRef: args.paymentRef,
+      updatedAt: Date.now(),
+    });
+
+    return { orderId: order._id, total: order.total, tableLabel: order.tableLabel };
+  },
+});
+
+// Step 2 (webhook only): money confirmed. Idempotent on the provider event id
+// so Stripe's retries can't double-process. Verifies the paid amount matches
+// the order total before releasing the order to the kitchen.
+export const confirmPayment = mutation({
+  args: {
+    paymentRef: v.string(),
+    amountPaidMinor: v.number(), // smallest currency unit (haléř for CZK)
+    eventId: v.string(),
+    provider: v.string(),
+    eventType: v.string(),
+  },
+  handler: async (ctx, args) => {
+    // Idempotency guard.
+    const seen = await ctx.db
+      .query("paymentEvents")
+      .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
+      .first();
+    if (seen) return { ok: true, duplicate: true };
+
+    const order = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_payment_ref", (q) => q.eq("paymentRef", args.paymentRef))
+      .first();
+
+    await ctx.db.insert("paymentEvents", {
+      eventId: args.eventId,
+      provider: args.provider,
+      type: args.eventType,
+      processedAt: Date.now(),
+    });
+
+    if (!order) return { ok: false, reason: "order_not_found" };
+
+    // CZK has 100 haléř per koruna; order.total is in whole koruna.
+    const expectedMinor = order.total * 100;
+    if (args.amountPaidMinor < expectedMinor) {
+      await ctx.db.patch(order._id, {
+        paymentStatus: "failed",
+        status: "payment_failed",
+        updatedAt: Date.now(),
+      });
+      return { ok: false, reason: "amount_mismatch" };
+    }
+
+    await ctx.db.patch(order._id, {
+      status: "paid",
+      paymentStatus: "paid",
+      amountPaid: args.amountPaidMinor,
+      paidAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    return { ok: true };
+  },
+});
+
+// Payment failed/expired/cancelled at the provider. Idempotent too.
+export const failPayment = mutation({
+  args: { paymentRef: v.string(), eventId: v.string(), provider: v.string(), eventType: v.string() },
+  handler: async (ctx, args) => {
+    const seen = await ctx.db
+      .query("paymentEvents")
+      .withIndex("by_event", (q) => q.eq("eventId", args.eventId))
+      .first();
+    if (seen) return { ok: true, duplicate: true };
+
+    await ctx.db.insert("paymentEvents", {
+      eventId: args.eventId,
+      provider: args.provider,
+      type: args.eventType,
+      processedAt: Date.now(),
+    });
+
+    const order = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_payment_ref", (q) => q.eq("paymentRef", args.paymentRef))
+      .first();
+    if (!order) return { ok: false, reason: "order_not_found" };
+    // Only fail if not already paid (a late failure after success is ignored).
+    if (order.status === "awaiting_payment") {
+      await ctx.db.patch(order._id, {
+        paymentStatus: "failed",
+        status: "payment_failed",
+        updatedAt: Date.now(),
+      });
+    }
+    return { ok: true };
+  },
+});
+
+// The customer's order-status poll (success page): returns the current order
+// for a session regardless of status (active query above only returns active).
+export const getOrderBySession = query({
+  args: { sessionId: v.string() },
+  handler: async (ctx, args) => {
+    const orders = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_session", (q) => q.eq("sessionId", args.sessionId))
+      .collect();
+    if (orders.length === 0) return null;
+    // Most recently touched order for this session.
+    orders.sort((a, b) => (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt));
+    return orders[0];
+  },
+});
+
+export const getOrderById = query({
+  args: { orderId: v.id("customerOrders") },
+  handler: async (ctx, args) => ctx.db.get(args.orderId),
+});
+
+// Kitchen queue: only PAID orders the kitchen should act on. Money first.
+export const kitchenQueue = query({
+  args: {},
+  handler: async (ctx) => {
+    const paid = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_status", (q) => q.eq("status", "paid"))
+      .collect();
+    const inProgress = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_status", (q) => q.eq("status", "in_progress"))
+      .collect();
+    return [...paid, ...inProgress].sort((a, b) => a.createdAt - b.createdAt);
+  },
+});
+
+export const getOrdersByTable = query({
+  args: { tableId: v.id("tables") },
+  handler: async (ctx, args) => {
+    const orders = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_table", (q) => q.eq("tableId", args.tableId))
+      .collect();
+    return orders.sort((a, b) => b.createdAt - a.createdAt);
+  },
+});
+
+// Kitchen acknowledges a paid order and starts preparing it.
+export const startPreparing = mutation({
+  args: { orderId: v.id("customerOrders") },
+  handler: async (ctx, args) => {
+    const order = await ctx.db.get(args.orderId);
+    if (!order) throw new Error("Order not found");
+    if (order.status !== "paid") throw new Error("Order is not paid");
+    await ctx.db.patch(args.orderId, { status: "in_progress", updatedAt: Date.now() });
   },
 });

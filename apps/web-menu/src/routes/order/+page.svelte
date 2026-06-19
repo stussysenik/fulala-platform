@@ -8,18 +8,14 @@
 	import ModifierSelector from '$lib/components/modifiers/ModifierSelector.svelte';
 	import { legacyToOptionGroups } from '$lib/domain/optionValidation';
 	import OrderCart from '$lib/components/order/OrderCart.svelte';
-	import OrderReceipt from '$lib/components/order/OrderReceipt.svelte';
 
 	import {
 		orderSessionId,
 		tableNumber,
-		localCart,
+		tableToken,
 		addToCart,
-		clearCart,
-		resetOrderSession,
 		orderNotes,
 		isSubmitting,
-		orderSubmitted,
 		cartItemCount,
 		cartTotal,
 	} from '$lib/stores/order';
@@ -30,20 +26,37 @@
 	const orderingEnabledQuery = browser ? useQuery(api.settings.getOrderingEnabled) : null;
 	$: orderingEnabled = $orderingEnabledQuery === true;
 
+	// Table identity comes from the scanned QR token (`/order?t=<token>`), never
+	// from free text. Capture it from the URL, persist it (so it survives the
+	// payment redirect), then resolve it to a real table on the server.
+	const urlToken = browser ? new URLSearchParams(window.location.search).get('t') : null;
+	if (browser && urlToken) tableToken.set(urlToken);
+	const activeToken = browser ? urlToken ?? $tableToken : '';
+
+	const tableQuery =
+		browser && activeToken ? useQuery(api.tables.getByToken, { token: activeToken }) : null;
+	// undefined = still resolving, null = unknown/disabled token, object = locked table
+	$: resolvedTable = tableQuery ? $tableQuery : undefined;
+
 	// Convex mutations
 	const addItemMutation = browser ? useMutation(api.orders.addItemToOrder) : null;
-	const submitOrderMutation = browser ? useMutation(api.orders.submitOrder) : null;
-	const updateTableMutation = browser ? useMutation(api.orders.updateTableNumber) : null;
+	const setTableMutation = browser ? useMutation(api.orders.setTable) : null;
 	const updateNotesMutation = browser ? useMutation(api.orders.updateOrderNotes) : null;
+
+	// Lock the order to the resolved table exactly once, and mirror the label
+	// into the (now read-only) display store.
+	let tableBound = false;
+	$: if (resolvedTable && setTableMutation && $orderSessionId && !tableBound) {
+		tableBound = true;
+		tableNumber.set(resolvedTable.label);
+		setTableMutation({ sessionId: $orderSessionId, tableId: resolvedTable._id });
+	}
 
 	// UI state
 	let selectedItem: Doc<'menuItems'> | null = null;
 	let showModifierSelector = false;
 	let showCart = false;
-	let showReceipt = false;
-	let orderNumber = '';
-	let orderTime = new Date();
-	let showTableInput = false;
+	let checkoutError = '';
 
 	// Handle item selection from layout
 	function handleItemSelect(event: CustomEvent<{ item: Doc<'menuItems'>; quantity?: number }>) {
@@ -127,67 +140,36 @@
 		showCart = !showCart;
 	}
 
+	// Prepayment: hand off to the server, which recomputes the authoritative
+	// total, opens a Stripe Checkout session, and returns its hosted URL. We
+	// never submit the order to the kitchen here — the webhook does that once
+	// payment is confirmed.
 	async function handleCheckout() {
 		if ($cartItemCount === 0) return;
-
+		checkoutError = '';
 		$isSubmitting = true;
 
 		try {
-			// Update table number and notes if set
-			if ($tableNumber && updateTableMutation) {
-				await updateTableMutation({
-					sessionId: $orderSessionId,
-					tableNumber: $tableNumber,
-				});
-			}
-
 			if ($orderNotes && updateNotesMutation) {
-				await updateNotesMutation({
-					sessionId: $orderSessionId,
-					notes: $orderNotes,
-				});
+				await updateNotesMutation({ sessionId: $orderSessionId, notes: $orderNotes });
 			}
 
-			// Submit order
-			if (submitOrderMutation) {
-				await submitOrderMutation({
-					sessionId: $orderSessionId,
-				});
+			const res = await fetch('/order/checkout', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ sessionId: $orderSessionId }),
+			});
+			const data = await res.json();
+			if (!res.ok || !data.url) {
+				throw new Error(data?.error ?? 'Could not start payment');
 			}
-
-			// Generate order number and show receipt
-			orderNumber = Date.now().toString(36).toUpperCase();
-			orderTime = new Date();
-			$orderSubmitted = true;
-			showCart = false;
-			showReceipt = true;
+			window.location.href = data.url; // redirect to Stripe hosted Checkout
 		} catch (error) {
-			console.error('Failed to submit order:', error);
-			alert('Failed to submit order. Please try again.');
+			console.error('Checkout failed:', error);
+			checkoutError =
+				error instanceof Error ? error.message : 'Could not start payment. Please try again.';
 		} finally {
 			$isSubmitting = false;
-		}
-	}
-
-	function handleNewOrder() {
-		resetOrderSession();
-		clearCart();
-		$orderNotes = '';
-		$orderSubmitted = false;
-		showReceipt = false;
-	}
-
-	function handleCloseReceipt() {
-		showReceipt = false;
-	}
-
-	function handleTableNumberSubmit() {
-		showTableInput = false;
-		if ($tableNumber && updateTableMutation) {
-			updateTableMutation({
-				sessionId: $orderSessionId,
-				tableNumber: $tableNumber,
-			});
 		}
 	}
 </script>
@@ -211,7 +193,7 @@
 			<a href="/" class="coming-soon-link">Prohlédnout menu / View the menu</a>
 		</main>
 	</div>
-{:else}
+{:else if resolvedTable}
 <div class="order-page">
 	<header class="order-header">
 		<div class="header-content">
@@ -220,15 +202,8 @@
 		</div>
 
 		<div class="header-actions">
-			{#if $tableNumber}
-				<button class="table-badge" on:click={() => (showTableInput = true)}>
-					Table {$tableNumber}
-				</button>
-			{:else}
-				<button class="set-table-btn" on:click={() => (showTableInput = true)}>
-					Set Table #
-				</button>
-			{/if}
+			<!-- Read-only: the table is fixed by the scanned QR, not editable. -->
+			<span class="table-badge" aria-label="Your table">Table {$tableNumber}</span>
 
 			<button class="cart-btn" on:click={toggleCart} aria-label="Open cart">
 				<span class="cart-icon">🛒</span>
@@ -238,26 +213,6 @@
 			</button>
 		</div>
 	</header>
-
-	{#if showTableInput}
-		<div class="table-modal-backdrop" on:click={() => (showTableInput = false)}>
-			<div class="table-modal" on:click|stopPropagation>
-				<h3>Enter Your Table Number</h3>
-				<input
-					type="text"
-					bind:value={$tableNumber}
-					placeholder="e.g., 5, A1"
-					class="table-input"
-					autofocus
-					on:keydown={(e) => e.key === 'Enter' && handleTableNumberSubmit()}
-				/>
-				<div class="table-actions">
-					<button class="btn cancel" on:click={() => (showTableInput = false)}>Cancel</button>
-					<button class="btn confirm" on:click={handleTableNumberSubmit}>Confirm</button>
-				</div>
-			</div>
-		</div>
-	{/if}
 
 	<main class="order-content">
 		<LayoutRenderer pageType="order" on:select={handleItemSelect} />
@@ -288,15 +243,33 @@
 	<!-- Cart panel -->
 	<OrderCart isOpen={showCart} on:close={toggleCart} on:checkout={handleCheckout} />
 
-	<!-- Receipt modal -->
-	<OrderReceipt
-		isOpen={showReceipt}
-		{orderNumber}
-		{orderTime}
-		on:close={handleCloseReceipt}
-		on:newOrder={handleNewOrder}
-	/>
+	{#if checkoutError}
+		<div class="checkout-error" role="alert">{checkoutError}</div>
+	{/if}
 </div>
+{:else}
+	<!-- No / invalid table token, or still resolving one. The customer never
+	     types a table; they scan the QR at their seat. -->
+	<div class="order-page gate">
+		<header class="order-header">
+			<div class="header-content">
+				<a href="/" class="logo">FULALA</a>
+				<span class="order-badge">Self Order</span>
+			</div>
+		</header>
+		<main class="gate-content">
+			{#if resolvedTable === null || !activeToken}
+				<p class="gate-title">Scan your table's QR code</p>
+				<p class="gate-subtitle">
+					To order, scan the QR code on your table. If the code isn't working, please ask a
+					staff member.
+				</p>
+				<a href="/" class="gate-link">View the menu</a>
+			{:else}
+				<p class="gate-title">Loading your table…</p>
+			{/if}
+		</main>
+	</div>
 {/if}
 
 <style>
@@ -391,21 +364,6 @@
 		cursor: pointer;
 	}
 
-	.set-table-btn {
-		padding: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
-		background: transparent;
-		border: 1px dashed var(--color-border, #ccc);
-		border-radius: var(--radius-md, 8px);
-		font-size: var(--text-sm, 0.875rem);
-		color: var(--color-text-muted, #666);
-		cursor: pointer;
-	}
-
-	.set-table-btn:hover {
-		border-color: var(--color-accent, #c45a3b);
-		color: var(--color-accent, #c45a3b);
-	}
-
 	.cart-btn {
 		position: relative;
 		width: 44px;
@@ -445,70 +403,54 @@
 		width: 100%;
 	}
 
-	/* Table number modal */
-	.table-modal-backdrop {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.5);
+	/* Table gate (no/invalid token, or resolving) */
+	.gate-content {
+		flex: 1;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		z-index: 100;
-		padding: var(--space-4, 1rem);
-	}
-
-	.table-modal {
-		background: var(--color-surface, white);
-		border-radius: var(--radius-lg, 12px);
-		padding: var(--space-5, 1.5rem);
-		width: 100%;
-		max-width: 300px;
-		text-align: center;
-	}
-
-	.table-modal h3 {
-		margin: 0 0 var(--space-4, 1rem);
-		font-size: var(--text-lg, 1.125rem);
-	}
-
-	.table-input {
-		width: 100%;
-		padding: var(--space-3, 0.75rem);
-		border: 2px solid var(--color-border, #e5e5e5);
-		border-radius: var(--radius-md, 8px);
-		font-size: var(--text-xl, 1.25rem);
-		text-align: center;
-		font-weight: 600;
-	}
-
-	.table-input:focus {
-		outline: none;
-		border-color: var(--color-accent, #c45a3b);
-	}
-
-	.table-actions {
-		display: flex;
 		gap: var(--space-2, 0.5rem);
+		padding: var(--space-5, 1.5rem);
+		text-align: center;
+		max-width: 420px;
+		margin: 0 auto;
+	}
+
+	.gate-title {
+		font-size: 1.35rem;
+		font-weight: 700;
+		color: var(--color-text, #1a1a1a);
+		margin: 0;
+	}
+
+	.gate-subtitle {
+		font-size: 1rem;
+		color: var(--color-text-muted, #6b6b6b);
+		margin: 0;
+		line-height: 1.5;
+	}
+
+	.gate-link {
 		margin-top: var(--space-4, 1rem);
+		color: var(--color-accent, #e83636);
+		text-decoration: underline;
+		font-size: 0.95rem;
 	}
 
-	.btn {
-		flex: 1;
-		padding: var(--space-3, 0.75rem);
-		border: none;
-		border-radius: var(--radius-md, 8px);
-		font-size: var(--text-body, 1rem);
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.btn.cancel {
-		background: rgba(0, 0, 0, 0.1);
-	}
-
-	.btn.confirm {
-		background: var(--color-accent, #c45a3b);
+	.checkout-error {
+		position: fixed;
+		bottom: var(--space-4, 1rem);
+		left: 50%;
+		transform: translateX(-50%);
+		background: var(--color-unavailable, #dc2626);
 		color: white;
+		padding: var(--space-2, 0.5rem) var(--space-4, 1rem);
+		border-radius: var(--radius-md, 8px);
+		font-size: var(--text-sm, 0.875rem);
+		font-weight: 600;
+		z-index: 95;
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 	}
 
 	/* Floating cart button */
