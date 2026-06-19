@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
@@ -10,6 +11,13 @@ export default defineConfig({
 		fs: {
 			allow: [path.resolve('convex')],
 		},
+	},
+	// Vitest runs unit tests only. Playwright e2e specs (tests/e2e/**) are run
+	// via `pnpm test:e2e`, not vitest — including them here crashes vitest.
+	test: {
+		include: ['src/**/*.{test,spec}.{js,ts}'],
+		exclude: ['tests/e2e/**', 'node_modules/**'],
+		passWithNoTests: true,
 	},
 	build: {
 		// Don't fail on warnings

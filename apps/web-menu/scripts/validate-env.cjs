@@ -10,7 +10,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const required = ['VITE_CONVEX_URL'];
+// Hard-required vars (must be present as-is).
+const required = [];
+
+// "One of" groups: at least one var in each group must be set.
+// The Convex client (src/lib/convex/index.ts) reads VITE_CONVEX_URL || PUBLIC_CONVEX_URL,
+// and `convex dev` writes PUBLIC_CONVEX_URL — so accept either.
+const requiredOneOf = [['VITE_CONVEX_URL', 'PUBLIC_CONVEX_URL']];
 
 // Load .env.local if it exists (for local development)
 const envLocalPath = path.join(process.cwd(), '.env.local');
@@ -28,10 +34,12 @@ if (fs.existsSync(envLocalPath)) {
 }
 
 const missing = required.filter(key => !process.env[key]);
+const missingGroups = requiredOneOf.filter(group => !group.some(key => process.env[key]));
 
-if (missing.length > 0) {
+if (missing.length > 0 || missingGroups.length > 0) {
   console.error('❌ Missing required environment variables:');
   missing.forEach(key => console.error(`   - ${key}`));
+  missingGroups.forEach(group => console.error(`   - one of: ${group.join(' or ')}`));
   console.error('\nFor Vercel: Add these in Project Settings → Environment Variables');
   console.error('For local: Add to .env.local file');
   process.exit(1);
