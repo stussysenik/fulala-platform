@@ -64,7 +64,14 @@ The layer designs diverged on a few points. These are the **binding** resolution
 
 Full schema lives in `packages/backend/convex/schema.ts`; shared literal unions in `validators.ts`, mirrored as `as const` arrays in `@fulala/domain` so schema and domain can never drift.
 
-**Core tables:** `categories`, `menuItems` (the rich menu-app shape: i18n `{cs,en,zh}` names, `priceTiers`, `optionGroups`, allergens, dietary), `orders`, `orderItems`, `payments`, `webhookEvents`, `tables`, `tableSessions`, `qrCodes`, `qrScans`, `floorPlans`, `reservations`, `users`, `sessions`, `vatConfig` (typed singleton), `settings` (KV), `media` (canonical image registry), `galleryItems`, `menuArchive`, `dailySnapshots`, `dailyStats`.
+**This schema is the superset of all three legacy databases** — see
+`docs/DATABASE.md` for the table-by-table reconciliation + migration map.
+
+**Core tables:** `categories`, `menuItems` (the rich menu-app shape: i18n `{cs,en,zh}` names, `priceTiers`, `optionGroups`, allergens, dietary), `orders`, `orderItems`, `payments`, `webhookEvents`, `tables`, `tableSessions`, `qrCodes`, `qrScans`, `floorPlans`, `reservations`, `vatConfig` (typed singleton), `settings` (KV), `media` (canonical image registry), `galleryItems`, `storyContent`, `menuArchive`, `dailySnapshots`, `dailyStats`.
+
+**Site/menu domains also folded in:** `displayLayouts`, `displayVersions`, `themePresets`, `displayAnalytics`, `analyticsAggregates`, `eventPackages`, `cateringMenus`, `schoolMeals`, plus `syncState` (flagged legacy — verify before prod).
+
+**Auth tables:** Convex Auth's `authTables` (`authAccounts`, `authSessions`, …) + a `users` table extended with `role`/`isActive`. Configured in `convex/auth.ts`.
 
 **Key field designs:**
 - `orders`: `orderNumber`, `source: 'qr'|'online'|'staff'`, `fulfillment: 'dine-in'|'takeout'`, `status` (7-state), `tableId?`, `sessionId?`, `subtotal/tax/total` (Cents), `vatSnapshot:{rate,mode}`, `isOpen`, `stateVersion`, `paymentStatus`, lifecycle timestamps, `dayKey` (Prague-local).
@@ -186,6 +193,6 @@ See `openspec/changes/establish-unified-platform/tasks.md` for the checklist. Or
 - **F1 — dev points at prod.** `fulala-live-menu/.env.local` sets `CONVEX_DEPLOYMENT=dev:cheery-setter-27` (= **production**). The unified backend MUST use a separate isolated dev deployment; this anti-pattern is exactly what "localhost-first, prod untouched" exists to kill.
 - **F2 — backups lack blobs.** Existing `backups/*.zip` were exported **without** `--include-file-storage` (verified: no `_storage/` dir). Migration must re-export with the flag (owner-run) or reconstruct images from static `/images` assets.
 - **F3 — VAT is a live money bug.** Site charges 21%, menu 10%; neither matches the correct 12% CZ food rate. Legacy tax values are **recomputed, not converted**, during migration.
-- **F4 — auth hash is weak.** `users.passwordHash` is SHA-256; must move to Argon2id/scrypt before any production phase.
+- **F4 — auth hash is weak.** ✅ *Resolved.* The SHA-256 `users.passwordHash` (and the site app's `adminUsers`/`adminSessions`) are retired in favour of **Convex Auth** (`packages/backend/convex/auth.ts`): the Password provider stores credentials in `authAccounts` (scrypt). The `users` table now holds only identity + `role`.
 - **F5 — scan over-counts.** `recordScan` increments on every mount; replaced by idempotent `openSessionFromScan`.
 - **F6 — full-table scans.** `getStats`/`listActive` collect the whole orders table per change; replaced by `dailyStats` rollup + `by_active` index.

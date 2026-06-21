@@ -1,24 +1,39 @@
 # Fulala — Unified Platform (Turborepo)
 
-One monorepo for the Fulala restaurant platform: the public website, the live
-menu, QR ordering, admin, and (incrementally) a staff control center — all on a
-single Convex backend and a shared design system.
+One monorepo for the Fulala restaurant platform: the public website
+(`fulala.cz`), the live menu (`fulala.cz/menu`), QR ordering, admin, and TV
+displays — **all on ONE Convex backend** (`packages/backend`) and a shared
+design system.
 
-> **Status:** Phase 0 (monorepo foundation). Localhost-only. **No production
+> **Why this repo exists:** Fulala used to run on **three** separate Convex
+> databases (one for the menu, one for the site, one half-built draft). We are
+> collapsing them into **one Convex project** whose schema is the **superset** of
+> all three. See **`docs/DATABASE.md`** for the table-by-table map and
+> `docs/ARCHITECTURE.md` for the full design.
+
+> **Status:** Foundation + unified schema. Localhost-only. **No production
 > deploys.** See `openspec/changes/establish-unified-platform/tasks.md` for the
-> 9-phase plan and `docs/ARCHITECTURE.md` for how it all fits together.
+> phased plan.
 
 ## Layout
 
 ```
 apps/
-  web-menu/    # menu.fulala.cz  (SvelteKit + Convex)  — was fulala-live-menu
-  web-site/    # fulala.cz       (SvelteKit + Convex)  — was fulala-public
+  web-menu/    # fulala.cz/menu  (SvelteKit) — live menu + TV + QR ordering UI
+  web-site/    # fulala.cz       (SvelteKit) — marketing + reservations + admin
 packages/
-  config/      # shared strict tsconfig + UnoCSS config (Phase 8)
-docs/          # ARCHITECTURE.md — canonical "how it works"
+  backend/     # THE Convex project — canonical superset schema + functions + auth
+  domain/      # @fulala/domain — pure TS: pricing, VAT, order/session machines
+  config/      # shared strict tsconfig + UnoCSS config
+docs/
+  DATABASE.md     # the 3-DBs-into-1 superset + reconciliation + migration map
+  ARCHITECTURE.md # canonical "how it works" (state/sync/storage layers)
 openspec/      # the change proposal + capability specs + phased tasks
 ```
+
+> The two apps still contain legacy `convex/` folders (`apps/*/convex`). Those
+> are the **old** per-app backends and are being retired — `packages/backend` is
+> the one that counts. Don't add new tables there.
 
 ## Prerequisites
 
@@ -31,23 +46,32 @@ openspec/      # the change proposal + capability specs + phased tasks
 pnpm install
 ```
 
-## Local Convex backend (one-time, per app)
+## Local Convex backend (one-time)
 
-Both apps talk to a **local, isolated** Convex deployment on `127.0.0.1:3210`.
-Nothing points at production (the old `cheery-setter-27` link was severed — see
-finding F1). Provision a local backend **without a cloud account**:
+There is **one** backend now: `packages/backend`. Both apps talk to it on a
+**local, isolated** deployment (`127.0.0.1:3210`). Nothing points at production
+(the old `cheery-setter-27` link was severed — finding F1). Provision it **without
+a cloud account**:
 
 ```bash
-cd apps/web-menu
+cd packages/backend
 npx convex dev            # choose: "Start without an account (run Convex locally)"
 ```
 
-This downloads a local Convex backend and writes the real `CONVEX_DEPLOYMENT` /
-URL into `apps/web-menu/.env.local`. Leave it running (it serves on
-`127.0.0.1:3210` and watches `convex/`). Repeat for `apps/web-site` if you want
-its backend functions live too.
+This downloads a local Convex backend, pushes the unified schema + functions, and
+writes the real `CONVEX_DEPLOYMENT` / URL into `packages/backend/.env.local`.
+Leave it running (it serves on `127.0.0.1:3210` and watches `convex/`). Then seed
+a demo dataset:
 
-> Production data seeding (from owner exports) is **Phase 2**, not now.
+```bash
+pnpm --filter @fulala/backend seed     # idempotent local demo data
+```
+
+Point the apps at it by setting `PUBLIC_CONVEX_URL=http://127.0.0.1:3210` in
+`apps/web-menu/.env.local` and `apps/web-site/.env.local`.
+
+> Production data migration (export each old deployment → reshape → load) is a
+> later, owner-run phase. See `docs/DATABASE.md`.
 
 ## Run the apps (localhost)
 
