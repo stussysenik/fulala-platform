@@ -1,0 +1,25 @@
+{
+  "name": "@fulala/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The ONE unified Convex backend — canonical schema + functions. Isolated dev deployment; never points at prod.",
+  "scripts": {
+    "dev": "CONVEX_TMPDIR=/data/fulala-platform/.convex-tmp XDG_CACHE_HOME=/data/fulala-platform/.cache convex dev",
+    "deploy": "convex deploy",
+    "seed": "convex run seed:run",
+    "backup": "convex export --include-file-storage --path backups/snapshot-$(date +%F-%H%M).zip",
+    "check": "tsc -p convex/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@auth/core": "0.41.1",
+    "@convex-dev/auth": "^0.0.94",
+    "@fulala/domain": "workspace:*",
+    "convex": "^1.17.0",
+    "stripe": "^17.5.0"
+  },
+  "devDependencies": {
+    "@fulala/config": "workspace:*",
+    "typescript": "^5.6.0"
+  }
+}
