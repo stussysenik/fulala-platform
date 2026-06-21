@@ -19,7 +19,22 @@ export type TypeRole = 'display' | 'headline' | 'subhead' | 'body' | 'price' | '
 
 export type TextCase = 'none' | 'upper' | 'lower' | 'title';
 export type TextAlign = 'left' | 'center' | 'right' | 'justify';
+/** Line-breaking strategy — `balance` for headings, `pretty` for body (kills widows). */
+export type TextWrap = 'normal' | 'balance' | 'pretty';
 
+/**
+ * Typography principles encoded as defaults (so the engine is opinionated, not
+ * arbitrary). Each role applies the craft rule that fits it:
+ *   - Size lives on a modular scale (a single ratio across the whole document).
+ *   - Leading is inverse to size: display sets tight (~1.0–1.1), body opens
+ *     (~1.45) for sustained reading.
+ *   - Tracking is optical: large display tightens (negative em); uppercase
+ *     labels/small text loosen (positive em) to stay legible.
+ *   - Measure caps body at 45–75ch — the comfortable reading range — and is
+ *     left off for prices/labels that must never wrap.
+ *   - Headings `balance` (even line lengths), body `pretty` (no orphans).
+ *   - Prices/labels use tabular figures so columns of numbers align.
+ */
 export interface TypeStyle {
 	/** CSS font stack. */
 	family: string;
@@ -36,6 +51,10 @@ export interface TypeStyle {
 	measure: number;
 	textCase: TextCase;
 	align: TextAlign;
+	/** Line-breaking strategy. */
+	wrap: TextWrap;
+	/** Tabular (monospaced) figures — keeps price columns aligned. */
+	tabular: boolean;
 }
 
 const SERIF = '"Cormorant Garamond", Georgia, serif';
@@ -67,6 +86,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 16,
 		textCase: 'none',
 		align: 'center',
+		wrap: 'balance',
+		tabular: false,
 	},
 	headline: {
 		family: SERIF,
@@ -78,6 +99,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 22,
 		textCase: 'none',
 		align: 'left',
+		wrap: 'balance',
+		tabular: false,
 	},
 	subhead: {
 		family: SANS,
@@ -89,6 +112,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 32,
 		textCase: 'none',
 		align: 'left',
+		wrap: 'balance',
+		tabular: false,
 	},
 	body: {
 		family: SANS,
@@ -100,6 +125,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 50,
 		textCase: 'none',
 		align: 'left',
+		wrap: 'pretty',
+		tabular: false,
 	},
 	price: {
 		family: MONO,
@@ -111,6 +138,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 0,
 		textCase: 'none',
 		align: 'right',
+		wrap: 'normal',
+		tabular: true,
 	},
 	caption: {
 		family: SANS,
@@ -122,6 +151,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 44,
 		textCase: 'none',
 		align: 'left',
+		wrap: 'pretty',
+		tabular: false,
 	},
 	label: {
 		family: MONO,
@@ -133,6 +164,8 @@ export const TYPE_ROLES: Record<TypeRole, TypeStyle> = {
 		measure: 0,
 		textCase: 'upper',
 		align: 'left',
+		wrap: 'normal',
+		tabular: true,
 	},
 };
 
@@ -171,6 +204,11 @@ export function styleToCss(style: TypeStyle): Record<string, string> {
 		'letter-spacing': `${style.tracking}em`,
 		'text-transform': CASE_TO_CSS[style.textCase],
 		'text-align': style.align,
+		'text-wrap': style.wrap,
+		// Kern + ligatures on; legibility-tuned rendering for print-grade output.
+		'text-rendering': 'optimizeLegibility',
+		'font-kerning': 'normal',
+		'font-feature-settings': style.tabular ? '"tnum" 1, "kern" 1' : '"kern" 1, "liga" 1',
 	};
 	if (style.measure > 0) css['max-width'] = `${style.measure}ch`;
 	return css;

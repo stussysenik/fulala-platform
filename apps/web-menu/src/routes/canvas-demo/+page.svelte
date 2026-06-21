@@ -9,17 +9,48 @@
 	import FitStage from '$lib/canvas/components/FitStage.svelte';
 	import { demoData, demoDoc } from '$lib/canvas/fixtures';
 	import { PAGE_FORMATS } from '$lib/canvas/formats';
-	import type { LayoutMode } from '$lib/canvas/document';
+	import { TEMPLATES } from '$lib/canvas/templates';
+	import type { CanvasDoc, LayoutMode } from '$lib/canvas/document';
 
-	let doc = demoDoc();
-	let formatId = doc.formatId;
-	let mode: LayoutMode = doc.mode;
+	// Demo convenience: bind any unbound foodGrid to a category the demo data has.
+	function bindDemoCategories(d: CanvasDoc): CanvasDoc {
+		const cats = ['steamed-dumplings', 'drinks'];
+		let i = 0;
+		const nodes = d.nodes.map((n) => {
+			if (n.type === 'foodGrid' && !n.categoryName) {
+				return { ...n, categoryName: cats[i++ % cats.length] };
+			}
+			return n;
+		});
+		return { ...d, nodes };
+	}
 
-	$: doc = { ...doc, formatId, mode };
+	let templateId = 'demo';
+	let base: CanvasDoc = demoDoc();
+
+	$: base =
+		templateId === 'demo'
+			? demoDoc()
+			: bindDemoCategories(TEMPLATES.find((t) => t.id === templateId)!.build('demo'));
+
+	let formatId = base.formatId;
+	let mode: LayoutMode = base.mode;
+	$: formatId = base.formatId;
+	$: mode = base.mode;
+
+	$: doc = { ...base, formatId, mode };
 </script>
 
 <div class="demo">
 	<div class="controls">
+		<label>Template
+			<select bind:value={templateId}>
+				<option value="demo">Demo</option>
+				{#each TEMPLATES as t}
+					<option value={t.id}>{t.label}</option>
+				{/each}
+			</select>
+		</label>
 		<label>Format
 			<select bind:value={formatId}>
 				{#each PAGE_FORMATS as f}

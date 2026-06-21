@@ -12,6 +12,8 @@
 	export let showPrice = true;
 	export let showChinese = true;
 	export let photoSize: 's' | 'm' | 'l' = 'm';
+	/** Dotted leader between name and price (printed-menu list style). */
+	export let leader = false;
 
 	const PHOTO_PX = { s: 120, m: 180, l: 240 } as const;
 </script>
@@ -40,6 +42,7 @@
 			<div class="allergens">{item.allergenCodes.join(' · ')}</div>
 		{/if}
 	</div>
+	<div class="spacer" class:leader-dots={leader} aria-hidden="true"></div>
 	{#if showPrice}
 		<div class="price">{item.price}</div>
 	{/if}
@@ -73,8 +76,19 @@
 		font-size: 32px;
 	}
 	.body {
-		flex: 1;
+		flex: 0 1 auto;
 		min-width: 0;
+	}
+	.spacer {
+		flex: 1 1 auto;
+		align-self: stretch;
+		min-width: 16px;
+	}
+	/* Dotted leader sits on the baseline of the name row. */
+	.leader-dots {
+		align-self: auto;
+		margin-bottom: 12px;
+		border-bottom: 2px dotted color-mix(in srgb, var(--color-text, #2c2c2c) 35%, transparent);
 	}
 	.names {
 		display: flex;

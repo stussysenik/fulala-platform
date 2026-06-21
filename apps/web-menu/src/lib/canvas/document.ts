@@ -84,8 +84,11 @@ export interface FoodGridNode extends NodeBase {
 	columns: number; // 0 = single row
 	gap: number; // design px
 	photoSize: 's' | 'm' | 'l';
+	showPhotos: boolean;
 	showPrices: boolean;
 	showChinese: boolean;
+	/** Dotted leader between name and price (classic printed-menu list style). */
+	leader: boolean;
 	maxItems: number; // 0 = all
 	/** Hand-ordered item ids (hybrid mode C); empty = category default order. */
 	itemOrder: string[];
@@ -221,8 +224,10 @@ export function createNode(type: NodeType, partial: Partial<CanvasNode> = {}): C
 				columns: 0,
 				gap: 24,
 				photoSize: 'm',
+				showPhotos: true,
 				showPrices: true,
 				showChinese: true,
+				leader: false,
 				maxItems: 0,
 				itemOrder: [],
 			};

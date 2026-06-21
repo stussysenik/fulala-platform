@@ -42,7 +42,7 @@
 		style:padding={doc.mode === 'canvas' ? '0' : `${SPACING.xl}px`}
 	>
 		{#each ordered as node (node.id)}
-			<NodeView {node} mode={doc.mode} {data} />
+			<NodeView {node} mode={doc.mode} {data} frameWidth={format.px.width} />
 		{/each}
 	</div>
 </CanvasFrame>

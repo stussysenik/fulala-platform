@@ -5,11 +5,14 @@
 	 * are pixel-identical.
 	 */
 	import type { TextNode } from '../../document';
-	import { styleToInline } from '../../typography';
+	import { scaleStyleToFrame, styleToInline } from '../../typography';
 
 	export let node: TextNode;
+	/** Frame width in design px — scales type so a role reads the same everywhere. */
+	export let frameWidth = 1080;
 
-	$: inline = styleToInline(node.style) + (node.color ? `;color:${node.color}` : '');
+	$: scaled = scaleStyleToFrame(node.style, frameWidth);
+	$: inline = styleToInline(scaled) + (node.color ? `;color:${node.color}` : '');
 	$: showLocal = node.textLocal && node.textLocal !== node.text;
 </script>
 

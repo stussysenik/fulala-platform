@@ -22,6 +22,8 @@
 	export let node: CanvasNode;
 	export let mode: LayoutMode;
 	export let data: MenuDataSource;
+	/** Frame width in design px — forwarded to type-scaling nodes. */
+	export let frameWidth = 1080;
 
 	$: positioned = mode === 'canvas';
 	$: style = positioned
@@ -33,7 +35,7 @@
 {#if node.visible}
 	<div class="node" data-node-id={node.id} {style}>
 		{#if node.type === 'text'}
-			<TextNodeView {node} />
+			<TextNodeView {node} {frameWidth} />
 		{:else if node.type === 'banner'}
 			<BannerNodeView {node} />
 		{:else if node.type === 'shape'}

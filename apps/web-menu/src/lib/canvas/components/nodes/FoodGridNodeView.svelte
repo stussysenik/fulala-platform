@@ -33,7 +33,14 @@
 	style:gap={`${node.gap}px`}
 >
 	{#each items as item (item.id)}
-		<FoodCard {item} photoSize={node.photoSize} showPrice={node.showPrices} showChinese={node.showChinese} />
+		<FoodCard
+			{item}
+			showPhoto={node.showPhotos}
+			photoSize={node.photoSize}
+			showPrice={node.showPrices}
+			showChinese={node.showChinese}
+			leader={node.leader}
+		/>
 	{:else}
 		<div class="grid-empty">No dishes in “{node.categoryName || 'category'}”.</div>
 	{/each}

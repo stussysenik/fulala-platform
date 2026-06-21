@@ -57,4 +57,14 @@ describe('styleToCss', () => {
 	it('omits max-width when measure is 0', () => {
 		expect(styleToCss(styleForRole('price'))['max-width']).toBeUndefined();
 	});
+
+	it('balances headings and prettifies body (widow/orphan control)', () => {
+		expect(styleToCss(styleForRole('display'))['text-wrap']).toBe('balance');
+		expect(styleToCss(styleForRole('body'))['text-wrap']).toBe('pretty');
+	});
+
+	it('uses tabular figures for prices, proportional+ligatures for body', () => {
+		expect(styleToCss(styleForRole('price'))['font-feature-settings']).toContain('"tnum"');
+		expect(styleToCss(styleForRole('body'))['font-feature-settings']).toContain('"liga"');
+	});
 });
