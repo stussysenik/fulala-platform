@@ -37,3 +37,7 @@ backups/
 
 # local override for global git hooks (never commit)
 .skip-global-hooks
+
+# Convex local: keep temp + binary cache off the full root disk (/), on /data
+.convex-tmp/
+.cache/
