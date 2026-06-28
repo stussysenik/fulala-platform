@@ -8,6 +8,7 @@
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import PriceDisplay from '../PriceDisplay.svelte';
 	import ProvenanceChip from './ProvenanceChip.svelte';
+	import PaymentSheet from './PaymentSheet.svelte';
 
 	export let orderNumber: string = '';
 
@@ -46,6 +47,9 @@
 
 	$: items = order?.items ?? [];
 	$: tableLabel = order?.tableNumber ?? '';
+	// Pay-at-table: the order subscription carries paymentStatus, so this flips
+	// to the paid badge the moment the Stripe webhook settles — no client trust.
+	$: isPaid = order?.paymentStatus === 'paid';
 
 	// Prefer the server-stamped daily number; fall back to the prop until it lands.
 	$: refLabel =
@@ -121,6 +125,16 @@
 			</section>
 		{:else}
 			<p class="placeholder">Loading your order…</p>
+		{/if}
+
+		{#if order?._id && items.length > 0}
+			<div class="pay-slot">
+				{#if isPaid}
+					<p class="paid-badge">✅ Paid — thank you!</p>
+				{:else}
+					<PaymentSheet orderId={order._id} total={order?.total ?? 0} />
+				{/if}
+			</div>
 		{/if}
 
 		{#if order?._id}
@@ -396,6 +410,19 @@
 		padding: 0 var(--space-4, 1rem) var(--space-4, 1rem);
 		border-top: 1px solid var(--color-border, #e5e5e5);
 		padding-top: var(--space-4, 1rem);
+	}
+
+	.pay-slot {
+		padding: var(--space-4, 1rem);
+		border-top: 1px solid var(--color-border, #e5e5e5);
+	}
+
+	.paid-badge {
+		margin: 0;
+		text-align: center;
+		font-weight: 700;
+		color: var(--color-success, #16a34a);
+		padding: var(--space-2, 0.5rem);
 	}
 
 	/* Actions */
