@@ -1,0 +1,117 @@
+<script lang="ts">
+	import { browser } from '$app/environment';
+	import { onMount } from 'svelte';
+	import { useQuery, useMutation } from '$lib/convex';
+	import { api } from '../../../../convex/_generated/api';
+
+	const ordersQ = browser ? useQuery(api.kds.listKitchen) : null;
+	const advance = browser ? useMutation(api.kds.advance) : null;
+	const complete = browser ? useMutation(api.kds.complete) : null;
+
+	$: orders = $ordersQ ?? [];
+
+	// Live "time since submitted" ticker for aging cues.
+	let now = Date.now();
+	onMount(() => {
+		const id = setInterval(() => (now = Date.now()), 1000);
+		return () => clearInterval(id);
+	});
+	function mins(ts: number) {
+		return Math.floor((now - ts) / 60000);
+	}
+
+	type Stage = 'new' | 'preparing' | 'ready' | 'served';
+	const columns: { key: Stage; title: string }[] = [
+		{ key: 'new', title: 'New' },
+		{ key: 'preparing', title: 'Preparing' },
+		{ key: 'ready', title: 'Ready' },
+		{ key: 'served', title: 'Served' }
+	];
+	function stageOf(o: { kdsStatus: string | null }): Stage {
+		return (o.kdsStatus as Stage) ?? 'new';
+	}
+	$: byStage = (s: Stage) => orders.filter((o) => stageOf(o) === s);
+
+	let busy = false;
+	async function act(fn: (() => unknown) | null) {
+		if (!fn || busy) return;
+		busy = true;
+		try {
+			await fn();
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<svelte:head><title>Order Board · Fulala</title></svelte:head>
+
+<div class="kds">
+	<header class="head">
+		<h1>Order Board</h1>
+		<p class="muted">{orders.length} active · live</p>
+	</header>
+
+	<div class="cols">
+		{#each columns as col (col.key)}
+			<section class="col">
+				<h2 class="col-title">{col.title} <span class="count">{byStage(col.key).length}</span></h2>
+				<div class="tickets">
+					{#each byStage(col.key) as o (o._id)}
+						{@const age = mins(o.createdAt)}
+						<article class="ticket" class:warn={age >= 8 && col.key !== 'served'} class:late={age >= 15 && col.key !== 'served'}>
+							<div class="ticket-top">
+								<span class="table">{o.tableNumber ? `Stůl ${o.tableNumber}` : o.source}</span>
+								<span class="age">{age}m</span>
+							</div>
+							<ul class="lines">
+								{#each o.items as it}
+									<li><span class="qty">{it.quantity}×</span> {it.name}</li>
+								{/each}
+							</ul>
+							<div class="ticket-actions">
+								{#if col.key === 'new'}
+									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'preparing' }))}>Start</button>
+								{:else if col.key === 'preparing'}
+									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'ready' }))}>Ready</button>
+								{:else if col.key === 'ready'}
+									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'served' }))}>Serve</button>
+								{:else}
+									<button class="btn btn-done" disabled={busy} on:click={() => act(() => complete?.({ orderId: o._id }))}>Complete</button>
+								{/if}
+							</div>
+						</article>
+					{/each}
+					{#if byStage(col.key).length === 0}
+						<p class="empty muted small">—</p>
+					{/if}
+				</div>
+			</section>
+		{/each}
+	</div>
+</div>
+
+<style>
+	.kds { padding: var(--space-4, 1.5rem); height: 100dvh; display: flex; flex-direction: column; }
+	.head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
+	h1 { font-size: var(--text-2xl, 1.5rem); margin: 0; }
+	.muted { color: var(--text-muted, #525252); }
+	.small { font-size: var(--text-sm, 0.875rem); }
+	.cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; flex: 1; min-height: 0; }
+	.col { display: flex; flex-direction: column; min-height: 0; background: var(--surface, #fafafa); border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-lg, 0.75rem); padding: 0.75rem; }
+	.col-title { font-size: var(--text-sm, 0.875rem); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted, #525252); margin: 0 0 0.75rem; display: flex; justify-content: space-between; }
+	.count { background: var(--text, #1a1a1a); color: #fff; border-radius: 999px; padding: 0 0.5rem; font-size: var(--text-xs, 0.75rem); }
+	.tickets { display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; min-height: 0; }
+	.ticket { background: #fff; border: 1px solid var(--border, #e5e5e5); border-left: 4px solid var(--accent, #2563eb); border-radius: var(--radius-md, 0.5rem); padding: 0.75rem; }
+	.ticket.warn { border-left-color: #d97706; }
+	.ticket.late { border-left-color: var(--unavailable, #dc2626); }
+	.ticket-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+	.table { font-weight: 700; }
+	.age { font-size: var(--text-xs, 0.75rem); color: var(--text-muted, #525252); font-variant-numeric: tabular-nums; }
+	.lines { margin: 0 0 0.6rem; font-size: var(--text-sm, 0.875rem); display: flex; flex-direction: column; gap: 0.15rem; }
+	.qty { font-weight: 600; color: var(--text, #1a1a1a); }
+	.btn { width: 100%; padding: 0.4rem 0.6rem; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); background: var(--text, #1a1a1a); color: #fff; font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
+	.btn:disabled { opacity: 0.5; }
+	.btn-done { background: var(--available, #16a34a); }
+	.empty { text-align: center; padding: 1rem 0; }
+</style>

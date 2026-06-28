@@ -202,12 +202,19 @@ export default defineSchema({
     tax: v.number(),
     total: v.number(),
     tableNumber: v.optional(v.string()),
+    // Commerce/KDS binding (Milestone C/D) — additive, all optional.
+    tableId: v.optional(v.id("tables")),
+    source: v.optional(v.union(v.literal("qr"), v.literal("staff"), v.literal("online"))),
+    // Kitchen lifecycle after submit; undefined == freshly submitted (new).
+    kdsStatus: v.optional(
+      v.union(v.literal("preparing"), v.literal("ready"), v.literal("served"))
+    ),
     notes: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
     .index("by_session", ["sessionId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status", "createdAt"]),
 
   // Event Packages (Phase 5)
   eventPackages: defineTable({

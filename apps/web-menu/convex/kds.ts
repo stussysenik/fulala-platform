@@ -1,0 +1,47 @@
+import { query, mutation } from "./_generated/server";
+import { v } from "convex/values";
+
+/**
+ * Live kitchen board feed (Milestone D). Every submitted order, oldest first,
+ * with its table + line items + kitchen stage. Completed orders drop off.
+ * Source-agnostic: QR, staff, and online orders all land here.
+ */
+export const listKitchen = query({
+  args: {},
+  handler: async (ctx) => {
+    const submitted = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_status", (q) => q.eq("status", "submitted"))
+      .collect();
+    return submitted
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .map((o) => ({
+        _id: o._id,
+        tableNumber: o.tableNumber ?? null,
+        source: o.source ?? "qr",
+        kdsStatus: o.kdsStatus ?? null, // null == new/just-submitted
+        items: o.items.map((i) => ({ name: i.name, quantity: i.quantity })),
+        total: o.total,
+        createdAt: o.createdAt,
+      }));
+  },
+});
+
+/** Advance a ticket through the kitchen stages. */
+export const advance = mutation({
+  args: {
+    orderId: v.id("customerOrders"),
+    to: v.union(v.literal("preparing"), v.literal("ready"), v.literal("served")),
+  },
+  handler: async (ctx, { orderId, to }) => {
+    await ctx.db.patch(orderId, { kdsStatus: to, updatedAt: Date.now() });
+  },
+});
+
+/** Settle/clear a ticket off the board (given out + paid). */
+export const complete = mutation({
+  args: { orderId: v.id("customerOrders") },
+  handler: async (ctx, { orderId }) => {
+    await ctx.db.patch(orderId, { status: "completed", updatedAt: Date.now() });
+  },
+});
