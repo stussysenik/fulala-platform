@@ -24,20 +24,21 @@ export default defineConfig({
 		{
 			layer: 'overflow-guard',
 			getCSS: () => `
-				/* No horizontal scroll can ever escape the document. */
+				/* No horizontal scroll can ever escape the document. Scoped to
+				   the document root only — NOT a global '*' rule, which would
+				   collapse content-sized flex columns (e.g. the rotated /tv
+				   layout) and cause overlap. */
 				html, body { max-width: 100%; overflow-x: clip; }
 
-				/* Replaced elements never burst their container. */
-				img, video, svg, canvas, iframe, embed, object {
-					max-width: 100%;
-					height: auto;
-				}
+				/* Replaced elements never burst their container, while keeping
+				   any explicitly-set width/height (don't force height:auto, which
+				   distorts fixed-size media like the TV item images). */
+				img, video, svg, canvas, iframe, embed, object { max-width: 100%; }
 
-				/* Flex/grid children may shrink below content size, so long
-				   words/URLs/Chinese strings wrap instead of forcing overflow. */
-				:where(*) { min-width: 0; min-height: 0; }
-
-				/* Long unbreakable tokens (bilingual names, prices) wrap. */
+				/* Long unbreakable tokens (bilingual names, URLs, prices) wrap
+				   instead of forcing horizontal overflow. Opt-in min-width reset
+				   for flex/grid text rows lives behind the '.min-w-0' utility,
+				   applied per-component — never globally. */
 				:where(p, h1, h2, h3, h4, h5, h6, span, a, li, td, th) {
 					overflow-wrap: break-word;
 				}
