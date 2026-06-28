@@ -21,6 +21,61 @@ single Convex backend and a shared design system.
 > See `openspec/changes/establish-unified-platform/tasks.md` for the live
 > checklist and `docs/ARCHITECTURE.md` for how it all fits together.
 
+## Backend consolidation — web-site → one Convex backend (live tracker)
+
+> **This section is the source of truth for the consolidation effort.** Update it
+> as state changes — do not let progress live only in chat recaps.
+>
+> **Governing OpenSpec change:** `openspec/changes/launch-four-role-ordering`
+> (`openspec show launch-four-role-ordering`) — the consolidation is now one workstream
+> inside the broader "production-launch the four-role ordering platform" change
+> (auth/roles · order lifecycle · payments · consolidation · deploy). The ordered task
+> list lives there; this section stays the human-readable past/present/next summary.
+
+**Goal (decision):** ONE centralized Convex backend. `apps/web-menu`'s cloud dev
+deployment **`dev:fleet-corgi-5`** is canonical. The web-menu / web-site / prod DB
+split is *drift to eliminate, never the design*. Chosen path: **B — repoint
+web-site at `fleet-corgi-5` and rewrite its routes to call the canonical API
+directly** (no permanent shim/translation layer).
+
+**Where each app points today**
+- `apps/web-menu` → `dev:fleet-corgi-5` (canonical, cloud dev)
+- `apps/web-site` → `local:local-senik-fulala_platform_site` (old `:3214`, intact & recoverable)
+
+### Past — done
+- Added 6 CMS tables to `fleet-corgi-5` schema, **additively** (no canonical table
+  touched): `media`, `storyContent`, `galleryItems`, `reservations`, `adminUsers`,
+  `adminSessions`.
+- Merged web-site's 5 CMS function modules into `apps/web-menu/convex` and pushed
+  them to the `fleet-corgi-5` cloud dev deployment: `media`, `story`, `gallery`,
+  `reservations`, `auth`. These are **identical** to web-site's versions → work the
+  instant web-site repoints.
+- ⚠️ **Caveat:** the above is pushed to the cloud dev deployment but **not yet
+  committed to git** (`convex/schema.ts` modified + 5 untracked `convex/*.ts`).
+
+### Present — the load-bearing split
+web-site's frontend calls split in two against canonical:
+- **CMS** (`media`, `gallery`, `reservations`, `story`, `auth`) — identical, ready.
+- **Shared** (`tables`, `categories`, `menu`, `orders`, `qrCodes`, `floorPlans`) —
+  *different designs*, not renames. Canonical has **no** `categories`/`floorPlans`
+  module (folded into `menu`/`tables`); canonical `orders` is the
+  ledger/provenance/session model (`orderLedger`), and `qrCodes` are versioned,
+  rotating crypto-tokens — both far richer than web-site's simple shapes.
+
+### Next — ordered
+1. **Commit** the pushed CMS merge (schema + 5 modules) to git.
+2. **Repoint** `apps/web-site/.env.local` → `dev:fleet-corgi-5`.
+3. **Rewrite** web-site's ~10 shared routes against the canonical API:
+   `menu`/`tables` mechanical; `categories`→`menu`, `floorPlans`→`tables`;
+   `orders`→ledger model; `qrCodes`→versioned-token model.
+4. **Migrate** web-site CMS data into `fleet-corgi-5` by copy.
+5. **Verify** both apps on the one backend (localhost, both surfaces green).
+6. **Decommission** old `fulala-platform-site` (`:3214`) — *keep until verified*.
+
+### Open product decisions (owed before steps 3–6 can finish)
+- **orders mapping:** web-site's simple order shape → canonical ledger/session model.
+- **qrCodes mapping:** web-site's simple QR → canonical versioned/rotating token model.
+
 ## What's built (platform = `apps/web-menu`)
 
 Per design decision **D8**, `apps/web-menu` is the surviving platform app and its
