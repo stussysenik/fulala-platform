@@ -10,6 +10,7 @@
       items: [
         { href: "/admin", label: "Dashboard", icon: "home" },
         { href: "/admin/menu", label: "Menu Items", icon: "grid" },
+        { href: "/admin/seating", label: "Seating & QR", icon: "grid" },
         { href: "/admin/displays", label: "Displays", icon: "tv" },
       ],
     },
@@ -38,7 +39,11 @@
   // the client writes to. Amber = dev sandbox, red = production.
   const convexUrl: string =
     import.meta.env.VITE_CONVEX_URL || publicEnv.PUBLIC_CONVEX_URL || "";
-  const isSandbox = convexUrl.includes("focused-giraffe-228");
+  // Sandbox = local dev backend or the named dev cloud deployment. Anything
+  // else is treated as PRODUCTION (red) so the warning never under-fires.
+  const isSandbox =
+    /127\.0\.0\.1|localhost|local-/.test(convexUrl) ||
+    convexUrl.includes("focused-giraffe-228");
 </script>
 
 <div class="admin-layout">
