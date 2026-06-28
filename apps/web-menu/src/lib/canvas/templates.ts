@@ -50,6 +50,50 @@ export interface MenuTemplate {
 
 export const TEMPLATES: MenuTemplate[] = [
 	{
+		id: 'tv-display',
+		label: 'TV display (live screen)',
+		description:
+			'The in-store TV look — FULALA header + a photo menu of one category, bound to live data.',
+		formatId: 'tv-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'tv-portrait');
+			doc.name = 'TV display';
+			const g = grid('grid', { photos: true });
+			if (g.type === 'foodGrid') {
+				g.categoryName = 'noodle-soups';
+				g.showChinese = true;
+				g.showPrices = true;
+			}
+			doc.nodes = [
+				text('brand', 'display', 'FULALA.CZ', undefined, 120),
+				text('heading', 'headline', 'NOODLE SOUPS', 'Polévky s nudlemi', 80),
+				g,
+			];
+			return doc;
+		},
+	},
+	{
+		id: 'picture-grid',
+		label: 'Picture wall (photos only)',
+		description:
+			'An image-only grid — just the dishes, no text. Great for ice-cream, snacks & drinks.',
+		formatId: 'tv-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'tv-portrait');
+			doc.name = 'Picture wall';
+			const g = grid('grid', { photos: true });
+			if (g.type === 'foodGrid') {
+				g.categoryName = 'noodle-soups';
+				g.photosOnly = true;
+				g.columns = 3;
+				g.photoSize = 'l';
+				g.gap = 16;
+			}
+			doc.nodes = [text('brand', 'display', 'FULALA.CZ', undefined, 120), g];
+			return doc;
+		},
+	},
+	{
 		id: 'photo-board',
 		label: 'Photo board',
 		description: 'Image-forward TV board — title, banner, a photo grid of one category.',

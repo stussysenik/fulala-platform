@@ -10,6 +10,14 @@
 	export let showChinese: boolean = true;
 	export let showAllergens: boolean = true;
 
+	// Fill mode (default) is the single-category-per-page TV look: the category
+	// stretches to fill the page and items space out evenly. When a page stacks
+	// several categories (a snapshot / full-menu view), set fill=false so each
+	// category sizes to its content and they stack naturally — autofit then
+	// scales the whole stack to fit. In that mode we also show a section title.
+	export let fill: boolean = true;
+	export let showTitle: boolean = false;
+
 	// Show both languages for category title
 	$: titleCS = category.displayNameLocal || category.displayName;
 	$: titleEN = category.displayNameLocal ? category.displayName : '';
@@ -19,8 +27,14 @@
 </script>
 
 {#if category.isActive}
-	<section class="tv-category">
-		<div class="tv-items">
+	<section class="tv-category" class:no-fill={!fill}>
+		{#if showTitle}
+			<header class="tv-category-title">
+				<span class="cat-cs">{titleCS}</span>
+				{#if titleEN}<span class="cat-en">{titleEN}</span>{/if}
+			</header>
+		{/if}
+		<div class="tv-items" class:no-fill={!fill}>
 			{#each availableItems as item (item._id)}
 				<TvMenuItem {item} {showImages} {showChinese} {showAllergens} />
 			{/each}
@@ -36,6 +50,11 @@
 		min-height: 0;
 		padding-top: var(--tv-content-pad-top, 12px);
 	}
+	/* Stacked (multi-category) mode: size to content, don't stretch. */
+	.tv-category.no-fill {
+		flex: 0 0 auto;
+		min-height: auto;
+	}
 
 	.tv-items {
 		display: flex;
@@ -43,5 +62,32 @@
 		flex: 1;
 		min-height: 0;
 		justify-content: space-evenly;
+	}
+	.tv-items.no-fill {
+		flex: 0 0 auto;
+		min-height: auto;
+		justify-content: flex-start;
+		gap: var(--tv-item-gap, 20px);
+	}
+
+	.tv-category-title {
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+		padding-bottom: 8px;
+		margin-bottom: 4px;
+		border-bottom: 2px solid var(--color-accent, #e83636);
+	}
+	.cat-cs {
+		font-family: var(--font-headline, 'Cormorant Garamond', serif);
+		font-size: var(--tv-title-size, 56px);
+		font-weight: 700;
+		color: var(--color-text, #2c2c2c);
+		line-height: 1.1;
+	}
+	.cat-en {
+		font-size: var(--tv-subtitle-size, 32px);
+		color: var(--color-text-muted, #6b6b6b);
+		font-weight: 500;
 	}
 </style>

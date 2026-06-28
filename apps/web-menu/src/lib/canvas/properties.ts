@@ -20,6 +20,13 @@ export type FieldKind =
 	| 'menuItem'
 	| 'role';
 
+/**
+ * `local` (default) edits mutate only this design's CanvasDoc. `shared` edits
+ * write the underlying Convex menu item, so they change every screen and the
+ * public menu — the inspector flags them and confirms before writing.
+ */
+export type FieldScope = 'local' | 'shared';
+
 export interface FieldSpec {
 	key: string;
 	label: string;
@@ -27,6 +34,7 @@ export interface FieldSpec {
 	options?: readonly string[];
 	min?: number;
 	max?: number;
+	scope?: FieldScope;
 }
 
 export const NODE_FIELDS: Record<NodeType, FieldSpec[]> = {
@@ -47,6 +55,7 @@ export const NODE_FIELDS: Record<NodeType, FieldSpec[]> = {
 		{ key: 'columns', label: 'Columns (0 = list)', kind: 'number', min: 0, max: 4 },
 		{ key: 'photoSize', label: 'Photo size', kind: 'select', options: ['s', 'm', 'l'] },
 		{ key: 'showPhotos', label: 'Show photos', kind: 'boolean' },
+		{ key: 'photosOnly', label: 'Photos only (no text)', kind: 'boolean' },
 		{ key: 'leader', label: 'Dotted leaders', kind: 'boolean' },
 		{ key: 'showPrices', label: 'Show prices', kind: 'boolean' },
 		{ key: 'showChinese', label: 'Show Chinese', kind: 'boolean' },
@@ -76,4 +85,20 @@ export const NODE_FIELDS: Record<NodeType, FieldSpec[]> = {
 
 export function fieldsFor(type: NodeType): FieldSpec[] {
 	return NODE_FIELDS[type] ?? [];
+}
+
+/**
+ * Editable fields of the SHARED menu item a `foodItem` node binds to. `key` is
+ * the menu-item field (matches `MenuItemView` / `menu.updateMenuItem` args),
+ * not a node path. Editing these changes the dish everywhere it appears.
+ */
+export const SHARED_ITEM_FIELDS: FieldSpec[] = [
+	{ key: 'name', label: 'Title', kind: 'text', scope: 'shared' },
+	{ key: 'nameLocal', label: 'Title (Czech)', kind: 'text', scope: 'shared' },
+	{ key: 'nameChinese', label: 'Title (Chinese)', kind: 'text', scope: 'shared' },
+];
+
+/** Shared fields apply only to nodes that bind a single live menu item. */
+export function sharedFieldsFor(type: NodeType): FieldSpec[] {
+	return type === 'foodItem' ? SHARED_ITEM_FIELDS : [];
 }

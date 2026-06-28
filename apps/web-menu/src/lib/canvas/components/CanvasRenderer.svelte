@@ -16,6 +16,7 @@
 	import { SPACING } from '../typography';
 	import CanvasFrame from './CanvasFrame.svelte';
 	import NodeView from './NodeView.svelte';
+	import { autofit } from '../autofit';
 
 	export let doc: CanvasDoc;
 	export let data: MenuDataSource;
@@ -40,6 +41,7 @@
 		style={themeVars}
 		style:gap={`${flowGap}px`}
 		style:padding={doc.mode === 'canvas' ? '0' : `${SPACING.xl}px`}
+		use:autofit={{ enabled: doc.mode !== 'canvas' }}
 	>
 		{#each ordered as node (node.id)}
 			<NodeView {node} mode={doc.mode} {data} frameWidth={format.px.width} />

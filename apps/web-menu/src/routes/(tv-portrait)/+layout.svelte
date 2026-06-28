@@ -1,15 +1,21 @@
 <script lang="ts">
-	import '$lib/styles/tv-portrait.css';
-	import TvPortraitHeader from '$lib/components/tv/TvPortraitHeader.svelte';
-	import TvPortraitFooter from '$lib/components/tv/TvPortraitFooter.svelte';
+	import LockedMenuPage from '$lib/components/locked/LockedMenuPage.svelte';
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { page } from '$app/stores';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
 	import { activeHolidays } from '$lib/domain/holidays';
+	import CanvasRenderer from '$lib/canvas/components/CanvasRenderer.svelte';
+	import { menuDataFromFullMenu } from '$lib/canvas/convex-data';
+	import { demoData } from '$lib/canvas/fixtures';
+	import type { CanvasDoc } from '$lib/canvas/document';
 
 	let currentTime = '';
+
+	// Scale factor that fits the fixed 1080×1920 design canvas into whatever
+	// viewport we're actually in. Set on mount + resize (see onMount below).
+	let tvScale = 1;
 
 	// Display master switch (admin "Display on" toggle). When a screen is
 	// switched off in /admin/displays it shows a calm branded standby instead
@@ -26,6 +32,18 @@
 		activeHolidays(new Date()).find((h) => ($holidayPrefsQuery ?? {})[h.key] === 'enabled') ??
 		null;
 
+	// Live canvas design for this screen, if one is published + toggled live in
+	// /admin/canvas. When present it renders in place of the page's section
+	// content (the slot); when absent every screen renders exactly as before.
+	// Indexed by slug, same idiom as page-settings above — no reactive-arg query.
+	const liveDocsQuery = browser ? useQuery(api.displayChannels.getLiveDocs, {}) : null;
+	$: liveDoc = ($liveDocsQuery?.[slug] as CanvasDoc | undefined) ?? null;
+
+	// Menu data for the canvas renderer (same source the TVs read). Only fetched
+	// when a live design exists; falls back to the static fixture before it loads.
+	const fullMenuQuery = browser ? useQuery(api.menu.getFullMenu) : null;
+	$: menuData = $fullMenuQuery ? menuDataFromFullMenu($fullMenuQuery as any) : demoData;
+
 	onMount(() => {
 		const updateTime = () => {
 			const now = new Date();
@@ -39,7 +57,21 @@
 
 		updateTime();
 		const interval = setInterval(updateTime, 1000);
-		return () => clearInterval(interval);
+
+		// Fit the fixed 1080×1920 design canvas to the viewport. The TV outputs
+		// 1920×1080 → scale 1 (production unchanged); any other window (dev
+		// browser, laptop, phone) scales down proportionally and letterboxes
+		// rather than overflowing. Recompute on resize.
+		const fit = () => {
+			tvScale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+		};
+		fit();
+		window.addEventListener('resize', fit);
+
+		return () => {
+			clearInterval(interval);
+			window.removeEventListener('resize', fit);
+		};
 	});
 </script>
 
@@ -50,24 +82,19 @@
 
 	If the TV is mounted the other way, change rotate(90deg) to rotate(-90deg).
 -->
-<div class="tv-rotation-wrapper">
-	<div
-		class="tv-portrait-page"
-		style:--color-accent={holiday?.accentColor || undefined}
+<div class="tv-rotation-wrapper" style:--tv-scale={tvScale}>
+	<LockedMenuPage
+		{currentTime}
+		{displayActive}
+		holidayEmoji={holiday?.emoji ?? ''}
+		accentColor={holiday?.accentColor || undefined}
 	>
-		{#if displayActive}
-			<TvPortraitHeader {currentTime} holidayEmoji={holiday?.emoji ?? ''} />
-			<main class="tv-portrait-content">
-				<slot />
-			</main>
-			<TvPortraitFooter />
+		{#if liveDoc}
+			<CanvasRenderer doc={liveDoc} data={menuData} guides={false} />
 		{:else}
-			<div class="tv-standby">
-				<img src="/images/fulala-logo.jpg" alt="Fulala" class="tv-standby-logo" />
-				<div class="tv-standby-name">FULALA.CZ</div>
-			</div>
+			<slot />
 		{/if}
-	</div>
+	</LockedMenuPage>
 </div>
 
 <style>
@@ -75,62 +102,22 @@
 		overflow: hidden !important;
 		margin: 0;
 		padding: 0;
+		/* Letterbox bars around the scaled portrait canvas */
+		background: #000;
 	}
 
 	.tv-rotation-wrapper {
 		position: fixed;
-		/* Portrait dimensions: width=viewport height, height=viewport width */
-		width: 100vh;
-		height: 100vw;
-		/* Center in viewport, then rotate */
+		/* Fixed design canvas: authored at 1080×1920 (portrait). Every token in
+		   tv-portrait.css is sized against this. */
+		width: 1080px;
+		height: 1920px;
+		/* Center, rotate 90° (landscape TV mounted portrait), then scale to fit
+		   the actual viewport. --tv-scale is computed in JS; 1 on the real TV. */
 		top: 50%;
 		left: 50%;
-		transform: translate(-50%, -50%) rotate(90deg);
+		transform: translate(-50%, -50%) rotate(90deg) scale(var(--tv-scale, 1));
+		transform-origin: center center;
 		overflow: hidden;
-	}
-
-	.tv-portrait-page {
-		width: 100%;
-		height: 100%;
-		overflow: hidden;
-		display: flex;
-		flex-direction: column;
-		padding: var(--tv-page-pad-y, 28px) var(--tv-page-pad-x, 40px);
-		background: var(--color-bg, #FFFFFF);
-		font-family: var(--font-body, 'Inter', sans-serif);
-		box-sizing: border-box;
-	}
-
-	.tv-portrait-content {
-		flex: 1;
-		min-height: 0;
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-	}
-
-	.tv-standby {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 32px;
-	}
-
-	.tv-standby-logo {
-		width: 220px;
-		height: 220px;
-		object-fit: contain;
-		border-radius: 50%;
-		opacity: 0.9;
-	}
-
-	.tv-standby-name {
-		font-family: var(--font-headline, 'Cormorant Garamond', serif);
-		font-size: 56px;
-		font-weight: 700;
-		color: var(--color-text-muted, #6B6B6B);
-		letter-spacing: 0.06em;
 	}
 </style>

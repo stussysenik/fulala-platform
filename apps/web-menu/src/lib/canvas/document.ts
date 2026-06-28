@@ -22,7 +22,7 @@
 import { DEFAULT_FORMAT_ID, getFormat, getFormatOrDefault, type PageFormat } from './formats';
 import type { TypeRole } from './typography';
 import { styleForRole, type TypeStyle } from './typography';
-import type { DisplaySectionConfig, SectionInstance } from '$lib/domain/sectionConfig';
+import type { DisplaySectionConfig, SectionInstance } from '../domain/sectionConfig';
 
 export type LayoutMode = 'flow' | 'canvas' | 'document';
 
@@ -85,6 +85,8 @@ export interface FoodGridNode extends NodeBase {
 	gap: number; // design px
 	photoSize: 's' | 'm' | 'l';
 	showPhotos: boolean;
+	/** Picture-only wall: render just the photos, no names/prices. */
+	photosOnly: boolean;
 	showPrices: boolean;
 	showChinese: boolean;
 	/** Dotted leader between name and price (classic printed-menu list style). */
@@ -225,6 +227,7 @@ export function createNode(type: NodeType, partial: Partial<CanvasNode> = {}): C
 				gap: 24,
 				photoSize: 'm',
 				showPhotos: true,
+				photosOnly: false,
 				showPrices: true,
 				showChinese: true,
 				leader: false,

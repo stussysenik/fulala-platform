@@ -11,6 +11,7 @@
         { href: "/admin", label: "Dashboard", icon: "home" },
         { href: "/admin/menu", label: "Menu Items", icon: "grid" },
         { href: "/admin/displays", label: "Displays", icon: "tv" },
+        { href: "/admin/canvas", label: "Canvas", icon: "layout" },
       ],
     },
     {
@@ -25,6 +26,7 @@
     {
       label: "Tools",
       items: [
+        { href: "/admin/states", label: "States", icon: "calendar" },
         { href: "/admin/preview", label: "Live Preview", icon: "monitor" },
         { href: "/admin/print", label: "Print Menu", icon: "print" },
         { href: "/admin/analytics", label: "Analytics", icon: "chart" },

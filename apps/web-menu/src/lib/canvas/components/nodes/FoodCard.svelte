@@ -14,10 +14,21 @@
 	export let photoSize: 's' | 'm' | 'l' = 'm';
 	/** Dotted leader between name and price (printed-menu list style). */
 	export let leader = false;
+	/** Picture-only wall: just the photo, fills its cell, no text. */
+	export let photosOnly = false;
 
 	const PHOTO_PX = { s: 120, m: 180, l: 240 } as const;
 </script>
 
+{#if photosOnly}
+	<div class="photo-tile">
+		{#if item.imageUrl}
+			<img src={item.imageUrl} alt="" />
+		{:else}
+			<span class="photo-empty">—</span>
+		{/if}
+	</div>
+{:else}
 <div class="food-card">
 	{#if showPhoto}
 		<div class="photo" style:width={`${PHOTO_PX[photoSize]}px`} style:height={`${PHOTO_PX[photoSize]}px`}>
@@ -47,8 +58,25 @@
 		<div class="price">{item.price}</div>
 	{/if}
 </div>
+{/if}
 
 <style>
+	.photo-tile {
+		width: 100%;
+		aspect-ratio: 1;
+		border-radius: 12px;
+		overflow: hidden;
+		background: #f1efe9;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.photo-tile img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
 	.food-card {
 		display: flex;
 		align-items: center;

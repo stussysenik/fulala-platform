@@ -36,6 +36,7 @@
 		<FoodCard
 			{item}
 			showPhoto={node.showPhotos}
+			photosOnly={node.photosOnly}
 			photoSize={node.photoSize}
 			showPrice={node.showPrices}
 			showChinese={node.showChinese}

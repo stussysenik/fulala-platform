@@ -15,18 +15,27 @@
 	import { fade } from 'svelte/transition';
 	import CanvasRenderer from './CanvasRenderer.svelte';
 	import FitStage from './FitStage.svelte';
+	import PreviewStage from '$lib/components/locked/PreviewStage.svelte';
 	import type { CanvasDoc, CanvasNode, LayoutMode, NodeType } from '../document';
 	import { createNode, overflowNodes, uniqueNodeId } from '../document';
 	import { PAGE_FORMATS, getFormatOrDefault } from '../formats';
-	import { fieldsFor } from '../properties';
+	import { fieldsFor, sharedFieldsFor } from '../properties';
 	import { styleForRole, type TypeRole } from '../typography';
 	import type { MenuDataSource } from '../data';
 	import { isLocked, transition, type EditorPhase } from '../machine';
+	import { createHistory } from '../history';
 
 	export let doc: CanvasDoc;
 	export let data: MenuDataSource;
 	export let onSave: ((d: CanvasDoc) => void) | undefined = undefined;
 	export let onPublish: ((d: CanvasDoc) => void) | undefined = undefined;
+	/**
+	 * Persist a SHARED menu-item edit (title, etc.). Writes the Convex menuItems
+	 * record, so it propagates to every screen + the public menu. Left undefined
+	 * (e.g. offline demo) disables shared editing — the inspector shows the
+	 * fields read-only.
+	 */
+	export let onEditMenuItem: ((menuItemId: string, patch: Record<string, unknown>) => void | Promise<void>) | undefined = undefined;
 	export let saveLabel = 'Up to date';
 
 	let phase: EditorPhase = 'editing';
@@ -43,12 +52,33 @@
 		image: 'Image', shape: 'Shape', section: 'Section',
 	};
 
-	// --- Mutation helpers (immutable doc updates trigger Svelte + autosave) -----
-	function commit(nodes: CanvasNode[]) {
-		doc = { ...doc, nodes };
+	// --- Edit history (in-session undo/redo) -----------------------------------
+	// Every mutation funnels through commit(), so commit() is the single place
+	// that records a snapshot. Undo/redo assign `doc` directly via applySnapshot,
+	// bypassing commit so a restore is not itself recorded. A `coalesceKey` folds
+	// a continuous gesture (one drag, one burst of typing) into a single step.
+	const history = createHistory(doc);
+
+	function applySnapshot(d: CanvasDoc | null) {
+		if (d) doc = d;
 	}
-	function patchNode(id: string, patch: Partial<CanvasNode>) {
-		commit(doc.nodes.map((n) => (n.id === id ? ({ ...n, ...patch } as CanvasNode) : n)));
+	function undo() {
+		applySnapshot(history.undo());
+	}
+	function redo() {
+		applySnapshot(history.redo());
+	}
+
+	// --- Mutation helpers (immutable doc updates trigger Svelte + autosave) -----
+	function commit(nodes: CanvasNode[], coalesceKey?: string) {
+		doc = { ...doc, nodes };
+		history.push(doc, coalesceKey);
+	}
+	function patchNode(id: string, patch: Partial<CanvasNode>, coalesceKey?: string) {
+		commit(
+			doc.nodes.map((n) => (n.id === id ? ({ ...n, ...patch } as CanvasNode) : n)),
+			coalesceKey,
+		);
 	}
 	function getPath(node: CanvasNode, path: string): unknown {
 		if (path.includes('.')) {
@@ -60,18 +90,20 @@
 	function setPath(id: string, path: string, value: unknown) {
 		const node = doc.nodes.find((n) => n.id === id);
 		if (!node) return;
+		// Continuous typing into one field collapses to a single undo step; the
+		// field's on:change (blur/commit) seals it so a later edit is a new step.
+		const key = `field:${id}.${path}`;
 		if (path === 'role') {
-			const role = value as TypeRole;
-			patchNode(id, { role, style: styleForRole(role) } as Partial<CanvasNode>);
+			patchNode(id, { role: value as TypeRole, style: styleForRole(value as TypeRole) } as Partial<CanvasNode>, key);
 			return;
 		}
 		if (path.includes('.')) {
 			const [a, b] = path.split('.');
 			const sub = { ...((node as Record<string, any>)[a] ?? {}), [b]: value };
-			patchNode(id, { [a]: sub } as Partial<CanvasNode>);
+			patchNode(id, { [a]: sub } as Partial<CanvasNode>, key);
 			return;
 		}
-		patchNode(id, { [path]: value } as Partial<CanvasNode>);
+		patchNode(id, { [path]: value } as Partial<CanvasNode>, key);
 	}
 
 	function addNode(type: NodeType) {
@@ -107,9 +139,11 @@
 
 	function setMode(mode: LayoutMode) {
 		doc = { ...doc, mode };
+		history.push(doc);
 	}
 	function setFormat(formatId: string) {
 		doc = { ...doc, formatId };
+		history.push(doc);
 	}
 
 	// --- Selection box: measured from the live DOM, animated via CSS ----------
@@ -139,13 +173,17 @@
 	}
 
 	// --- Canvas-mode direct manipulation (move + SE resize) -------------------
-	type Drag = { kind: 'move' | 'resize'; id: string; sx: number; sy: number; ox: number; oy: number; ow: number; oh: number };
+	// Each drag gets a unique gesture key so its many intermediate moves collapse
+	// to ONE undo step, yet two separate drags of the same node stay distinct.
+	type Drag = { kind: 'move' | 'resize'; id: string; key: string; sx: number; sy: number; ox: number; oy: number; ow: number; oh: number };
 	let drag: Drag | null = null;
+	let dragSeq = 0;
 
 	function startDrag(kind: 'move' | 'resize', e: PointerEvent) {
 		if (doc.mode !== 'canvas' || !selected || locked) return;
 		e.preventDefault();
-		drag = { kind, id: selected.id, sx: e.clientX, sy: e.clientY, ox: selected.x, oy: selected.y, ow: selected.w, oh: selected.h };
+		dragSeq += 1;
+		drag = { kind, id: selected.id, key: `drag:${selected.id}:${dragSeq}`, sx: e.clientX, sy: e.clientY, ox: selected.x, oy: selected.y, ow: selected.w, oh: selected.h };
 		window.addEventListener('pointermove', onDrag);
 		window.addEventListener('pointerup', endDrag, { once: true });
 	}
@@ -154,13 +192,14 @@
 		const dx = Math.round((e.clientX - drag.sx) / scale);
 		const dy = Math.round((e.clientY - drag.sy) / scale);
 		if (drag.kind === 'move') {
-			patchNode(drag.id, { x: drag.ox + dx, y: drag.oy + dy } as Partial<CanvasNode>);
+			patchNode(drag.id, { x: drag.ox + dx, y: drag.oy + dy } as Partial<CanvasNode>, drag.key);
 		} else {
-			patchNode(drag.id, { w: Math.max(20, drag.ow + dx), h: Math.max(20, drag.oh + dy) } as Partial<CanvasNode>);
+			patchNode(drag.id, { w: Math.max(20, drag.ow + dx), h: Math.max(20, drag.oh + dy) } as Partial<CanvasNode>, drag.key);
 		}
 	}
 	function endDrag() {
 		drag = null;
+		history.seal();
 		window.removeEventListener('pointermove', onDrag);
 	}
 
@@ -176,17 +215,62 @@
 		onPublish?.(doc);
 	}
 
+	// --- Shared menu-item editing (writes Convex; affects every screen) --------
+	// These are NOT design-local and so are intentionally absent from the undo
+	// stack — "undo" of a shared change is editing the value back.
+	$: foodNode = selected && selected.type === 'foodItem' ? selected : null;
+	$: boundItem = foodNode && foodNode.menuItemId ? data.item(foodNode.menuItemId) : undefined;
+
+	function sharedValue(key: string): string {
+		return boundItem ? String((boundItem as unknown as Record<string, unknown>)[key] ?? '') : '';
+	}
+
+	async function editShared(menuItemId: string, label: string, key: string, e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const next = input.value;
+		const prev = sharedValue(key);
+		if (next === prev) return;
+		const ok =
+			typeof window !== 'undefined' &&
+			window.confirm(`Change ${label} to “${next}” on every screen and the public menu?`);
+		if (!ok) {
+			input.value = prev; // cancel reverts to the stored value
+			return;
+		}
+		await onEditMenuItem?.(menuItemId, { [key]: next });
+	}
+
 	async function selectFromLayer(id: string) {
 		selectedId = id;
 		await tick();
 		measure();
 	}
+
+	// --- Keyboard: ⌘Z / Ctrl+Z undo, ⌘⇧Z / Ctrl+Y redo ------------------------
+	function onKeydown(e: KeyboardEvent) {
+		if (!(e.metaKey || e.ctrlKey) || e.isComposing) return;
+		const k = e.key.toLowerCase();
+		if (k === 'z' && !e.shiftKey) {
+			e.preventDefault();
+			undo();
+		} else if ((k === 'z' && e.shiftKey) || k === 'y') {
+			e.preventDefault();
+			redo();
+		}
+	}
 </script>
+
+<svelte:window on:keydown={onKeydown} />
 
 <div class="editor" class:locked>
 	<!-- ===== Toolbar ===== -->
 	<header class="toolbar">
 		<input class="doc-name" bind:value={doc.name} aria-label="Document name" />
+
+		<div class="seg" role="group" aria-label="History">
+			<button title="Undo (⌘Z)" disabled={!$history.canUndo} on:click={undo}>↶</button>
+			<button title="Redo (⌘⇧Z)" disabled={!$history.canRedo} on:click={redo}>↷</button>
+		</div>
 
 		<div class="seg" role="group" aria-label="Layout mode">
 			{#each ['flow', 'canvas', 'document'] as m}
@@ -243,18 +327,26 @@
 		<div class="canvas-col">
 			<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 			<div class="stage" bind:this={stageEl} on:click={onStageClick}>
-				<FitStage width={format.px.width} height={format.px.height} bind:scale>
-					<CanvasRenderer {doc} {data} guides={!locked} />
-				</FitStage>
+				{#if phase === 'previewing'}
+					<!-- Preview routes through the shared suite viewer: Fit ⇄ 100%,
+					     zoom readout, scrollable at 1:1 — same as /preview and /admin. -->
+					<PreviewStage width={format.px.width} height={format.px.height}>
+						<CanvasRenderer {doc} {data} guides={false} />
+					</PreviewStage>
+				{:else}
+					<FitStage width={format.px.width} height={format.px.height} bind:scale>
+						<CanvasRenderer {doc} {data} guides={!locked} />
+					</FitStage>
 
-				{#if selBox && !locked}
-					<div class="selbox" style:left={`${selBox.x}px`} style:top={`${selBox.y}px`} style:width={`${selBox.w}px`} style:height={`${selBox.h}px`}>
-						{#if doc.mode === 'canvas'}
-							<!-- svelte-ignore a11y-no-static-element-interactions -->
-							<div class="move" on:pointerdown={(e) => startDrag('move', e)}></div>
-							<div class="handle se" on:pointerdown={(e) => startDrag('resize', e)}></div>
-						{/if}
-					</div>
+					{#if selBox && !locked}
+						<div class="selbox" style:left={`${selBox.x}px`} style:top={`${selBox.y}px`} style:width={`${selBox.w}px`} style:height={`${selBox.h}px`}>
+							{#if doc.mode === 'canvas'}
+								<!-- svelte-ignore a11y-no-static-element-interactions -->
+								<div class="move" on:pointerdown={(e) => startDrag('move', e)}></div>
+								<div class="handle se" on:pointerdown={(e) => startDrag('resize', e)}></div>
+							{/if}
+						</div>
+					{/if}
 				{/if}
 			</div>
 		</div>
@@ -264,7 +356,8 @@
 			<div class="rail-head">Inspector</div>
 			{#if selected}
 				{#key selected.id}
-					<div class="fields" in:fade={{ duration: 120 }}>
+					<!-- svelte-ignore a11y-no-static-element-interactions -->
+					<div class="fields" in:fade={{ duration: 120 }} on:focusout={() => history.seal()}>
 						<div class="node-kind">{NODE_LABEL[selected.type]}</div>
 
 						{#if doc.mode === 'canvas'}
@@ -325,6 +418,30 @@
 								{/if}
 							</label>
 						{/each}
+
+						{#if foodNode && foodNode.menuItemId}
+							<div class="shared-block">
+								<div class="shared-head">
+									<span class="shared-dot"></span>Shared menu item
+								</div>
+								<p class="shared-note">Editing these changes this dish on every screen and the public menu.</p>
+								{#if boundItem}
+									{#each sharedFieldsFor(foodNode.type) as f (f.key)}
+										<label class="field">
+											<span class="lbl">{f.label}</span>
+											<input type="text" value={sharedValue(f.key)}
+												disabled={!onEditMenuItem}
+												on:change={(e) => editShared(foodNode.menuItemId, f.label, f.key, e)} />
+										</label>
+									{/each}
+									{#if !onEditMenuItem}
+										<p class="shared-note">Read-only here (no menu connection).</p>
+									{/if}
+								{:else}
+									<p class="shared-note">Bind a dish above to edit its shared details.</p>
+								{/if}
+							</div>
+						{/if}
 					</div>
 				{/key}
 			{:else}
@@ -349,6 +466,7 @@
 	.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 7px; overflow: hidden; }
 	.seg button { border: none; background: var(--panel); padding: 5px 12px; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; color: var(--muted); }
 	.seg button.on { background: var(--ink); color: var(--paper); }
+	.seg button:disabled { opacity: 0.32; cursor: default; }
 	.fmt select { border: 1px solid var(--line-strong); border-radius: 7px; padding: 5px 8px; font: 500 12px var(--ui); }
 	.overflow { font: 500 11px var(--mono); color: var(--accent); background: var(--accent-soft); padding: 4px 8px; border-radius: 6px; }
 	.fits { font: 500 11px var(--mono); color: var(--ok); }
@@ -399,4 +517,11 @@
 	.fields input:focus, .fields textarea:focus, .fields select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 	.empty { padding: 14px; color: var(--faint); font: 400 13px var(--ui); }
 	.locked .stage { pointer-events: none; }
+
+	/* ---- Shared (menu-wide) edit block ---- */
+	.shared-block { margin-top: 6px; padding: 10px; border: 1px dashed var(--accent); border-radius: 8px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 8px; }
+	.shared-head { display: flex; align-items: center; gap: 7px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+	.shared-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+	.shared-note { margin: 0; font: 400 11px var(--ui); color: var(--muted); line-height: 1.4; }
+	.shared-block input:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>
