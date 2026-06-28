@@ -2,7 +2,7 @@
 	import { browser } from '$app/environment';
 	import QRCode from 'qrcode';
 	import { env as publicEnv } from '$env/dynamic/public';
-	import { useQuery, useMutation } from '$lib/convex';
+	import { useQuery, useAdminMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import type { Doc, Id } from '../../../../convex/_generated/dataModel';
 	import { statusBadge } from '$lib/ui/variants';
@@ -11,11 +11,11 @@
 	const tablesQ = browser ? useQuery(api.tables.listTables) : null;
 	const codesQ = browser ? useQuery(api.qrCodes.listActive) : null;
 
-	const generateForTable = browser ? useMutation(api.qrCodes.generateForTable) : null;
-	const rotate = browser ? useMutation(api.qrCodes.rotate) : null;
-	const deactivate = browser ? useMutation(api.qrCodes.deactivate) : null;
-	const bulkGenerate = browser ? useMutation(api.qrCodes.bulkGenerate) : null;
-	const seedSeating = browser ? useMutation(api.tables.seedSeating) : null;
+	const generateForTable = browser ? useAdminMutation(api.qrCodes.generateForTable) : null;
+	const rotate = browser ? useAdminMutation(api.qrCodes.rotate) : null;
+	const deactivate = browser ? useAdminMutation(api.qrCodes.deactivate) : null;
+	const bulkGenerate = browser ? useAdminMutation(api.qrCodes.bulkGenerate) : null;
+	const seedSeating = browser ? useAdminMutation(api.tables.seedSeating) : null;
 
 	$: floors = $floorsQ ?? [];
 	$: tables = $tablesQ ?? [];
@@ -39,11 +39,11 @@
 	$: if (browser) for (const c of codes) if (!qrSvgs[c.token]) genQr(c.token);
 
 	let busy = false;
-	async function run(fn: (() => unknown) | null) {
+	async function run(fn: ((args: Record<string, never>) => unknown) | null) {
 		if (!fn || busy) return;
 		busy = true;
 		try {
-			await fn();
+			await fn({});
 		} finally {
 			busy = false;
 		}

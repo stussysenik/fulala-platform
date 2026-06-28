@@ -1,10 +1,10 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { useQuery, useMutation } from "$lib/convex";
+  import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
 
   const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
-  const updateSchedule = browser ? useMutation(api.settings.updateMenuSchedule) : null;
+  const updateSchedule = browser ? useAdminMutation(api.settings.updateMenuSchedule) : null;
 
   let weekNumber = 2;
   let monthLabel = 'February';

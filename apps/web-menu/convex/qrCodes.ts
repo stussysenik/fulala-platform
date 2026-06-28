@@ -2,6 +2,7 @@ import { query, mutation, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { generateQrToken } from "./lib/ids";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 /** Deactivate the current active code (if any) for a table. Returns prior version. */
 async function deactivateActiveForTable(ctx: MutationCtx, tableId: Id<"tables">): Promise<number> {
@@ -52,14 +53,18 @@ export const listActive = query({
 
 /** Generate (or replace) the active code for one table. */
 export const generateForTable = mutation({
-  args: { tableId: v.id("tables") },
-  handler: async (ctx, { tableId }) => issueForTable(ctx, tableId),
+  args: { tableId: v.id("tables"), token: v.optional(v.string()) },
+  handler: async (ctx, { token, tableId }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
+    return issueForTable(ctx, tableId);
+  },
 });
 
 /** Bulk-provision: one active code per active table that lacks one. */
 export const bulkGenerate = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, { token }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
     const tables = await ctx.db
       .query("tables")
       .withIndex("by_active", (q) => q.eq("isActive", true))
@@ -77,14 +82,18 @@ export const bulkGenerate = mutation({
 
 /** Rotate: invalidate the current code, issue a new one (scans of old stop working). */
 export const rotate = mutation({
-  args: { tableId: v.id("tables") },
-  handler: async (ctx, { tableId }) => issueForTable(ctx, tableId),
+  args: { tableId: v.id("tables"), token: v.optional(v.string()) },
+  handler: async (ctx, { token, tableId }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
+    return issueForTable(ctx, tableId);
+  },
 });
 
 /** Deactivate a code (no new sessions); scan history is retained. */
 export const deactivate = mutation({
-  args: { qrCodeId: v.id("qrCodes") },
-  handler: async (ctx, { qrCodeId }) => {
+  args: { qrCodeId: v.id("qrCodes"), token: v.optional(v.string()) },
+  handler: async (ctx, { token, qrCodeId }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
     const code = await ctx.db.get(qrCodeId);
     if (!code) return;
     await ctx.db.patch(qrCodeId, { isActive: false, rotatedAt: Date.now() });

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { useQuery, useMutation } from '$lib/convex';
+	import { useQuery, useAdminMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import MenuCardPreview from '$lib/components/admin/MenuCardPreview.svelte';
 
@@ -40,17 +40,17 @@
 	}
 
 	// Mutations
-	const createEventPackage = browser ? useMutation(api.events.createEventPackage) : null;
-	const updateEventPackage = browser ? useMutation(api.events.updateEventPackage) : null;
-	const deleteEventPackage = browser ? useMutation(api.events.deleteEventPackage) : null;
+	const createEventPackage = browser ? useAdminMutation(api.events.createEventPackage) : null;
+	const updateEventPackage = browser ? useAdminMutation(api.events.updateEventPackage) : null;
+	const deleteEventPackage = browser ? useAdminMutation(api.events.deleteEventPackage) : null;
 
-	const createCateringMenu = browser ? useMutation(api.events.createCateringMenu) : null;
-	const updateCateringMenu = browser ? useMutation(api.events.updateCateringMenu) : null;
-	const deleteCateringMenu = browser ? useMutation(api.events.deleteCateringMenu) : null;
+	const createCateringMenu = browser ? useAdminMutation(api.events.createCateringMenu) : null;
+	const updateCateringMenu = browser ? useAdminMutation(api.events.updateCateringMenu) : null;
+	const deleteCateringMenu = browser ? useAdminMutation(api.events.deleteCateringMenu) : null;
 
-	const createSchoolMeal = browser ? useMutation(api.events.createSchoolMeal) : null;
-	const updateSchoolMeal = browser ? useMutation(api.events.updateSchoolMeal) : null;
-	const deleteSchoolMeal = browser ? useMutation(api.events.deleteSchoolMeal) : null;
+	const createSchoolMeal = browser ? useAdminMutation(api.events.createSchoolMeal) : null;
+	const updateSchoolMeal = browser ? useAdminMutation(api.events.updateSchoolMeal) : null;
+	const deleteSchoolMeal = browser ? useAdminMutation(api.events.deleteSchoolMeal) : null;
 
 	// Toast
 	let toast: { message: string; type: 'success' | 'error' } | null = null;

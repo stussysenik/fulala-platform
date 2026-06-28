@@ -3,7 +3,7 @@
   import { browser } from "$app/environment";
   import type { Writable } from "svelte/store";
   import ThemeEditor from "$lib/components/admin/ThemeEditor.svelte";
-  import { useQuery, useMutation } from "$lib/convex";
+  import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
   import type { ThemeConfig } from "$lib/theme/defaults";
   import { defaultTheme, themePresets } from "$lib/theme/defaults";
@@ -20,10 +20,10 @@
   const presetsQuery = browser ? useQuery(api.settings.getPresets, {}) : null;
 
   // Mutations (only on browser)
-  const updateThemeMutation = browser ? useMutation(api.settings.updateTheme) : null;
-  const savePresetMutation = browser ? useMutation(api.settings.savePreset) : null;
-  const loadPresetMutation = browser ? useMutation(api.settings.loadPreset) : null;
-  const resetThemeMutation = browser ? useMutation(api.settings.resetTheme) : null;
+  const updateThemeMutation = browser ? useAdminMutation(api.settings.updateTheme) : null;
+  const savePresetMutation = browser ? useAdminMutation(api.settings.savePreset) : null;
+  const loadPresetMutation = browser ? useAdminMutation(api.settings.loadPreset) : null;
+  const resetThemeMutation = browser ? useAdminMutation(api.settings.resetTheme) : null;
 
   // Preset management
   let presetName = "";

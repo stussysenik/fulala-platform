@@ -7,6 +7,7 @@ import type {
   OptionalRestArgs,
 } from "convex/server";
 import { env as publicEnv } from "$env/dynamic/public";
+import { getToken } from "$lib/auth/session";
 
 const CONVEX_URL =
   import.meta.env.VITE_CONVEX_URL || publicEnv.PUBLIC_CONVEX_URL;
@@ -87,6 +88,39 @@ export function useMutation<Mutation extends FunctionReference<"mutation">>(
     return client.mutation(mutation, args[0] ?? {}) as Promise<
       FunctionReturnType<Mutation>
     >;
+  };
+}
+
+// Admin mutation hook — identical to useMutation but auto-attaches the current
+// admin session token so server-side requireRole guards can authorize the call.
+// Use this (not useMutation) for every staff/admin mutation; the guest order
+// path keeps plain useMutation since it carries no token.
+export function useAdminMutation<Mutation extends FunctionReference<"mutation">>(
+  mutation: Mutation,
+): (
+  ...args: OptionalRestArgs<Mutation>
+) => Promise<FunctionReturnType<Mutation>> {
+  const client = getConvexClientFromContext();
+
+  return async (...args: OptionalRestArgs<Mutation>) => {
+    return client.mutation(mutation, {
+      ...(args[0] ?? {}),
+      token: getToken(),
+    }) as Promise<FunctionReturnType<Mutation>>;
+  };
+}
+
+// Admin action hook — token-attaching counterpart for guarded actions (e.g. refunds).
+export function useAdminAction<Action extends FunctionReference<"action">>(
+  action: Action,
+): (...args: OptionalRestArgs<Action>) => Promise<FunctionReturnType<Action>> {
+  const client = getConvexClientFromContext();
+
+  return async (...args: OptionalRestArgs<Action>) => {
+    return client.action(action, {
+      ...(args[0] ?? {}),
+      token: getToken(),
+    }) as Promise<FunctionReturnType<Action>>;
   };
 }
 

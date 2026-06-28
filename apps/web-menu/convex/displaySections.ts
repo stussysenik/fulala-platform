@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole, MANAGER_PLUS } from "./auth";
 import {
   validateSectionConfig,
   type DisplaySectionConfig,
@@ -84,8 +85,9 @@ export const getAllConfigs = query({
 
 // Save a draft. Rejects malformed configs — truth at the boundary.
 export const saveDraft = mutation({
-  args: { slug: v.string(), config: v.any() },
+  args: { slug: v.string(), config: v.any(), token: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const errors = validateSectionConfig(args.config);
     if (errors.length > 0) {
       throw new Error(`Invalid section config: ${errors.join("; ")}`);
@@ -100,8 +102,9 @@ export const saveDraft = mutation({
 
 // Publish a page's draft: copy draft -> published, append a version row.
 export const publish = mutation({
-  args: { slug: v.string(), note: v.optional(v.string()) },
+  args: { slug: v.string(), note: v.optional(v.string()), token: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const { map: drafts } = await readMap(ctx, DRAFT_KEY);
     const config = drafts[args.slug];
     if (!config) throw new Error(`No draft to publish for "${args.slug}"`);
@@ -154,8 +157,9 @@ export const getVersions = query({
 // history is never rewritten). Also syncs the draft so the composer shows
 // what is now live.
 export const restoreVersion = mutation({
-  args: { versionId: v.id("displayVersions") },
+  args: { versionId: v.id("displayVersions"), token: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const row = await ctx.db.get(args.versionId);
     if (!row || row.kind !== "sections") {
       throw new Error("Version not found");

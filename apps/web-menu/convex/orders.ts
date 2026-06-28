@@ -10,6 +10,7 @@ import { formatOrderNumber } from "../src/lib/domain/orderNumber";
 import { itemAddedSummary, submittedSummary } from "../src/lib/domain/ledger";
 import { pragueDayKey } from "./lib/ids";
 import { appendLedgerEvent } from "./orderLedger";
+import { requireRole, WAITER_PLUS, MANAGER_PLUS } from "./auth";
 
 // Single source of truth for order money (VAT-inclusive 12%), shared verbatim with
 // the cart UI via ACTIVE_VAT_CONFIG so server-stored and client-shown totals agree.
@@ -469,12 +470,14 @@ export const submitOrder = mutation({
   },
 });
 
-// Complete order (admin action)
+// Complete order (staff action — waiter+ settles a ticket).
 export const completeOrder = mutation({
   args: {
+    token: v.optional(v.string()),
     orderId: v.id("customerOrders"),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, WAITER_PLUS);
     const order = await ctx.db.get(args.orderId);
     if (!order) throw new Error("Order not found");
 
@@ -515,12 +518,14 @@ export const clearOrder = mutation({
   },
 });
 
-// Delete order
+// Delete order — destructive, manager+.
 export const deleteOrder = mutation({
   args: {
+    token: v.optional(v.string()),
     orderId: v.id("customerOrders"),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     await ctx.db.delete(args.orderId);
   },
 });

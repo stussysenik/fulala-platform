@@ -1,8 +1,40 @@
 <script lang="ts">
-  import { enhance } from '$app/forms';
-  import type { ActionData } from './$types';
+  import { goto } from '$app/navigation';
+  import { api } from '../../../../convex/_generated/api';
+  import { useMutation } from '$lib/convex';
+  import { setSession, landingFor, type Role } from '$lib/auth/session';
 
-  export let form: ActionData;
+  const login = useMutation(api.auth.login);
+
+  let email = '';
+  let password = '';
+  let error = '';
+  let submitting = false;
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (submitting) return;
+    error = '';
+    submitting = true;
+    try {
+      const result = await login({ email, password });
+      setSession({
+        token: result.token,
+        expiresAt: result.expiresAt,
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          name: result.user.name,
+          role: result.user.role as Role,
+        },
+      });
+      await goto(landingFor(result.user.role as Role));
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Sign in failed';
+    } finally {
+      submitting = false;
+    }
+  }
 </script>
 
 <svelte:head>
@@ -12,12 +44,24 @@
 <div class="login-page">
   <div class="login-card">
     <h1 class="login-title">Fulala Admin</h1>
-    <p class="login-subtitle">Enter password to continue</p>
+    <p class="login-subtitle">Sign in to continue</p>
 
-    <form method="POST" use:enhance>
-      {#if form?.error}
-        <div class="error-message">{form.error}</div>
+    <form on:submit={handleSubmit}>
+      {#if error}
+        <div class="error-message">{error}</div>
       {/if}
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          bind:value={email}
+          required
+          autocomplete="username"
+        />
+      </div>
 
       <div class="field">
         <label for="password">Password</label>
@@ -25,13 +69,15 @@
           type="password"
           id="password"
           name="password"
+          bind:value={password}
           required
-          autofocus
           autocomplete="current-password"
         />
       </div>
 
-      <button type="submit" class="login-button">Sign In</button>
+      <button type="submit" class="login-button" disabled={submitting}>
+        {submitting ? 'Signing in…' : 'Sign In'}
+      </button>
     </form>
   </div>
 </div>

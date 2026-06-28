@@ -1,6 +1,6 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { useQuery, useMutation } from "$lib/convex";
+  import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../convex/_generated/api";
   import {
     activeHolidays,
@@ -17,7 +17,7 @@
   // holiday and the answer is remembered (siteSettings holiday-prefs).
   // Displays only decorate after an explicit "Celebrate".
   const holidayPrefs = browser ? useQuery(api.settings.getHolidayPrefs, {}) : null;
-  const setHolidayPref = browser ? useMutation(api.settings.setHolidayPref) : null;
+  const setHolidayPref = browser ? useAdminMutation(api.settings.setHolidayPref) : null;
 
   const now = new Date();
   const active = activeHolidays(now);
@@ -39,7 +39,7 @@
   // /order ships dark; this is the one place staff turn it on. Mirrors the
   // holiday pattern: the server value is authoritative, undefined = off.
   const orderingEnabled = browser ? useQuery(api.settings.getOrderingEnabled, {}) : null;
-  const setOrderingEnabled = browser ? useMutation(api.settings.updateOrderingEnabled) : null;
+  const setOrderingEnabled = browser ? useAdminMutation(api.settings.updateOrderingEnabled) : null;
 
   async function toggleOrdering() {
     await setOrderingEnabled?.({ enabled: !($orderingEnabled === true) });

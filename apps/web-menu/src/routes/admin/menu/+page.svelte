@@ -1,6 +1,6 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { useQuery, useMutation } from "$lib/convex";
+  import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
   import MenuItemEditor from "$lib/components/admin/MenuItemEditor.svelte";
   import ImagePicker from "$lib/components/admin/ImagePicker.svelte";
@@ -15,11 +15,11 @@
 
   const fullMenu = browser ? useQuery(api.menu.getFullMenu, {}) : null;
   const allCategories = browser ? useQuery(api.menu.getCategories, {}) : null;
-  const createItem = browser ? useMutation(api.menu.createMenuItem) : null;
-  const updateItem = browser ? useMutation(api.menu.updateMenuItem) : null;
-  const deleteItem = browser ? useMutation(api.menu.deleteMenuItem) : null;
-  const toggleAvail = browser ? useMutation(api.menu.toggleAvailability) : null;
-  const generateImageUploadUrl = browser ? useMutation(api.menu.generateImageUploadUrl) : null;
+  const createItem = browser ? useAdminMutation(api.menu.createMenuItem) : null;
+  const updateItem = browser ? useAdminMutation(api.menu.updateMenuItem) : null;
+  const deleteItem = browser ? useAdminMutation(api.menu.deleteMenuItem) : null;
+  const toggleAvail = browser ? useAdminMutation(api.menu.toggleAvailability) : null;
+  const generateImageUploadUrl = browser ? useAdminMutation(api.menu.generateImageUploadUrl) : null;
 
   let editingId: string | null = null;
   let showNew = false;

@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // Event Packages
 
@@ -25,6 +26,7 @@ export const getEventPackage = query({
 
 export const createEventPackage = mutation({
   args: {
+    token: v.optional(v.string()),
     name: v.string(),
     description: v.optional(v.string()),
     minGuests: v.number(),
@@ -35,8 +37,10 @@ export const createEventPackage = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...data } = args;
     return await ctx.db.insert("eventPackages", {
-      ...args,
+      ...data,
       createdAt: Date.now(),
     });
   },
@@ -44,6 +48,7 @@ export const createEventPackage = mutation({
 
 export const updateEventPackage = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("eventPackages"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -55,7 +60,8 @@ export const updateEventPackage = mutation({
     isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const filteredUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
@@ -64,8 +70,9 @@ export const updateEventPackage = mutation({
 });
 
 export const deleteEventPackage = mutation({
-  args: { id: v.id("eventPackages") },
+  args: { token: v.optional(v.string()), id: v.id("eventPackages") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     await ctx.db.delete(args.id);
   },
 });
@@ -94,6 +101,7 @@ export const getCateringMenu = query({
 
 export const createCateringMenu = mutation({
   args: {
+    token: v.optional(v.string()),
     name: v.string(),
     description: v.optional(v.string()),
     minOrderAmount: v.number(),
@@ -102,8 +110,10 @@ export const createCateringMenu = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...data } = args;
     return await ctx.db.insert("cateringMenus", {
-      ...args,
+      ...data,
       createdAt: Date.now(),
     });
   },
@@ -111,6 +121,7 @@ export const createCateringMenu = mutation({
 
 export const updateCateringMenu = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("cateringMenus"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -120,7 +131,8 @@ export const updateCateringMenu = mutation({
     isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const filteredUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
@@ -129,8 +141,9 @@ export const updateCateringMenu = mutation({
 });
 
 export const deleteCateringMenu = mutation({
-  args: { id: v.id("cateringMenus") },
+  args: { token: v.optional(v.string()), id: v.id("cateringMenus") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     await ctx.db.delete(args.id);
   },
 });
@@ -174,6 +187,7 @@ export const getSchoolMeal = query({
 
 export const createSchoolMeal = mutation({
   args: {
+    token: v.optional(v.string()),
     weekNumber: v.number(),
     year: v.number(),
     dayOfWeek: v.union(
@@ -188,6 +202,7 @@ export const createSchoolMeal = mutation({
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     // Check for duplicate
     const existing = await ctx.db
       .query("schoolMeals")
@@ -199,12 +214,14 @@ export const createSchoolMeal = mutation({
       throw new Error(`A meal for ${args.dayOfWeek} in week ${args.weekNumber}, ${args.year} already exists`);
     }
 
-    return await ctx.db.insert("schoolMeals", args);
+    const { token: _token, ...data } = args;
+    return await ctx.db.insert("schoolMeals", data);
   },
 });
 
 export const updateSchoolMeal = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("schoolMeals"),
     weekNumber: v.optional(v.number()),
     year: v.optional(v.number()),
@@ -220,7 +237,8 @@ export const updateSchoolMeal = mutation({
     isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const filteredUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
@@ -229,8 +247,9 @@ export const updateSchoolMeal = mutation({
 });
 
 export const deleteSchoolMeal = mutation({
-  args: { id: v.id("schoolMeals") },
+  args: { token: v.optional(v.string()), id: v.id("schoolMeals") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     await ctx.db.delete(args.id);
   },
 });

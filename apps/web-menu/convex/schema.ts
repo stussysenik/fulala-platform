@@ -547,7 +547,14 @@ export default defineSchema({
     email: v.string(),
     passwordHash: v.string(),
     name: v.string(),
-    role: v.union(v.literal("owner"), v.literal("manager"), v.literal("staff")),
+    // Four-role model (launch-four-role-ordering). `customer` is NOT a role here —
+    // it is an anonymous QR/session principal with no login. Only staff carry a role.
+    role: v.union(
+      v.literal("owner"),
+      v.literal("manager"),
+      v.literal("waiter"),
+      v.literal("kitchen")
+    ),
     isActive: v.boolean(),
     lastLoginAt: v.optional(v.number()),
     createdAt: v.number(),

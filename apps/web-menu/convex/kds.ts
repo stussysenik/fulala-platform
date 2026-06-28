@@ -2,6 +2,7 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { stageSummary } from "../src/lib/domain/ledger";
 import { appendLedgerEvent } from "./orderLedger";
+import { requireRole, KITCHEN_PLUS } from "./auth";
 
 /**
  * Live kitchen board feed (Milestone D). Every submitted order, oldest first,
@@ -41,10 +42,12 @@ export const listKitchen = query({
 /** Advance a ticket through the kitchen stages. */
 export const advance = mutation({
   args: {
+    token: v.optional(v.string()),
     orderId: v.id("customerOrders"),
     to: v.union(v.literal("preparing"), v.literal("ready"), v.literal("served")),
   },
-  handler: async (ctx, { orderId, to }) => {
+  handler: async (ctx, { token, orderId, to }) => {
+    await requireRole(ctx, token, KITCHEN_PLUS);
     await ctx.db.patch(orderId, { kdsStatus: to, updatedAt: Date.now() });
     await appendLedgerEvent(ctx, {
       orderId,
@@ -57,8 +60,9 @@ export const advance = mutation({
 
 /** Settle/clear a ticket off the board (given out + paid). */
 export const complete = mutation({
-  args: { orderId: v.id("customerOrders") },
-  handler: async (ctx, { orderId }) => {
+  args: { token: v.optional(v.string()), orderId: v.id("customerOrders") },
+  handler: async (ctx, { token, orderId }) => {
+    await requireRole(ctx, token, KITCHEN_PLUS);
     await ctx.db.patch(orderId, { status: "completed", updatedAt: Date.now() });
     await appendLedgerEvent(ctx, {
       orderId,

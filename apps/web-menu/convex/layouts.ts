@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // Layout type and config validators
 const layoutTypeValidator = v.union(
@@ -112,17 +113,20 @@ export const getLayoutsByPageType = query({
 // Create a new layout
 export const createLayout = mutation({
   args: {
+    token: v.optional(v.string()),
     layoutType: layoutTypeValidator,
     pageType: pageTypeValidator,
     config: layoutConfigValidator,
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...layoutData } = args;
     // If this layout is active, deactivate all others of the same page type
-    if (args.isActive) {
+    if (layoutData.isActive) {
       const existingLayouts = await ctx.db
         .query("displayLayouts")
-        .filter((q) => q.eq(q.field("pageType"), args.pageType))
+        .filter((q) => q.eq(q.field("pageType"), layoutData.pageType))
         .collect();
 
       for (const layout of existingLayouts) {
@@ -132,13 +136,14 @@ export const createLayout = mutation({
       }
     }
 
-    return await ctx.db.insert("displayLayouts", args);
+    return await ctx.db.insert("displayLayouts", layoutData);
   },
 });
 
 // Update a layout
 export const updateLayout = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("displayLayouts"),
     layoutType: v.optional(layoutTypeValidator),
     pageType: v.optional(pageTypeValidator),
@@ -146,7 +151,8 @@ export const updateLayout = mutation({
     isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const existing = await ctx.db.get(id);
     if (!existing) throw new Error("Layout not found");
 
@@ -177,9 +183,11 @@ export const updateLayout = mutation({
 // Set active layout (only deactivates layouts of the same page type)
 export const setActiveLayout = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("displayLayouts"),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Layout not found");
 
@@ -202,8 +210,9 @@ export const setActiveLayout = mutation({
 
 // Delete a layout
 export const deleteLayout = mutation({
-  args: { id: v.id("displayLayouts") },
+  args: { token: v.optional(v.string()), id: v.id("displayLayouts") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Layout not found");
 
@@ -213,8 +222,9 @@ export const deleteLayout = mutation({
 
 // Initialize default layouts (run once) - creates layouts for both page types
 export const initializeDefaultLayouts = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existingLayouts = await ctx.db.query("displayLayouts").collect();
     if (existingLayouts.length > 0) {
       return { message: "Layouts already initialized" };
@@ -327,8 +337,9 @@ export const initializeDefaultLayouts = mutation({
 
 // Migration helper: Add pageType to existing layouts without it
 export const migrateLayoutsToPageType = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const layouts = await ctx.db.query("displayLayouts").collect();
     let migrated = 0;
 

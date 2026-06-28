@@ -1,42 +1,69 @@
 <script lang="ts">
   import { page } from "$app/stores";
+  import { goto } from "$app/navigation";
+  import { browser } from "$app/environment";
   import { env as publicEnv } from "$env/dynamic/public";
+  import { adminSession, type Role } from "$lib/auth/session";
 
-  // Utilitarian IA: grouped by job-to-be-done.
-  // Manage = day-to-day content, Configure = how it looks, Tools = read-only utilities.
-  const navGroups = [
+  const ALL: Role[] = ["owner", "manager", "waiter", "kitchen"];
+  const STAFF_ORDER: Role[] = ["owner", "manager", "waiter"];
+  const MANAGER: Role[] = ["owner", "manager"];
+
+  // Utilitarian IA: grouped by job-to-be-done. Each item lists the roles allowed
+  // to see it — server-side requireRole is the real gate, this just avoids showing
+  // a waiter/kitchen user links that would 403.
+  const navGroups: { label: string; items: { href: string; label: string; icon: string; roles: Role[] }[] }[] = [
     {
       label: "Manage",
       items: [
-        { href: "/admin", label: "Dashboard", icon: "home" },
-        { href: "/admin/menu", label: "Menu Items", icon: "grid" },
-        { href: "/admin/seating", label: "Seating & QR", icon: "grid" },
-        { href: "/admin/board", label: "Order Board", icon: "grid" },
-        { href: "/admin/history", label: "Order History", icon: "chart" },
-        { href: "/admin/order-entry", label: "New Order", icon: "grid" },
-        { href: "/admin/displays", label: "Displays", icon: "tv" },
+        { href: "/admin", label: "Dashboard", icon: "home", roles: ALL },
+        { href: "/admin/menu", label: "Menu Items", icon: "grid", roles: MANAGER },
+        { href: "/admin/seating", label: "Seating & QR", icon: "grid", roles: MANAGER },
+        { href: "/admin/board", label: "Order Board", icon: "grid", roles: ALL },
+        { href: "/admin/history", label: "Order History", icon: "chart", roles: MANAGER },
+        { href: "/admin/order-entry", label: "New Order", icon: "grid", roles: STAFF_ORDER },
+        { href: "/admin/displays", label: "Displays", icon: "tv", roles: MANAGER },
       ],
     },
     {
       label: "Configure",
       items: [
-        { href: "/admin/layout", label: "Layout", icon: "layout" },
-        { href: "/admin/theme", label: "Theme", icon: "palette" },
-        { href: "/admin/schedule", label: "Schedule", icon: "calendar" },
-        { href: "/admin/events", label: "Events", icon: "star" },
+        { href: "/admin/layout", label: "Layout", icon: "layout", roles: MANAGER },
+        { href: "/admin/theme", label: "Theme", icon: "palette", roles: MANAGER },
+        { href: "/admin/schedule", label: "Schedule", icon: "calendar", roles: MANAGER },
+        { href: "/admin/events", label: "Events", icon: "star", roles: MANAGER },
       ],
     },
     {
       label: "Tools",
       items: [
-        { href: "/admin/preview", label: "Live Preview", icon: "monitor" },
-        { href: "/admin/print", label: "Print Menu", icon: "print" },
-        { href: "/admin/analytics", label: "Analytics", icon: "chart" },
+        { href: "/admin/preview", label: "Live Preview", icon: "monitor", roles: MANAGER },
+        { href: "/admin/print", label: "Print Menu", icon: "print", roles: MANAGER },
+        { href: "/admin/analytics", label: "Analytics", icon: "chart", roles: MANAGER },
       ],
     },
   ];
 
   $: currentPath = $page.url.pathname;
+  // Login/logout render bare (no admin chrome) and are exempt from the guard.
+  $: isAuthPage = currentPath === "/admin/login" || currentPath === "/admin/logout";
+  $: role = $adminSession?.user.role;
+
+  // Client route guard (UX layer). Unauthenticated → login; kitchen is board-only.
+  $: if (browser && !isAuthPage) {
+    if (!$adminSession) {
+      goto("/admin/login");
+    } else if (role === "kitchen" && currentPath !== "/admin/board") {
+      goto("/admin/board");
+    }
+  }
+
+  // Only the groups/items this role may use.
+  $: visibleGroups = role
+    ? navGroups
+        .map((g) => ({ ...g, items: g.items.filter((i) => i.roles.includes(role as Role)) }))
+        .filter((g) => g.items.length > 0)
+    : [];
 
   // Environment safety banner: derived deterministically from the Convex URL
   // the client writes to. Amber = dev sandbox, red = production.
@@ -49,12 +76,22 @@
     convexUrl.includes("focused-giraffe-228");
 </script>
 
+{#if isAuthPage}
+  <slot />
+{:else}
 <div class="admin-layout">
   <aside class="sidebar">
     <div class="sidebar-header">
       <a href="/" class="logo">Fulala</a>
       <span class="admin-badge">Admin</span>
     </div>
+
+    {#if $adminSession}
+      <div class="user-chip" title={$adminSession.user.email}>
+        <span class="user-name">{$adminSession.user.name}</span>
+        <span class="user-role">{$adminSession.user.role}</span>
+      </div>
+    {/if}
 
     <div
       class="env-banner"
@@ -66,7 +103,7 @@
     </div>
 
     <nav class="nav">
-      {#each navGroups as group}
+      {#each visibleGroups as group}
         <div class="nav-group">
           <span class="nav-group-label">{group.label}</span>
           {#each group.items as item}
@@ -167,8 +204,33 @@
     <slot />
   </main>
 </div>
+{/if}
 
 <style>
+  .user-chip {
+    margin: var(--space-2) var(--space-3) 0;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .user-name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text, var(--text));
+  }
+
+  .user-role {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--color-text-muted, var(--text-muted));
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
   .admin-layout {
     display: flex;
     min-height: 100vh;

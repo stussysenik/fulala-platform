@@ -1,6 +1,6 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { useQuery, useMutation } from "$lib/convex";
+  import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
   import SectionComposer from "$lib/components/admin/SectionComposer.svelte";
 
@@ -61,7 +61,7 @@
   };
 
   const pageSettings = browser ? useQuery(api.settings.getPageSettings, {}) : null;
-  const updatePageSetting = browser ? useMutation(api.settings.updatePageSetting) : null;
+  const updatePageSetting = browser ? useAdminMutation(api.settings.updatePageSetting) : null;
 
   // A flag is ON unless explicitly saved as false (matches display defaults).
   function flagValue(slug: string, flag: string): boolean {

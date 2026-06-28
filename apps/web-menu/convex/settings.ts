@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // Currency types
 type CurrencyCode = "CZK" | "EUR" | "USD" | "CNY";
@@ -136,9 +137,11 @@ export const getTheme = query({
 // Update theme settings
 export const updateTheme = mutation({
   args: {
+    token: v.optional(v.string()),
     theme: v.any(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "theme"))
@@ -165,11 +168,13 @@ export const updateTheme = mutation({
 // Save theme as preset
 export const savePreset = mutation({
   args: {
+    token: v.optional(v.string()),
     name: v.string(),
     theme: v.any(),
     isDefault: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("themePresets")
       .withIndex("by_name", (q) => q.eq("name", args.name))
@@ -215,8 +220,9 @@ export const getPreset = query({
 
 // Delete preset
 export const deletePreset = mutation({
-  args: { name: v.string() },
+  args: { token: v.optional(v.string()), name: v.string() },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const preset = await ctx.db
       .query("themePresets")
       .withIndex("by_name", (q) => q.eq("name", args.name))
@@ -232,8 +238,9 @@ export const deletePreset = mutation({
 
 // Load preset and apply as current theme
 export const loadPreset = mutation({
-  args: { name: v.string() },
+  args: { token: v.optional(v.string()), name: v.string() },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const preset = await ctx.db
       .query("themePresets")
       .withIndex("by_name", (q) => q.eq("name", args.name))
@@ -285,8 +292,9 @@ export const getMenuSchedule = query({
 
 // Update menu schedule
 export const updateMenuSchedule = mutation({
-  args: { schedule: v.any() },
+  args: { token: v.optional(v.string()), schedule: v.any() },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "menu-schedule"))
@@ -343,8 +351,9 @@ export const getAnimationsEnabled = query({
 
 // Update animations enabled setting
 export const updateAnimationsEnabled = mutation({
-  args: { enabled: v.boolean() },
+  args: { token: v.optional(v.string()), enabled: v.boolean() },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "animations-enabled"))
@@ -382,8 +391,9 @@ export const getOrderingEnabled = query({
 });
 
 export const updateOrderingEnabled = mutation({
-  args: { enabled: v.boolean() },
+  args: { token: v.optional(v.string()), enabled: v.boolean() },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "ordering-enabled"))
@@ -442,6 +452,7 @@ export const getPageSettings = query({
 // Only the provided fields are changed; everything else is preserved.
 export const updatePageSetting = mutation({
   args: {
+    token: v.optional(v.string()),
     slug: v.string(),
     patch: v.object({
       showImages: v.optional(v.boolean()),
@@ -451,6 +462,7 @@ export const updatePageSetting = mutation({
     }),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", PAGE_SETTINGS_KEY))
@@ -509,10 +521,12 @@ export const getHolidayPrefs = query({
 
 export const setHolidayPref = mutation({
   args: {
+    token: v.optional(v.string()),
     holidayKey: v.string(),
     status: v.union(v.literal("enabled"), v.literal("dismissed")),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", HOLIDAY_PREFS_KEY))
@@ -535,8 +549,9 @@ export const setHolidayPref = mutation({
 
 // Forget all holiday decisions — every holiday gets introduced again.
 export const resetHolidayPrefs = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", HOLIDAY_PREFS_KEY))
@@ -549,8 +564,9 @@ export const resetHolidayPrefs = mutation({
 
 // Reset to default theme
 export const resetTheme = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "theme"))

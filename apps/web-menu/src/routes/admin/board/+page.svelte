@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
-	import { useQuery, useMutation } from '$lib/convex';
+	import { useQuery, useAdminMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import ProvenanceChip from '$lib/components/order/ProvenanceChip.svelte';
 
 	const ordersQ = browser ? useQuery(api.kds.listKitchen) : null;
-	const advance = browser ? useMutation(api.kds.advance) : null;
-	const complete = browser ? useMutation(api.kds.complete) : null;
+	const advance = browser ? useAdminMutation(api.kds.advance) : null;
+	const complete = browser ? useAdminMutation(api.kds.complete) : null;
 
 	$: orders = $ordersQ ?? [];
 

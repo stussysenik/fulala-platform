@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser, dev } from '$app/environment';
-	import { useQuery, useMutation } from '$lib/convex';
+	import { useQuery, useAdminMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import { onMount } from 'svelte';
 	import type { ComponentType } from 'svelte';
@@ -24,11 +24,11 @@
 	$: activeLayout = $activeLayoutQuery;
 
 	// Mutations
-	const createLayout = browser ? useMutation(api.layouts.createLayout) : null;
-	const updateLayout = browser ? useMutation(api.layouts.updateLayout) : null;
-	const setActiveLayout = browser ? useMutation(api.layouts.setActiveLayout) : null;
-	const initDefaultLayouts = browser ? useMutation(api.layouts.initializeDefaultLayouts) : null;
-	const migrateLayouts = browser ? useMutation(api.layouts.migrateLayoutsToPageType) : null;
+	const createLayout = browser ? useAdminMutation(api.layouts.createLayout) : null;
+	const updateLayout = browser ? useAdminMutation(api.layouts.updateLayout) : null;
+	const setActiveLayout = browser ? useAdminMutation(api.layouts.setActiveLayout) : null;
+	const initDefaultLayouts = browser ? useAdminMutation(api.layouts.initializeDefaultLayouts) : null;
+	const migrateLayouts = browser ? useAdminMutation(api.layouts.migrateLayoutsToPageType) : null;
 
 	// Layout type labels
 	const layoutLabels: Record<string, { name: string; description: string; icon: string }> = {

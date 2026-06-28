@@ -1,5 +1,57 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+
+// ─── Role model (launch-four-role-ordering) ──────────────────────────────────
+// Four staff roles. `customer` is an anonymous session principal, NOT a role.
+export const ROLES = ["owner", "manager", "waiter", "kitchen"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const roleValidator = v.union(
+  v.literal("owner"),
+  v.literal("manager"),
+  v.literal("waiter"),
+  v.literal("kitchen")
+);
+
+// Capability tiers from the permission matrix (design.md D2). A tier lists every
+// role allowed to perform actions at that level — passed straight to requireRole.
+export const MANAGER_PLUS = ["owner", "manager"] as const; // menu/tables/QR/displays, take/refund
+export const WAITER_PLUS = ["owner", "manager", "waiter"] as const; // order entry, cancel, complete
+export const KITCHEN_PLUS = ["owner", "manager", "waiter", "kitchen"] as const; // KDS board
+export const OWNER_ONLY = ["owner"] as const; // user/role management
+
+// Resolve an adminSessions token → its active user, or null. The single place that
+// turns the opaque token into an identity; shared by every guard below.
+export async function getUserFromToken(ctx: QueryCtx, token: string | undefined) {
+  if (!token) return null;
+  const session = await ctx.db
+    .query("adminSessions")
+    .withIndex("by_token", (q) => q.eq("token", token))
+    .first();
+  if (!session || session.expiresAt < Date.now()) return null;
+  const user = await ctx.db.get(session.userId);
+  if (!user || !user.isActive) return null;
+  return user;
+}
+
+// Authorization boundary: throws unless the token resolves to an active user whose
+// role is in `allowed`. Every mutating staff/admin function calls this server-side —
+// the real enforcement, never trusting the client UI. Returns the acting user.
+export async function requireRole(
+  ctx: QueryCtx,
+  token: string | undefined,
+  allowed: readonly Role[]
+) {
+  const user = await getUserFromToken(ctx, token);
+  if (!user) throw new Error("Unauthorized — please sign in");
+  if (!allowed.includes(user.role as Role)) {
+    throw new Error(
+      `Forbidden — this action requires role: ${allowed.join(" or ")} (you are ${user.role})`
+    );
+  }
+  return user;
+}
+// ─────────────────────────────────────────────────────────────────────────────
 
 // Simple hash function for passwords (in production, use bcrypt on server)
 // This is a placeholder - real implementation would use proper password hashing
@@ -167,15 +219,18 @@ export const getCurrentUser = query({
   },
 });
 
-// Create admin user (for initial setup)
+// Create admin user — owner-only (manage users/roles). The very first owner is
+// bootstrapped via seedAdmin (self-guards on empty table), breaking the chicken-and-egg.
 export const createUser = mutation({
   args: {
+    token: v.string(),
     email: v.string(),
     password: v.string(),
     name: v.string(),
-    role: v.union(v.literal("owner"), v.literal("manager"), v.literal("staff")),
+    role: roleValidator,
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, OWNER_ONLY);
     // Check if email already exists
     const existing = await ctx.db
       .query("adminUsers")
@@ -201,19 +256,19 @@ export const createUser = mutation({
   },
 });
 
-// Update user
+// Update user — owner-only.
 export const updateUser = mutation({
   args: {
+    token: v.string(),
     id: v.id("adminUsers"),
     email: v.optional(v.string()),
     name: v.optional(v.string()),
-    role: v.optional(
-      v.union(v.literal("owner"), v.literal("manager"), v.literal("staff"))
-    ),
+    role: v.optional(roleValidator),
     isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, email, ...updates } = args;
+    await requireRole(ctx, args.token, OWNER_ONLY);
+    const { token: _token, id, email, ...updates } = args;
 
     // Check email uniqueness if changing
     if (email) {
@@ -291,10 +346,11 @@ export const listUsers = query({
   },
 });
 
-// Delete user
+// Delete user — owner-only.
 export const deleteUser = mutation({
-  args: { id: v.id("adminUsers") },
+  args: { token: v.string(), id: v.id("adminUsers") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, OWNER_ONLY);
     // Delete all sessions
     const sessions = await ctx.db
       .query("adminSessions")

@@ -2,6 +2,7 @@ import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 type MenuItemDoc = Doc<"menuItems">;
 
@@ -32,8 +33,9 @@ async function resolveImageUrls(
 }
 
 export const generateImageUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -126,19 +128,23 @@ export const getFullMenu = query({
 // Create a new category
 export const createCategory = mutation({
   args: {
+    token: v.optional(v.string()),
     name: v.string(),
     displayName: v.string(),
     sortOrder: v.number(),
     isActive: v.boolean(),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("categories", args);
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...data } = args;
+    return await ctx.db.insert("categories", data);
   },
 });
 
 // Update a category
 export const updateCategory = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("categories"),
     name: v.optional(v.string()),
     displayName: v.optional(v.string()),
@@ -146,7 +152,8 @@ export const updateCategory = mutation({
     isActive: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const filteredUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined),
     );
@@ -157,6 +164,7 @@ export const updateCategory = mutation({
 // Create a new menu item
 export const createMenuItem = mutation({
   args: {
+    token: v.optional(v.string()),
     name: v.string(),
     description: v.optional(v.string()),
     price: v.number(),
@@ -194,9 +202,11 @@ export const createMenuItem = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...data } = args;
     const now = Date.now();
     const id = await ctx.db.insert("menuItems", {
-      ...args,
+      ...data,
       addedAt: now,
       lastModifiedAt: now,
       modificationCount: 0,
@@ -206,7 +216,7 @@ export const createMenuItem = mutation({
     await ctx.db.insert("menuArchive", {
       menuItemId: id,
       snapshot: {
-        ...args,
+        ...data,
         addedAt: now,
         lastModifiedAt: now,
         modificationCount: 0,
@@ -222,6 +232,7 @@ export const createMenuItem = mutation({
 // Update a menu item
 export const updateMenuItem = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("menuItems"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -262,7 +273,9 @@ export const updateMenuItem = mutation({
     clearImageStorage: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const {
+      token: _token,
       id,
       clearImage = false,
       clearImageStorage = false,
@@ -314,8 +327,9 @@ export const updateMenuItem = mutation({
 
 // Delete a menu item
 export const deleteMenuItem = mutation({
-  args: { id: v.id("menuItems") },
+  args: { token: v.optional(v.string()), id: v.id("menuItems") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Menu item not found");
 
@@ -333,8 +347,9 @@ export const deleteMenuItem = mutation({
 
 // Migrate image URLs from .jpg to .webp
 export const migrateImagesToWebp = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const items = await ctx.db.query("menuItems").collect();
     let updated = 0;
     for (const item of items) {
@@ -351,8 +366,9 @@ export const migrateImagesToWebp = mutation({
 
 // Toggle item availability
 export const toggleAvailability = mutation({
-  args: { id: v.id("menuItems") },
+  args: { token: v.optional(v.string()), id: v.id("menuItems") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Menu item not found");
 

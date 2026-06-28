@@ -1,6 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
+import { requireRole, MANAGER_PLUS, WAITER_PLUS } from "./auth";
 
 /** All floors, ordered by level (2nd floor, then top floor). */
 export const listFloors = query({
@@ -38,8 +39,9 @@ function gridPosition(index: number, perRow = 3) {
  * Capacity defaults to 4 (parametric). Safe to run repeatedly — skips if seeded.
  */
 export const seedSeating = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, { token }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
     const existing = await ctx.db.query("floorPlans").collect();
     if (existing.length > 0) {
       return { skipped: true, reason: "already seeded", floors: existing.length };
@@ -89,6 +91,7 @@ export const seedSeating = mutation({
 /** Create a single table (admin floor-plan editor). */
 export const createTable = mutation({
   args: {
+    token: v.optional(v.string()),
     label: v.string(),
     floorId: v.id("floorPlans"),
     capacity: v.number(),
@@ -102,9 +105,11 @@ export const createTable = mutation({
     }),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...data } = args;
     const now = Date.now();
     return ctx.db.insert("tables", {
-      ...args,
+      ...data,
       status: "available",
       isActive: true,
       createdAt: now,
@@ -116,6 +121,7 @@ export const createTable = mutation({
 /** Patch editable table fields (capacity is parametric/extendable). */
 export const updateTable = mutation({
   args: {
+    token: v.optional(v.string()),
     tableId: v.id("tables"),
     label: v.optional(v.string()),
     capacity: v.optional(v.number()),
@@ -132,7 +138,8 @@ export const updateTable = mutation({
       })
     ),
   },
-  handler: async (ctx, { tableId, ...patch }) => {
+  handler: async (ctx, { token, tableId, ...patch }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
     const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
     await ctx.db.patch(tableId, { ...clean, updatedAt: Date.now() });
   },
@@ -141,6 +148,7 @@ export const updateTable = mutation({
 /** Immutable status transition (available/occupied/reserved/cleaning). */
 export const setTableStatus = mutation({
   args: {
+    token: v.optional(v.string()),
     tableId: v.id("tables"),
     status: v.union(
       v.literal("available"),
@@ -149,7 +157,8 @@ export const setTableStatus = mutation({
       v.literal("cleaning")
     ),
   },
-  handler: async (ctx, { tableId, status }) => {
+  handler: async (ctx, { token, tableId, status }) => {
+    await requireRole(ctx, token, WAITER_PLUS);
     await ctx.db.patch(tableId, { status, updatedAt: Date.now() });
   },
 });
