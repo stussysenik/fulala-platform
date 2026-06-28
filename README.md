@@ -4,9 +4,24 @@ One monorepo for the Fulala restaurant platform: the public website, the live
 menu, QR ordering, admin, and (incrementally) a staff control center — all on a
 single Convex backend and a shared design system.
 
-> **Status:** Phase 0 (monorepo foundation). Localhost-only. **No production
-> deploys.** See `openspec/changes/establish-unified-platform/tasks.md` for the
-> 9-phase plan and `docs/ARCHITECTURE.md` for how it all fits together.
+> **Status:** Foundation + storefront + seating/QR + ordering board built and
+> verified on localhost; production deploy approved (isolated, see below).
+> Milestones **A** (UnoCSS storefront) and **B** (seating + crypto QR) are done;
+> **C/D** (per-table ordering + KDS board) are functional and being finished.
+> See `openspec/changes/establish-unified-platform/tasks.md` for the live
+> checklist and `docs/ARCHITECTURE.md` for how it all fits together.
+
+## What's built (platform = `apps/web-menu`)
+
+Per design decision **D8**, `apps/web-menu` is the surviving platform app and its
+Convex deployment is the single source of truth. Key surfaces:
+
+- **Storefront** `/` + **TV displays** `/tv-noodles` `/tv-dumplings` `/tv-info`
+  — UnoCSS engine (`presetWind3` + attributify), overflow-safe, real menu data.
+- **Guest scan** `/t/[token]` — opens a crypto-secure, table-scoped session.
+- **Admin** (cookie-gated): `/admin/seating` (floor plans, 12 tables, QR
+  generate/rotate/deactivate, printable QR sheet), `/admin/board` (live KDS:
+  New → Preparing → Ready → Served with aging cues).
 
 ## Layout
 
@@ -33,28 +48,40 @@ pnpm install
 
 ## Local Convex backend (one-time, per app)
 
-Both apps talk to a **local, isolated** Convex deployment on `127.0.0.1:3210`.
-Nothing points at production (the old `cheery-setter-27` link was severed — see
-finding F1). Provision a local backend **without a cloud account**:
+Each app talks to a **local, isolated** Convex deployment on `127.0.0.1:3210`
+(one at a time — local deployments share the port). Nothing points at the live
+prod deployments. Provision a local dev deployment under the cloud project:
 
 ```bash
 cd apps/web-menu
-npx convex dev            # choose: "Start without an account (run Convex locally)"
+npx convex dev --once --configure=new --dev-deployment local \
+  --team senik --project fulala-platform-menu
+# then run it persistently while developing:
+npx convex dev
 ```
 
-This downloads a local Convex backend and writes the real `CONVEX_DEPLOYMENT` /
-URL into `apps/web-menu/.env.local`. Leave it running (it serves on
-`127.0.0.1:3210` and watches `convex/`). Repeat for `apps/web-site` if you want
-its backend functions live too.
+This writes `CONVEX_DEPLOYMENT` / `PUBLIC_CONVEX_URL` into `.env.local` and serves
+on `127.0.0.1:3210`. (web-site uses `--project fulala-platform-site`.)
 
-> Production data seeding (from owner exports) is **Phase 2**, not now.
+### Provisioning history
+
+- **Cloud projects** (Convex, team `senik`): `fulala-platform-menu` and
+  `fulala-platform-site` were created during setup; dev runs against their **local**
+  deployments. These are *new* and isolated from the live deployments.
+- **Real menu data** was imported read-only from the live menu deployment:
+  `CONVEX_DEPLOYMENT=prod:cheery-setter-27 npx convex export --path backups/prod-menu.zip`
+  then `npx convex import backups/prod-menu.zip --replace-all`. Local now matches
+  live `menu.fulala.cz`. The live sites (`fulala-public`/www.fulala.cz,
+  `fulala-live-menu`/menu.fulala.cz) were never written to.
+- **Seed seating/QR** once the backend is up:
+  `npx convex run tables:seedSeating` then `npx convex run qrCodes:bulkGenerate`.
 
 ## Run the apps (localhost)
 
 ```bash
 pnpm dev            # both apps via Turborepo
-pnpm dev:menu       # just web-menu  -> http://localhost:5180
-pnpm dev:site       # just web-site  -> http://localhost:5181
+pnpm dev:menu       # just web-menu  (Vite picks a free port, e.g. http://localhost:5173)
+pnpm dev:site       # just web-site
 ```
 
 `web-site` embeds `web-menu` via iframe (`PUBLIC_LIVE_MENU_URL`), so run both for
@@ -68,8 +95,42 @@ pnpm check          # svelte-check / typecheck
 pnpm test           # per-app test suites
 ```
 
+## Production deploy (Convex Cloud + Vercel) — runbook
+
+Approved (decision **D10**) to a **new, isolated** target. This never touches the
+live `fulala-public` / `fulala-live-menu` projects or their old Convex
+deployments. Human-in-the-loop step — review before running:
+
+```bash
+cd apps/web-menu
+
+# 1. Deploy backend functions to the project's Convex CLOUD (prod) deployment.
+#    Prints the prod CONVEX_URL — copy it for step 3.
+npx convex deploy
+
+# 2. Seed cloud data (menu import + seating), pointed at the prod deployment:
+#    CONVEX_DEPLOYMENT=prod:<name> npx convex import backups/prod-menu.zip --replace-all
+#    CONVEX_DEPLOYMENT=prod:<name> npx convex run tables:seedSeating
+#    CONVEX_DEPLOYMENT=prod:<name> npx convex run qrCodes:bulkGenerate
+
+# 3. New Vercel project (team senik), with prod env wired:
+vercel link --project fulala-platform        # creates it if absent
+vercel env add PUBLIC_CONVEX_URL production   # paste the URL from step 1
+vercel env add ADMIN_PASSWORD production      # set a STRONG password (see below)
+vercel deploy --prod
+```
+
+**Before public exposure** (pre-launch hardening, currently open):
+- `ADMIN_PASSWORD` is a single shared password hashed with SHA-256 (finding F4).
+  Set a strong value and plan to move to per-user Argon2id/scrypt.
+- Order VAT is computed at 10% in `convex/orders.ts` (F3) — should be 12% (CZ food).
+- The ordering kill-switch ships **off**; enable via `settings.updateOrderingEnabled`.
+- Payments/deposits (Milestone E) are not built yet.
+
 ## Guardrails
 
-- **No production deploys** from this repo while the platform is being unified.
+- Production target is **new and isolated**; never write to / redeploy the live
+  `fulala-public` or `fulala-live-menu` projects or `cheery-setter-27` /
+  `jovial-perch-285`.
 - `.env*` and `backups/` are gitignored — never commit secrets or prod data dumps.
-- Localhost must be **owner-validated** before advancing past each phase.
+- Localhost must be **owner-validated** before each public deploy.
