@@ -37,3 +37,14 @@ export function pragueDayKey(now: number = Date.now()): string {
     day: "2-digit",
   }).format(new Date(now));
 }
+
+/** Hour-of-day (0–23) in Europe/Prague — the bucket for serving-trends by hour. */
+export function pragueHour(now: number): number {
+  const hh = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Prague",
+    hour: "2-digit",
+    hour12: false,
+  }).format(new Date(now));
+  // "24" can appear for midnight in some engines; normalize to 0.
+  return parseInt(hh, 10) % 24;
+}
