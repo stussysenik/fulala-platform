@@ -236,6 +236,38 @@ export default defineSchema({
     next: v.number(),
   }).index("by_day_channel", ["dayKey", "channel"]),
 
+  // Tamper-evident order history (Phase 2) — a hash-chained, append-only
+  // ledger that reads like Google Docs version history. `summary` is the human
+  // timeline line; `hash` = sha256(canonical(core)) where the core embeds
+  // `prevHash`, so editing any earlier event breaks every hash after it.
+  // Hashing/verification logic lives in src/lib/domain/ledger.ts (shared, tested).
+  orderLedger: defineTable({
+    seq: v.number(),                 // global, monotonic, 1-based chain position
+    orderId: v.id("customerOrders"), // the order this event belongs to
+    action: v.union(
+      v.literal("created"),
+      v.literal("item_added"),
+      v.literal("submitted"),
+      v.literal("kds_advanced"),
+      v.literal("completed")
+    ),
+    summary: v.string(),             // "Added 2× Beef Noodles"
+    payload: v.any(),                // structured snapshot/delta for the action
+    prevHash: v.string(),            // hash of event seq-1 (genesis for seq 1)
+    hash: v.string(),                // sha256(canonical(core))
+    at: v.number(),
+  })
+    .index("by_seq", ["seq"])
+    .index("by_order", ["orderId", "seq"]),
+
+  // Singleton chain head — O(1) append + the integrity anchor. Concurrent
+  // appends read+patch this one row, so Convex OCC serializes them and the
+  // chain stays strictly linear (same pattern as orderCounters).
+  ledgerHead: defineTable({
+    seq: v.number(),                 // seq of the latest event (0 == empty)
+    hash: v.string(),                // hash of the latest event (genesis if empty)
+  }),
+
   // Event Packages (Phase 5)
   eventPackages: defineTable({
     name: v.string(),

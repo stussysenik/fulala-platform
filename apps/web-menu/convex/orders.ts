@@ -6,7 +6,10 @@ import {
   type OptionSelections,
 } from "../src/lib/domain/optionValidation";
 import { computeTotals, ACTIVE_VAT_CONFIG } from "../src/lib/domain/pricing";
+import { formatOrderNumber } from "../src/lib/domain/orderNumber";
+import { itemAddedSummary, submittedSummary } from "../src/lib/domain/ledger";
 import { pragueDayKey } from "./lib/ids";
+import { appendLedgerEvent } from "./orderLedger";
 
 // Single source of truth for order money (VAT-inclusive 12%), shared verbatim with
 // the cart UI via ACTIVE_VAT_CONFIG so server-stored and client-shown totals agree.
@@ -153,7 +156,7 @@ export const createOrder = mutation({
   },
   handler: async (ctx, args) => {
     const now = Date.now();
-    return await ctx.db.insert("customerOrders", {
+    const orderId = await ctx.db.insert("customerOrders", {
       sessionId: args.sessionId,
       status: "active",
       items: [],
@@ -163,6 +166,13 @@ export const createOrder = mutation({
       tableNumber: args.tableNumber,
       createdAt: now,
     });
+    await appendLedgerEvent(ctx, {
+      orderId,
+      action: "created",
+      summary: "Order started",
+      payload: { tableNumber: args.tableNumber ?? null },
+    });
+    return orderId;
   },
 });
 
@@ -213,6 +223,18 @@ export const addItemToOrder = mutation({
         source: args.source ?? (args.tableId ? "qr" : "online"),
         createdAt: Date.now(),
       });
+      await appendLedgerEvent(ctx, {
+        orderId,
+        action: "created",
+        summary: "Order started",
+        payload: { tableNumber: args.tableNumber ?? null },
+      });
+      await appendLedgerEvent(ctx, {
+        orderId,
+        action: "item_added",
+        summary: itemAddedSummary(args.item),
+        payload: { name: args.item.name, quantity: args.item.quantity },
+      });
       return orderId;
     }
 
@@ -230,6 +252,13 @@ export const addItemToOrder = mutation({
       tableNumber: order.tableNumber ?? args.tableNumber,
       source: order.source ?? args.source,
       updatedAt: Date.now(),
+    });
+
+    await appendLedgerEvent(ctx, {
+      orderId: order._id,
+      action: "item_added",
+      summary: itemAddedSummary(args.item),
+      payload: { name: args.item.name, quantity: args.item.quantity },
     });
 
     return order._id;
@@ -425,6 +454,17 @@ export const submitOrder = mutation({
       updatedAt: Date.now(),
     });
 
+    const orderNumber = formatOrderNumber(
+      { dailyNumber, dayKey, source: order.source, channel },
+      "sourced",
+    );
+    await appendLedgerEvent(ctx, {
+      orderId: order._id,
+      action: "submitted",
+      summary: submittedSummary(orderNumber, items.length),
+      payload: { dailyNumber, dayKey, channel, itemCount: items.length, total },
+    });
+
     return order._id;
   },
 });
@@ -441,6 +481,12 @@ export const completeOrder = mutation({
     await ctx.db.patch(args.orderId, {
       status: "completed",
       updatedAt: Date.now(),
+    });
+    await appendLedgerEvent(ctx, {
+      orderId: args.orderId,
+      action: "completed",
+      summary: "Order completed & settled",
+      payload: {},
     });
   },
 });

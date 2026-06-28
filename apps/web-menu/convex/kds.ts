@@ -1,5 +1,7 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { stageSummary } from "../src/lib/domain/ledger";
+import { appendLedgerEvent } from "./orderLedger";
 
 /**
  * Live kitchen board feed (Milestone D). Every submitted order, oldest first,
@@ -44,6 +46,12 @@ export const advance = mutation({
   },
   handler: async (ctx, { orderId, to }) => {
     await ctx.db.patch(orderId, { kdsStatus: to, updatedAt: Date.now() });
+    await appendLedgerEvent(ctx, {
+      orderId,
+      action: "kds_advanced",
+      summary: stageSummary(to),
+      payload: { to },
+    });
   },
 });
 
@@ -52,5 +60,11 @@ export const complete = mutation({
   args: { orderId: v.id("customerOrders") },
   handler: async (ctx, { orderId }) => {
     await ctx.db.patch(orderId, { status: "completed", updatedAt: Date.now() });
+    await appendLedgerEvent(ctx, {
+      orderId,
+      action: "completed",
+      summary: "Order completed & settled",
+      payload: {},
+    });
   },
 });
