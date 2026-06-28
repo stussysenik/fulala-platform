@@ -43,6 +43,7 @@
     "svelte-check": "^4.0.0",
     "tslib": "^2.4.1",
     "typescript": "^5.0.0",
+    "unocss": "^66.7.3",
     "vite": "^7.3.1",
     "vitest": "^3.0.0"
   },
@@ -51,10 +52,9 @@
     "@fontsource-variable/inter": "^5.2.8",
     "@fontsource/cormorant-garamond": "^5.2.11",
     "@fontsource/dm-mono": "^5.2.7",
-    "@tailwindcss/vite": "^4.2.0",
     "bits-ui": "^2.15.7",
+    "class-variance-authority": "^0.7.1",
     "convex": "^1.10.0",
-    "sass": "^1.97.3",
-    "tailwindcss": "^4.2.0"
+    "sass": "^1.97.3"
   }
 }

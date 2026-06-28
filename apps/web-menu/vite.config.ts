@@ -1,9 +1,10 @@
 import { sveltekit } from '@sveltejs/kit/vite';
-import tailwindcss from '@tailwindcss/vite';
+import UnoCSS from 'unocss/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit()],
+	// UnoCSS must precede sveltekit so its transform runs first.
+	plugins: [UnoCSS(), sveltekit()],
 	server: {
 		fs: {
 			allow: ['convex']

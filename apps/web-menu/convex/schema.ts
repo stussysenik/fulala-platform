@@ -313,4 +313,84 @@ export default defineSchema({
     totalDurationMs: v.number(),
     peakHour: v.optional(v.number()),
   }).index("by_date_type", ["date", "displayType"]),
+
+  // ============ COMMERCE / SEATING (Milestone B) ============
+
+  // Floor plans — Fulala has two: 2nd floor (9 tables) + top floor (3 tables).
+  floorPlans: defineTable({
+    name: v.string(),               // human label, e.g. "2. patro", "Horní patro"
+    level: v.number(),              // ordering: 2, 3 — also the human floor number
+    width: v.number(),              // editor canvas (px)
+    height: v.number(),
+    isActive: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_active", ["isActive"])
+    .index("by_level", ["level"]),
+
+  // Tables — parametric capacity, free-text human label (provision modes, not a
+  // rigid scheme). Status transitions are applied immutably (new value written,
+  // history preserved via tableSessions, never destructive overwrite of records).
+  tables: defineTable({
+    label: v.string(),              // human, staff-spoken: "2-1", "3-3", or any name
+    floorId: v.id("floorPlans"),
+    capacity: v.number(),           // parametric; default 4, editable
+    position: v.object({            // for the floor-plan editor
+      x: v.number(),
+      y: v.number(),
+      width: v.number(),
+      height: v.number(),
+      rotation: v.optional(v.number()),
+    }),
+    shape: v.union(v.literal("round"), v.literal("square"), v.literal("rectangle")),
+    status: v.union(
+      v.literal("available"),
+      v.literal("occupied"),
+      v.literal("reserved"),
+      v.literal("cleaning")
+    ),
+    activeQrCodeId: v.optional(v.id("qrCodes")), // current bound code
+    isActive: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_floor", ["floorId", "label"])
+    .index("by_status", ["status"])
+    .index("by_active", ["isActive"]),
+
+  // QR codes — crypto-secure. `token` is a 128-bit CSPRNG bearer secret carried
+  // in the scan URL (unguessable, not enumerable like the old "TBL-A1"). Rotation
+  // issues a new token and deactivates the prior one without deleting history.
+  qrCodes: defineTable({
+    token: v.string(),              // base64url(16 random bytes) — the URL secret
+    tableId: v.id("tables"),
+    label: v.string(),              // mirror of table label for dashboard display
+    version: v.number(),            // increments on rotate
+    isActive: v.boolean(),          // deactivate/rotate flips to false
+    scansCount: v.number(),
+    lastScannedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    rotatedAt: v.optional(v.number()),
+  })
+    .index("by_token", ["token"])
+    .index("by_table", ["tableId", "isActive"])
+    .index("by_active", ["isActive"]),
+
+  // Table sessions — the daily customer-provisioning unit. `dayKey` (Prague TZ)
+  // gives the daily reset; `seq` is the Nth party seated at this table that day.
+  // A session is opened by a scan and closed on settle; records are append-only.
+  tableSessions: defineTable({
+    tableId: v.id("tables"),
+    dayKey: v.string(),             // YYYY-MM-DD (Europe/Prague)
+    seq: v.number(),                // daily seating order for this table
+    openedViaToken: v.string(),     // which QR token opened it (audit)
+    status: v.union(v.literal("open"), v.literal("closed")),
+    partySize: v.optional(v.number()),
+    openedAt: v.number(),
+    closedAt: v.optional(v.number()),
+  })
+    .index("by_table", ["tableId", "status"])
+    .index("by_day", ["dayKey"])
+    .index("by_table_day", ["tableId", "dayKey"]),
 });

@@ -97,6 +97,44 @@ Same framework/code: existing app source is moved in and re-pointed at shared pa
 ## D7 — UnoCSS migration is asymmetric (owner-locked CSS engine swap)
 Tailwind 4 → UnoCSS with attributify + tachyons/wind presets. `apps/web-menu` is ~1 day (it's CSS-variable driven; Tailwind is barely used). `apps/web-site` is the real cost: Phase 0 = `presetWind3` compatibility mode (existing classes keep working, pixel-identical, tokens lifted into `uno.config.ts`), gated on Storybook+Playwright screenshot parity. Attributify is opt-in on touched components; a full AST-aware codemod is deferred/optional (authoring-only, no user-visible change). Runtime theming (`themeToCssVars`) is CSS-custom-property based and ports unchanged.
 
+## Execution update — 2026-06-28 (owner-approved, supersedes where noted)
+
+The owner approved shipping to production for a Sunday test. These deltas refine
+(not discard) the decisions above; the strangler end-state (D1) is unchanged — we
+reach it by *growing the surviving app's deployment* rather than standing up an empty
+`packages/backend` first.
+
+### D8 — `apps/web-menu` is the surviving platform app (revises D1 sequencing)
+`web-menu` already owns the #1 priority surface (rich menu, `/tv` displays, theme
+engine, display control center) **and** a session-cart `/order` flow. Its Convex
+deployment (`senik:fulala-platform-menu`) becomes the single canonical backend; the
+commerce primitives (tables, floorPlans, qrCodes, table-bound orders, reservations,
+roles, payments) are **added to it**, ported from the proven `apps/web-site`
+implementation. This satisfies D1 ("one unified Convex backend") sooner and with less
+new code than a from-scratch `packages/backend`. `apps/web-site` (fulala.cz marketing,
+public reservations) is migrated in gradually afterward. Extraction of the backend +
+domain into `packages/*` remains the eventual refactor, not a blocker for shipping.
+
+### D9 — UI stack: Svelte 5 + UnoCSS + CVA; Lit deferred (revises D6/D7, Non-Goals)
+Tailwind 4 → **UnoCSS** is now in-scope and done first (the owner's explicit
+priority for an overflow-safe storefront). Engine: `presetWind3` for class compat +
+`presetAttributify`, with **overflow-guard preflights** (the real "nothing escapes the
+rendering engine" guarantee: `max-width:100%` media, `min-width:0` flex children,
+`overflow-x` containment). **CVA** (`class-variance-authority`) manages typed component
+variants (button / badge / order-status / KDS-card). **Lit is deferred** — Svelte 5
+already compiles to small fast JS (serves the "fastest client" goal); Lit would add a
+second runtime for no current consumer (native clients use the Convex API directly).
+Lit is reserved for a future *embed-anywhere widget* (`packages/ui-embed`) only.
+
+### D10 — Production track approved (revises D5, Non-Goals)
+Production is now in scope via **isolated, new** cloud resources: Convex Cloud (prod
+deployment of the `fulala-platform-menu` project) + a **new** Vercel project
+`fulala-platform`. The live sites (`fulala-public`/www.fulala.cz,
+`fulala-live-menu`/menu.fulala.cz) and their old Convex deployments are **never**
+written to, redeployed, or cut over in this change. Real menu data was imported
+**read-only** from prod `cheery-setter-27` (export → local import) — data seeding, not a
+live connection (consistent with F2, now satisfied).
+
 ## Open Questions
 
 - Real payment provider (Stripe vs Comgate vs GoPay) — deferred; only the seam + stub are in scope now.
