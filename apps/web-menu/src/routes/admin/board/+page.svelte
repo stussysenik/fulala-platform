@@ -4,6 +4,7 @@
 	import { useQuery, useMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
+	import ProvenanceChip from '$lib/components/order/ProvenanceChip.svelte';
 
 	const ordersQ = browser ? useQuery(api.kds.listKitchen) : null;
 	const advance = browser ? useMutation(api.kds.advance) : null;
@@ -105,6 +106,9 @@
 									<button class="btn btn-done" disabled={busy} on:click={() => act(() => complete?.({ orderId: o._id }))}>Complete</button>
 								{/if}
 							</div>
+							<div class="ticket-prov">
+								<ProvenanceChip orderId={o._id} />
+							</div>
 						</article>
 					{/each}
 					{#if byStage(col.key).length === 0}
@@ -130,6 +134,7 @@
 	.ticket { background: #fff; border: 1px solid var(--border, #e5e5e5); border-left: 4px solid var(--accent, #2563eb); border-radius: var(--radius-md, 0.5rem); padding: 0.75rem; }
 	.ticket.warn { border-left-color: #d97706; }
 	.ticket.late { border-left-color: var(--unavailable, #dc2626); }
+	.ticket-prov { margin-top: 0.5rem; }
 	.ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 	.num { font-weight: 800; font-variant-numeric: tabular-nums; background: var(--text, #1a1a1a); color: #fff; border-radius: var(--radius-sm, 0.375rem); padding: 0 0.4rem; font-size: var(--text-sm, 0.875rem); }
 	.num.special { background: #d97706; }

@@ -7,6 +7,7 @@
 	import { orderSessionId, formatModifiers } from '$lib/stores/order';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import PriceDisplay from '../PriceDisplay.svelte';
+	import ProvenanceChip from './ProvenanceChip.svelte';
 
 	export let orderNumber: string = '';
 
@@ -120,6 +121,12 @@
 			</section>
 		{:else}
 			<p class="placeholder">Loading your order…</p>
+		{/if}
+
+		{#if order?._id}
+			<div class="provenance-slot">
+				<ProvenanceChip orderId={order._id} />
+			</div>
 		{/if}
 
 		<footer class="actions">
@@ -383,6 +390,12 @@
 		padding: var(--space-5, 1.5rem);
 		margin: 0;
 		border-top: 1px solid var(--color-border, #e5e5e5);
+	}
+
+	.provenance-slot {
+		padding: 0 var(--space-4, 1rem) var(--space-4, 1rem);
+		border-top: 1px solid var(--color-border, #e5e5e5);
+		padding-top: var(--space-4, 1rem);
 	}
 
 	/* Actions */

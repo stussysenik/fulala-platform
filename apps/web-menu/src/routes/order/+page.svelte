@@ -122,6 +122,8 @@
 	let showStatus = false;
 	let orderNumber = '';
 	let orderTime = new Date();
+	// The submitted order's id — feeds the tamper-evident provenance chip on the receipt.
+	let submittedOrderId: string | null = null;
 	let showTableInput = false;
 
 	// Handle item selection from layout
@@ -239,6 +241,7 @@
 			const submitted = latestOrderQuery ? get(latestOrderQuery) : null;
 			orderNumber = orderLabel(submitted);
 			orderTime = new Date(submitted?.createdAt ?? Date.now());
+			submittedOrderId = submitted?._id ?? null;
 			$orderSubmitted = true;
 			showCart = false;
 			showStatus = true;
@@ -387,6 +390,7 @@
 		isOpen={showReceipt}
 		{orderNumber}
 		{orderTime}
+		orderId={submittedOrderId}
 		on:close={handleCloseReceipt}
 		on:newOrder={handleNewOrder}
 	/>

@@ -10,10 +10,13 @@
 		formatModifiers,
 	} from '$lib/stores/order';
 	import PriceDisplay from '../PriceDisplay.svelte';
+	import ProvenanceChip from './ProvenanceChip.svelte';
 
 	export let isOpen: boolean = false;
 	export let orderNumber: string = '';
 	export let orderTime: Date = new Date();
+	// Submitted order id — drives the tamper-evident history chip (screen only).
+	export let orderId: string | null = null;
 
 	const dispatch = createEventDispatcher<{
 		close: void;
@@ -130,6 +133,9 @@
 			</div>
 
 			<div class="receipt-actions no-print">
+				{#if orderId}
+					<ProvenanceChip {orderId} />
+				{/if}
 				<button class="action-btn print" on:click={handlePrint}>
 					<span class="icon">🖨️</span>
 					Print Receipt
