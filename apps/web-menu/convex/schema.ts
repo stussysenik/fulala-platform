@@ -468,4 +468,104 @@ export default defineSchema({
     .index("by_table", ["tableId", "status"])
     .index("by_day", ["dayKey"])
     .index("by_table_day", ["tableId", "dayKey"]),
+
+  // ============================================================
+  // web-site CMS consolidation — Phase 1 (additive only).
+  // New tables the canonical backend lacked; no existing table or
+  // data is touched. These host the marketing-site features
+  // (media, gallery, story, reservations, admin auth) so web-site
+  // can run on this one centralized fulala-platform-menu backend.
+  // Shared concepts (menuItems/categories/tables/qrCodes) are NOT
+  // duplicated here — web-site adapts to canonical's model.
+  // ============================================================
+
+  // Uploaded media (images) for gallery/story/menu imagery.
+  media: defineTable({
+    storageId: v.id("_storage"),
+    filename: v.string(),
+    contentType: v.string(),
+    uploadedAt: v.number(),
+    alt: v.optional(v.string()),
+  }).index("by_upload", ["uploadedAt"]),
+
+  // Story / "Náš příběh" editorial sections.
+  storyContent: defineTable({
+    section: v.string(),            // "intro", "origin", "team", "values"
+    title: v.string(),
+    content: v.string(),            // Markdown or plain text
+    image: v.optional(v.id("_storage")),
+    sortOrder: v.number(),
+  }).index("by_section", ["section", "sortOrder"]),
+
+  // Photo showcase entries, each backed by a media record.
+  galleryItems: defineTable({
+    mediaId: v.id("media"),
+    category: v.string(),           // "food", "interior", "team", "events"
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    isFeatured: v.boolean(),
+    sortOrder: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_category", ["category", "sortOrder"])
+    .index("by_featured", ["isFeatured", "sortOrder"])
+    .index("by_sort", ["sortOrder"]),
+
+  // Table & space bookings (references canonical `tables` by id only).
+  reservations: defineTable({
+    reservationType: v.optional(v.union(v.literal("table"), v.literal("space"))),
+    tableId: v.optional(v.id("tables")),
+    guestName: v.string(),
+    phone: v.string(),
+    email: v.optional(v.string()),
+    partySize: v.number(),
+    date: v.string(),               // "2026-01-21"
+    timeSlot: v.string(),           // "18:00"
+    endTime: v.optional(v.string()),
+    eventType: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("confirmed"),
+      v.literal("seated"),
+      v.literal("completed"),
+      v.literal("cancelled"),
+      v.literal("no_show")
+    ),
+    notes: v.optional(v.string()),
+    specialRequests: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    confirmedAt: v.optional(v.number()),
+  })
+    .index("by_date", ["date", "timeSlot"])
+    .index("by_table", ["tableId", "date"])
+    .index("by_status", ["status", "date"])
+    .index("by_phone", ["phone"]),
+
+  // web-site admin staff accounts (separate from web-menu's admin auth).
+  adminUsers: defineTable({
+    email: v.string(),
+    passwordHash: v.string(),
+    name: v.string(),
+    role: v.union(v.literal("owner"), v.literal("manager"), v.literal("staff")),
+    isActive: v.boolean(),
+    lastLoginAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_role", ["role", "isActive"]),
+
+  // web-site admin login sessions.
+  adminSessions: defineTable({
+    userId: v.id("adminUsers"),
+    token: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+    userAgent: v.optional(v.string()),
+    ipAddress: v.optional(v.string()),
+  })
+    .index("by_token", ["token"])
+    .index("by_user", ["userId"])
+    .index("by_expires", ["expiresAt"]),
 });
