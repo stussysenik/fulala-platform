@@ -6,6 +6,7 @@ import {
   type OptionSelections,
 } from "../src/lib/domain/optionValidation";
 import { computeTotals, ACTIVE_VAT_CONFIG } from "../src/lib/domain/pricing";
+import { pragueDayKey } from "./lib/ids";
 
 // Single source of truth for order money (VAT-inclusive 12%), shared verbatim with
 // the cart UI via ACTIVE_VAT_CONFIG so server-stored and client-shown totals agree.
@@ -31,6 +32,8 @@ const orderItemValidator = v.object({
     sugarLevel: v.optional(v.string()),
     addOns: v.optional(v.array(v.string())),
   })),
+  // Per-line kitchen note ("no peanuts", "extra crispy"). Surfaced on the KDS ticket.
+  note: v.optional(v.string()),
 });
 
 type SelectedModifiers = {
@@ -346,10 +349,41 @@ export const updateTableNumber = mutation({
   },
 });
 
-// Submit order
+// Claim the next daily order number for a (Prague day, channel), atomically.
+// Concurrent submits patch the SAME counter doc, so Convex's OCC serializes them
+// and every order gets a distinct number. Returns 1 for the day's first order.
+async function claimDailyNumber(
+  ctx: { db: any },
+  dayKey: string,
+  channel: "main" | "special",
+): Promise<number> {
+  const counter = await ctx.db
+    .query("orderCounters")
+    .withIndex("by_day_channel", (q: any) =>
+      q.eq("dayKey", dayKey).eq("channel", channel),
+    )
+    .unique();
+  if (!counter) {
+    await ctx.db.insert("orderCounters", { dayKey, channel, next: 2 });
+    return 1;
+  }
+  const n = counter.next as number;
+  await ctx.db.patch(counter._id, { next: n + 1 });
+  return n;
+}
+
+// Submit order — stamps the daily number and freezes the line items.
 export const submitOrder = mutation({
   args: {
     sessionId: v.string(),
+    // Authoritative line items at submit. The cart is the source of truth:
+    // quantity edits and per-line notes made after "add" live only in the
+    // client cart (see stores/order.ts), so checkout sends the final cart and
+    // we write it as the order of record. Omitted (e.g. the verify script) →
+    // fall back to the stored mirror from addItemToOrder.
+    items: v.optional(v.array(orderItemValidator)),
+    // "special" orders (off-menu, comps, events) get their own daily sequence.
+    channel: v.optional(v.union(v.literal("main"), v.literal("special"))),
   },
   handler: async (ctx, args) => {
     const orders = await ctx.db
@@ -359,11 +393,13 @@ export const submitOrder = mutation({
 
     const order = orders.find((o) => o.status === "active");
     if (!order) throw new Error("No active order found");
-    if (order.items.length === 0) throw new Error("Cannot submit empty order");
+
+    const items = args.items ?? order.items;
+    if (items.length === 0) throw new Error("Cannot submit empty order");
 
     // Re-validate every line at submission: option configs may have changed
     // (or required groups been added) since the item went into the cart.
-    for (const item of order.items) {
+    for (const item of items) {
       await assertValidSelections(
         ctx,
         item.menuItemId,
@@ -372,8 +408,20 @@ export const submitOrder = mutation({
       );
     }
 
+    const { subtotal, tax, total } = orderTotals(items);
+    const channel = args.channel ?? "main";
+    const dayKey = pragueDayKey();
+    const dailyNumber = await claimDailyNumber(ctx, dayKey, channel);
+
     await ctx.db.patch(order._id, {
       status: "submitted",
+      items,
+      subtotal,
+      tax,
+      total,
+      dailyNumber,
+      dayKey,
+      channel,
       updatedAt: Date.now(),
     });
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { get } from 'svelte/store';
 	import { useQuery, useMutation } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
 	import type { Doc } from '../../../convex/_generated/dataModel';
@@ -9,6 +10,8 @@
 	import { legacyToOptionGroups } from '$lib/domain/optionValidation';
 	import OrderCart from '$lib/components/order/OrderCart.svelte';
 	import OrderReceipt from '$lib/components/order/OrderReceipt.svelte';
+	import OrderStatus from '$lib/components/order/OrderStatus.svelte';
+	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import PriceDisplay from '$lib/components/PriceDisplay.svelte';
 	import type { Id } from '../../../convex/_generated/dataModel';
 
@@ -53,6 +56,56 @@
 	const orderingEnabledQuery = browser ? useQuery(api.settings.getOrderingEnabled) : null;
 	$: orderingEnabled = $orderingEnabledQuery === true;
 
+	// Human daily order number ("Q47") once assigned at submit; before that (or for
+	// a legacy order with no number) fall back to the stable createdAt-derived ref so
+	// the tracker/receipt always show *something* identical across reloads.
+	type OrderRef = {
+		createdAt: number;
+		dailyNumber?: number | null;
+		dayKey?: string | null;
+		source?: 'qr' | 'staff' | 'online' | null;
+		channel?: 'main' | 'special' | null;
+	};
+	const orderLabel = (o: OrderRef | null | undefined): string => {
+		if (o?.dailyNumber != null) {
+			return formatOrderNumber(
+				{
+					dailyNumber: o.dailyNumber,
+					dayKey: o.dayKey ?? undefined,
+					source: o.source ?? undefined,
+					channel: o.channel ?? undefined,
+				},
+				'sourced',
+			);
+		}
+		return (o?.createdAt ?? Date.now()).toString(36).toUpperCase();
+	};
+
+	// Resilience: a refresh, locked phone, or dropped Wi-Fi must not strand a guest
+	// who already ordered. On load, if the kitchen still holds this session's order,
+	// bring them straight back to the live tracker instead of the menu. One-shot
+	// (guarded) so "Start new order" can never resurrect a finished order.
+	const latestOrderQuery = browser
+		? useQuery(api.orders.getLatestForSession, { sessionId: $orderSessionId })
+		: null;
+	let restoreChecked = false;
+	$: if (browser && !restoreChecked && latestOrderQuery && $latestOrderQuery !== undefined) {
+		restoreChecked = true;
+		const o = $latestOrderQuery;
+		if (o && o.status === 'submitted') {
+			orderNumber = orderLabel(o);
+			orderTime = new Date(o.createdAt);
+			$orderSubmitted = true;
+			showStatus = true;
+		}
+	}
+
+	// Keep the displayed number in sync with the live order: the daily number is
+	// stamped server-side at submit, so it may land a tick after checkout returns.
+	$: if (showStatus && latestOrderQuery && $latestOrderQuery?.dailyNumber != null) {
+		orderNumber = orderLabel($latestOrderQuery);
+	}
+
 	// Convex mutations
 	const addItemMutation = browser ? useMutation(api.orders.addItemToOrder) : null;
 	const submitOrderMutation = browser ? useMutation(api.orders.submitOrder) : null;
@@ -64,6 +117,9 @@
 	let showModifierSelector = false;
 	let showCart = false;
 	let showReceipt = false;
+	// After submit the guest lands on the live status tracker (Milestone D); the
+	// printable receipt is reachable from there, not the default surface.
+	let showStatus = false;
 	let orderNumber = '';
 	let orderTime = new Date();
 	let showTableInput = false;
@@ -161,19 +217,31 @@
 				});
 			}
 
-			// Submit order
+			// Submit order — the cart is authoritative (quantities/notes edited after
+			// "add" live only here), so send the final cart as the order of record.
 			if (submitOrderMutation) {
+				const items = get(localCart).map((i) => ({
+					menuItemId: i.menuItemId,
+					name: i.name,
+					quantity: i.quantity,
+					unitPrice: i.unitPrice,
+					selectedModifiers: i.selectedModifiers,
+					note: i.note,
+				}));
 				await submitOrderMutation({
 					sessionId: $orderSessionId,
+					items: items as never,
 				});
 			}
 
-			// Generate order number and show receipt
-			orderNumber = Date.now().toString(36).toUpperCase();
-			orderTime = new Date();
+			// Order reference + timestamp from the server order (stable across reloads;
+			// the reactive block above refreshes the number once it's stamped).
+			const submitted = latestOrderQuery ? get(latestOrderQuery) : null;
+			orderNumber = orderLabel(submitted);
+			orderTime = new Date(submitted?.createdAt ?? Date.now());
 			$orderSubmitted = true;
 			showCart = false;
-			showReceipt = true;
+			showStatus = true;
 		} catch (error) {
 			console.error('Failed to submit order:', error);
 			alert('Failed to submit order. Please try again.');
@@ -188,6 +256,7 @@
 		$orderNotes = '';
 		$orderSubmitted = false;
 		showReceipt = false;
+		showStatus = false;
 	}
 
 	function handleCloseReceipt() {
@@ -301,7 +370,19 @@
 	<!-- Cart panel -->
 	<OrderCart isOpen={showCart} on:close={toggleCart} on:checkout={handleCheckout} />
 
-	<!-- Receipt modal -->
+	<!-- Live order status (Milestone D) — keyed to the session so a fresh order
+	     remounts on a new getLatestForSession subscription. -->
+	{#if showStatus}
+		{#key $orderSessionId}
+			<OrderStatus
+				{orderNumber}
+				on:receipt={() => (showReceipt = true)}
+				on:newOrder={handleNewOrder}
+			/>
+		{/key}
+	{/if}
+
+	<!-- Receipt modal (reachable from the status view) -->
 	<OrderReceipt
 		isOpen={showReceipt}
 		{orderNumber}

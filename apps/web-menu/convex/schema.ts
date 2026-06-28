@@ -197,6 +197,9 @@ export default defineSchema({
         sugarLevel: v.optional(v.string()),
         addOns: v.optional(v.array(v.string())),
       })),
+      // Per-line kitchen note ("no peanuts", "extra crispy") — read on the KDS
+      // ticket. Distinct from the order-level `notes` below (one whole-order memo).
+      note: v.optional(v.string()),
     })),
     subtotal: v.number(),
     tax: v.number(),
@@ -210,11 +213,28 @@ export default defineSchema({
       v.union(v.literal("preparing"), v.literal("ready"), v.literal("served"))
     ),
     notes: v.optional(v.string()),
+    // Daily order number (assigned at submit; Prague-day reset). `dailyNumber`
+    // is the per-day sequence, `dayKey` the Prague calendar day it belongs to,
+    // `channel` separates the "main" run from "special" (off-menu/comp/event)
+    // orders that carry their own sequence. All optional: a draft has no number.
+    dailyNumber: v.optional(v.number()),
+    dayKey: v.optional(v.string()),
+    channel: v.optional(v.union(v.literal("main"), v.literal("special"))),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
     .index("by_session", ["sessionId"])
-    .index("by_status", ["status", "createdAt"]),
+    .index("by_status", ["status", "createdAt"])
+    .index("by_day", ["dayKey", "dailyNumber"]),
+
+  // Atomic per-day order-number counters. One doc per (dayKey, channel); `next`
+  // is the number the NEXT submit will claim. Concurrent submits patch the SAME
+  // doc → Convex OCC serializes them → every order gets a distinct number.
+  orderCounters: defineTable({
+    dayKey: v.string(),
+    channel: v.union(v.literal("main"), v.literal("special")),
+    next: v.number(),
+  }).index("by_day_channel", ["dayKey", "channel"]),
 
   // Event Packages (Phase 5)
   eventPackages: defineTable({

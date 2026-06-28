@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { useQuery, useMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
+	import { formatOrderNumber } from '$lib/domain/orderNumber';
 
 	const ordersQ = browser ? useQuery(api.kds.listKitchen) : null;
 	const advance = browser ? useMutation(api.kds.advance) : null;
@@ -29,6 +30,26 @@
 	];
 	function stageOf(o: { kdsStatus: string | null }): Stage {
 		return (o.kdsStatus as Stage) ?? 'new';
+	}
+
+	// The number the kitchen calls out. Sourced style (Q47/S47/SP3) so staff can
+	// tell channels apart at a glance; '—' until a legacy order gets stamped.
+	function orderNum(o: {
+		dailyNumber: number | null;
+		dayKey: string | null;
+		source: string;
+		channel: string;
+	}): string {
+		if (o.dailyNumber == null) return '—';
+		return formatOrderNumber(
+			{
+				dailyNumber: o.dailyNumber,
+				dayKey: o.dayKey ?? undefined,
+				source: o.source as 'qr' | 'staff' | 'online',
+				channel: o.channel as 'main' | 'special',
+			},
+			'sourced',
+		);
 	}
 	$: byStage = (s: Stage) => orders.filter((o) => stageOf(o) === s);
 
@@ -61,12 +82,16 @@
 						{@const age = mins(o.createdAt)}
 						<article class="ticket" class:warn={age >= 8 && col.key !== 'served'} class:late={age >= 15 && col.key !== 'served'}>
 							<div class="ticket-top">
+								<span class="num" class:special={o.channel === 'special'}>{orderNum(o)}</span>
 								<span class="table">{o.tableNumber ? `Stůl ${o.tableNumber}` : o.source}</span>
 								<span class="age">{age}m</span>
 							</div>
 							<ul class="lines">
 								{#each o.items as it}
-									<li><span class="qty">{it.quantity}×</span> {it.name}</li>
+									<li>
+										<span class="qty">{it.quantity}×</span> {it.name}
+										{#if it.note}<span class="note">📝 {it.note}</span>{/if}
+									</li>
 								{/each}
 							</ul>
 							<div class="ticket-actions">
@@ -105,11 +130,14 @@
 	.ticket { background: #fff; border: 1px solid var(--border, #e5e5e5); border-left: 4px solid var(--accent, #2563eb); border-radius: var(--radius-md, 0.5rem); padding: 0.75rem; }
 	.ticket.warn { border-left-color: #d97706; }
 	.ticket.late { border-left-color: var(--unavailable, #dc2626); }
-	.ticket-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
-	.table { font-weight: 700; }
+	.ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+	.num { font-weight: 800; font-variant-numeric: tabular-nums; background: var(--text, #1a1a1a); color: #fff; border-radius: var(--radius-sm, 0.375rem); padding: 0 0.4rem; font-size: var(--text-sm, 0.875rem); }
+	.num.special { background: #d97706; }
+	.table { font-weight: 700; margin-right: auto; }
 	.age { font-size: var(--text-xs, 0.75rem); color: var(--text-muted, #525252); font-variant-numeric: tabular-nums; }
 	.lines { margin: 0 0 0.6rem; font-size: var(--text-sm, 0.875rem); display: flex; flex-direction: column; gap: 0.15rem; }
 	.qty { font-weight: 600; color: var(--text, #1a1a1a); }
+	.note { display: block; margin-left: 1.4rem; font-size: var(--text-xs, 0.75rem); font-style: italic; color: #b45309; }
 	.btn { width: 100%; padding: 0.4rem 0.6rem; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); background: var(--text, #1a1a1a); color: #fff; font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
 	.btn:disabled { opacity: 0.5; }
 	.btn-done { background: var(--available, #16a34a); }

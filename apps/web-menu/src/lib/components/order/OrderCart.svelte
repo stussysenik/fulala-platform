@@ -6,6 +6,7 @@
 		cartTotal,
 		cartItemCount,
 		updateCartItemQuantity,
+		updateCartItemNote,
 		removeFromCart,
 		formatModifiers,
 	} from '$lib/stores/order';
@@ -66,6 +67,15 @@
 									<PriceDisplay price={item.unitPrice} />
 									each
 								</p>
+								<input
+									class="item-note"
+									type="text"
+									value={item.note ?? ''}
+									maxlength="120"
+									placeholder="🍳 Note for the kitchen — e.g. no peanuts"
+									aria-label="Kitchen note for {item.name}"
+									on:input={(e) => updateCartItemNote(index, e.currentTarget.value)}
+								/>
 							</div>
 
 							<div class="item-actions">
@@ -311,6 +321,28 @@
 		font-size: var(--text-sm, 0.875rem);
 		color: var(--color-text-muted, #666);
 		margin: 0;
+	}
+
+	.item-note {
+		width: 100%;
+		margin-top: var(--space-2, 0.5rem);
+		padding: 6px 8px;
+		font-size: var(--text-xs, 0.75rem);
+		font-family: inherit;
+		color: var(--color-text, #1a1a1a);
+		background: var(--color-surface, #fff);
+		border: 1px dashed var(--color-border, #e5e5e5);
+		border-radius: var(--radius-sm, 6px);
+	}
+
+	.item-note::placeholder {
+		color: var(--color-text-muted, #999);
+	}
+
+	.item-note:focus {
+		outline: none;
+		border-style: solid;
+		border-color: var(--color-accent, #c45a3b);
 	}
 
 	.item-actions {

@@ -83,6 +83,9 @@
 										<span class="item-mods">{modifierText}</span>
 									{/if}
 								{/if}
+								{#if item.note}
+									<span class="item-note">📝 {item.note}</span>
+								{/if}
 							</div>
 							<div class="item-price">
 								<PriceDisplay price={item.unitPrice * item.quantity} />
@@ -256,6 +259,12 @@
 		color: #666;
 	}
 
+	.item-note {
+		display: block;
+		font-size: 11px;
+		font-style: italic;
+	}
+
 	.item-price {
 		flex-shrink: 0;
 		text-align: right;
@@ -350,7 +359,7 @@
 	}
 
 	.action-btn.new-order {
-		background: #16a34a;
+		background: var(--color-success, #16a34a);
 		color: white;
 	}
 

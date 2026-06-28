@@ -20,7 +20,16 @@ export const listKitchen = query({
         tableNumber: o.tableNumber ?? null,
         source: o.source ?? "qr",
         kdsStatus: o.kdsStatus ?? null, // null == new/just-submitted
-        items: o.items.map((i) => ({ name: i.name, quantity: i.quantity })),
+        // Daily number for the ticket header — formatted client-side per surface.
+        dailyNumber: o.dailyNumber ?? null,
+        dayKey: o.dayKey ?? null,
+        channel: o.channel ?? "main",
+        // Per-line note travels to the kitchen alongside name/qty.
+        items: o.items.map((i) => ({
+          name: i.name,
+          quantity: i.quantity,
+          note: i.note ?? null,
+        })),
         total: o.total,
         createdAt: o.createdAt,
       }));

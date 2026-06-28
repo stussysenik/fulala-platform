@@ -80,6 +80,8 @@ export interface OrderItem {
     fryingDegree?: string;
     addOns?: string[];
   };
+  // Per-line kitchen note, editable in the cart and sent to the kitchen at submit.
+  note?: string;
 }
 
 // Local cart store (for immediate UI updates before sync)
@@ -137,6 +139,15 @@ export function updateCartItemQuantity(index: number, quantity: number) {
 
 export function removeFromCart(index: number) {
   localCart.update((items) => items.filter((_, i) => i !== index));
+}
+
+// Per-line kitchen note. Empty string clears it (kept off the wire at submit).
+export function updateCartItemNote(index: number, note: string) {
+  localCart.update((items) => {
+    const updated = [...items];
+    if (updated[index]) updated[index] = { ...updated[index], note: note || undefined };
+    return updated;
+  });
 }
 
 export function clearCart() {
