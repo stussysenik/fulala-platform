@@ -12,6 +12,7 @@
         { href: "/admin/menu", label: "Menu Items", icon: "grid" },
         { href: "/admin/seating", label: "Seating & QR", icon: "grid" },
         { href: "/admin/board", label: "Order Board", icon: "grid" },
+        { href: "/admin/history", label: "Order History", icon: "chart" },
         { href: "/admin/order-entry", label: "New Order", icon: "grid" },
         { href: "/admin/displays", label: "Displays", icon: "tv" },
       ],
@@ -328,6 +329,21 @@
     flex: 1;
     padding: var(--space-5);
     overflow-y: auto;
+  }
+
+  /* Print: drop the app chrome so printed sheets (e.g. the per-table QR sheet)
+     use the full page — otherwise the sidebar nav bleeds onto the paper. */
+  @media print {
+    .sidebar {
+      display: none;
+    }
+    .main-content {
+      padding: 0;
+      overflow: visible;
+    }
+    .admin-layout {
+      display: block;
+    }
   }
 
   @media (max-width: 768px) {
