@@ -8,6 +8,7 @@
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
 	import { activeHolidays } from '$lib/domain/holidays';
+	import { keepAwake } from '$lib/tv/webos';
 
 	let currentTime = '';
 
@@ -39,7 +40,14 @@
 
 		updateTime();
 		const interval = setInterval(updateTime, 1000);
-		return () => clearInterval(interval);
+
+		// Unattended signage: keep the panel awake (no remote ever wakes it).
+		const stopAwake = keepAwake();
+
+		return () => {
+			clearInterval(interval);
+			stopAwake();
+		};
 	});
 </script>
 
@@ -75,6 +83,19 @@
 		overflow: hidden !important;
 		margin: 0;
 		padding: 0;
+		/* Signage hardening: no pointer, no text selection, no rubber-band scroll
+		   or pinch-zoom from a Magic Remote / stray touch — the panel is display-only. */
+		cursor: none;
+		user-select: none;
+		-webkit-user-select: none;
+		overscroll-behavior: none;
+		touch-action: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* Keep the cursor hidden everywhere inside the rotated signage surface. */
+	.tv-rotation-wrapper, .tv-rotation-wrapper :global(*) {
+		cursor: none;
 	}
 
 	.tv-rotation-wrapper {
