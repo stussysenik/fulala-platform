@@ -30,8 +30,14 @@
 	const menuQuery = browser ? useQuery(api.menu.getFullMenu) : null;
 	$: categories = ($menuQuery ?? []).map((c) => ({ ...c, items: readyForDisplay(c.items) }));
 
-	// Determine which layout to use
-	$: layoutType = layoutOverride ?? layoutData?.layoutType ?? 'standard-list';
+	// Determine which layout to use.
+	$: resolvedLayout = layoutOverride ?? layoutData?.layoutType ?? 'standard-list';
+	// Order surfaces must be tap-to-add. The standard-list layout renders the
+	// display-only <Menu /> (no select dispatch), so on an order page it would be
+	// inert — upgrade that one fallback to the selectable card grid. Any layout the
+	// owner explicitly picks for ordering (all grids dispatch select) is respected.
+	$: layoutType =
+		pageType === 'order' && resolvedLayout === 'standard-list' ? 'card-grid' : resolvedLayout;
 	$: layoutConfig = layoutData?.config ?? {
 		columnsPerRow: 1,
 		showCheckboxes: false,
@@ -42,6 +48,15 @@
 		colorScheme: 'classic-red' as 'classic-red' | 'jade-green' | 'gold',
 	};
 
+	// When an order page is upgraded to the card grid, the inherited list config
+	// carries columnsPerRow:1 — which makes the grid render giant full-width cards
+	// with undersized images. Give the order grid a proper multi-column config
+	// (the card grid's own media queries collapse it to 2/1 columns on phones).
+	$: upgradedToCards = pageType === 'order' && resolvedLayout === 'standard-list';
+	$: effectiveConfig = upgradedToCards
+		? { ...layoutConfig, columnsPerRow: 3, showImages: true, categoryStyle: 'header' as const }
+		: layoutConfig;
+
 	function handleItemSelect(event: CustomEvent<{ item: Doc<'menuItems'>; quantity?: number }>) {
 		dispatch('select', event.detail);
 	}
@@ -49,11 +64,11 @@
 
 <div class="layout-renderer">
 	{#if layoutType === 'dim-sum-grid'}
-		<DimSumGrid {categories} config={layoutConfig} on:select={handleItemSelect} />
+		<DimSumGrid {categories} config={effectiveConfig} on:select={handleItemSelect} />
 	{:else if layoutType === 'card-grid'}
-		<CardGrid {categories} config={layoutConfig} on:select={handleItemSelect} />
+		<CardGrid {categories} config={effectiveConfig} on:select={handleItemSelect} />
 	{:else if layoutType === 'traditional-chinese'}
-		<TraditionalChineseGrid {categories} config={layoutConfig} on:select={handleItemSelect} />
+		<TraditionalChineseGrid {categories} config={effectiveConfig} on:select={handleItemSelect} />
 	{:else}
 		<!-- Standard list layout - use existing Menu component -->
 		<Menu />

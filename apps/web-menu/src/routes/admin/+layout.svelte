@@ -12,6 +12,7 @@
         { href: "/admin/menu", label: "Menu Items", icon: "grid" },
         { href: "/admin/seating", label: "Seating & QR", icon: "grid" },
         { href: "/admin/board", label: "Order Board", icon: "grid" },
+        { href: "/admin/order-entry", label: "New Order", icon: "grid" },
         { href: "/admin/displays", label: "Displays", icon: "tv" },
       ],
     },

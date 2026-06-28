@@ -2,7 +2,6 @@
 	import { createEventDispatcher } from 'svelte';
 	import {
 		localCart,
-		cartSubtotal,
 		cartTax,
 		cartTotal,
 		cartItemCount,
@@ -103,17 +102,13 @@
 				</div>
 
 				<div class="cart-summary">
-					<div class="summary-row">
-						<span>Subtotal ({$cartItemCount} items)</span>
-						<span><PriceDisplay price={$cartSubtotal} /></span>
-					</div>
-					<div class="summary-row">
-						<span>Tax (10%)</span>
-						<span><PriceDisplay price={$cartTax} /></span>
-					</div>
 					<div class="summary-row total">
-						<span>Total</span>
+						<span>Celkem · Total ({$cartItemCount})</span>
 						<span class="total-price"><PriceDisplay price={$cartTotal} /></span>
+					</div>
+					<div class="summary-row vat-note">
+						<span>včetně DPH 12 % · incl. VAT</span>
+						<span><PriceDisplay price={$cartTax} /></span>
 					</div>
 
 					<div class="split-row">
@@ -452,6 +447,13 @@
 		margin-top: var(--space-3, 0.75rem);
 		padding-top: var(--space-3, 0.75rem);
 		border-top: 1px solid var(--color-border, #e5e5e5);
+		margin-bottom: 0;
+	}
+
+	.summary-row.vat-note {
+		font-size: var(--text-xs, 0.75rem);
+		color: var(--color-text-muted, #999);
+		margin-top: var(--space-1, 0.25rem);
 		margin-bottom: 0;
 	}
 

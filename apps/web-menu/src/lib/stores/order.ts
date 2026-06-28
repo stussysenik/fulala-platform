@@ -1,6 +1,7 @@
 // Order store - manages session ID and order state
 import { writable, derived, get } from 'svelte/store';
 import { browser } from '$app/environment';
+import { computeTotals, ACTIVE_VAT_CONFIG } from '$lib/domain/pricing';
 
 // Generate a unique session ID
 function generateSessionId(): string {
@@ -49,6 +50,22 @@ if (browser) {
   });
 }
 
+// Table id store — the Convex table the cart is bound to (set by a QR scan, or by
+// staff in order-entry). Travels with the order so the kitchen board can resolve
+// the physical table, not just a typed-in label. Persists in sessionStorage too.
+const storedTableId = browser ? sessionStorage.getItem('tableId') : null;
+export const tableId = writable<string>(storedTableId ?? '');
+
+if (browser) {
+  tableId.subscribe((value) => {
+    if (value) {
+      sessionStorage.setItem('tableId', value);
+    } else {
+      sessionStorage.removeItem('tableId');
+    }
+  });
+}
+
 // Order item type (client-side)
 export interface OrderItem {
   menuItemId: string;
@@ -68,18 +85,14 @@ export interface OrderItem {
 // Local cart store (for immediate UI updates before sync)
 export const localCart = writable<OrderItem[]>([]);
 
-// Calculate totals from local cart
-export const cartSubtotal = derived(localCart, ($cart) =>
-  $cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
-);
+// Calculate totals from local cart using the SAME function and VAT policy the
+// Convex mutations use (ACTIVE_VAT_CONFIG) — the optimistic UI total is therefore
+// identical to what the server stores. Inclusive VAT: total == sum of menu prices.
+const cartTotals = derived(localCart, ($cart) => computeTotals($cart, ACTIVE_VAT_CONFIG));
 
-export const cartTax = derived(cartSubtotal, ($subtotal) =>
-  Math.round($subtotal * 0.1)
-);
-
-export const cartTotal = derived([cartSubtotal, cartTax], ([$subtotal, $tax]) =>
-  $subtotal + $tax
-);
+export const cartSubtotal = derived(cartTotals, ($t) => $t.subtotal);
+export const cartTax = derived(cartTotals, ($t) => $t.tax);
+export const cartTotal = derived(cartTotals, ($t) => $t.total);
 
 export const cartItemCount = derived(localCart, ($cart) =>
   $cart.reduce((count, item) => count + item.quantity, 0)

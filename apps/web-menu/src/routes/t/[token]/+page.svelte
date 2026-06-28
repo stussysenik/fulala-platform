@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { useMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
-	import { tableNumber } from '$lib/stores/order';
+	import { tableNumber, tableId } from '$lib/stores/order';
 	import { lang } from '$lib/i18n/store';
 
 	type ScanResult =
@@ -30,7 +30,9 @@
 				result = { state: 'invalid', reason: r.reason };
 				return;
 			}
-			tableNumber.set(r.label); // bind subsequent order to this table
+			// Bind subsequent order to this table — by id (authoritative) and label (display).
+			tableId.set(r.tableId);
+			tableNumber.set(r.label);
 			result = { state: 'valid', label: r.label, seq: r.seq };
 		} catch {
 			result = { state: 'invalid', reason: t('Kód se nepodařilo ověřit.', 'Could not verify this code.') };

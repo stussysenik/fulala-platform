@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ACTIVE_VAT_CONFIG,
 	DEFAULT_VAT_CONFIG,
 	computeTotals,
 	includedVat,
@@ -39,13 +40,21 @@ describe('computeTotals', () => {
 	it('inclusive mode keeps menu prices as the total and reports included VAT', () => {
 		const vat: VatConfig = { rate: 0.12, mode: 'inclusive' };
 		const totals = computeTotals(items, vat);
-		expect(totals.subtotal).toBe(767);
 		expect(totals.total).toBe(767); // customers pay the menu price
 		expect(totals.tax).toBe(Math.round(767 - 767 / 1.12)); // VAT portion inside
+		expect(totals.subtotal).toBe(767 - totals.tax); // net base; Net + VAT = Total
 	});
 
 	it('returns zeros for an empty order', () => {
 		expect(computeTotals([])).toEqual({ subtotal: 0, tax: 0, total: 0 });
+	});
+
+	it('ACTIVE policy is 12% VAT-inclusive: guest pays the menu price, VAT reported inside', () => {
+		expect(ACTIVE_VAT_CONFIG).toEqual({ rate: 0.12, mode: 'inclusive' });
+		const totals = computeTotals(items, ACTIVE_VAT_CONFIG);
+		expect(totals.total).toBe(767); // == sum of menu prices — never inflated
+		expect(totals.tax).toBe(Math.round(767 - 767 / 1.12)); // 82 Kč VAT inside
+		expect(totals.subtotal).toBe(767 - totals.tax); // net base, total − VAT
 	});
 
 	it('rounds tax to whole CZK', () => {

@@ -174,7 +174,8 @@
 	}
 
 	.category-header {
-		padding: 0 var(--space-2, 0.5rem);
+		/* Title shares the cards' left edge — no stray inset (edge discipline). */
+		padding: 0;
 	}
 
 	.category-title {
@@ -221,6 +222,13 @@
 		aspect-ratio: 4/3;
 		overflow: hidden;
 		background: var(--color-border, #f0f0f0);
+	}
+
+	/* MenuItemImage ships a fixed-pixel container for list/TV use; inside a card it
+	   must fill the 4:3 frame instead of floating at its intrinsic ~150px. */
+	.card-image :global(.image-container) {
+		width: 100%;
+		height: 100%;
 	}
 
 	.card-image :global(img) {
@@ -292,15 +300,17 @@
 	}
 
 	.card-tags {
-		margin-top: auto;
+		margin-top: var(--space-1, 0.25rem);
 	}
 
+	/* Footer sinks to the card bottom so price + Add sit on one shared baseline
+	   across every card in a row, regardless of title/description length. */
 	.card-footer {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-top: var(--space-2, 0.5rem);
-		padding-top: var(--space-2, 0.5rem);
+		margin-top: auto;
+		padding-top: var(--space-3, 1rem);
 		border-top: 1px solid var(--color-border, #e5e5e5);
 		gap: var(--space-2, 0.5rem);
 	}

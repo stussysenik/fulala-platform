@@ -9,10 +9,13 @@
 	import { legacyToOptionGroups } from '$lib/domain/optionValidation';
 	import OrderCart from '$lib/components/order/OrderCart.svelte';
 	import OrderReceipt from '$lib/components/order/OrderReceipt.svelte';
+	import PriceDisplay from '$lib/components/PriceDisplay.svelte';
+	import type { Id } from '../../../convex/_generated/dataModel';
 
 	import {
 		orderSessionId,
 		tableNumber,
+		tableId,
 		localCart,
 		addToCart,
 		clearCart,
@@ -23,6 +26,26 @@
 		cartItemCount,
 		cartTotal,
 	} from '$lib/stores/order';
+
+	// One place that turns the current table binding into the mutation args, so a
+	// scanned guest's order carries its tableId/source and a walk-up falls back to
+	// "online". Used by both add paths below.
+	function syncAddItem(item: {
+		menuItemId: Id<'menuItems'>;
+		name: string;
+		quantity: number;
+		unitPrice: number;
+		selectedModifiers?: unknown;
+	}) {
+		if (!addItemMutation) return;
+		addItemMutation({
+			sessionId: $orderSessionId,
+			item: item as never,
+			tableId: $tableId ? ($tableId as Id<'tables'>) : undefined,
+			tableNumber: $tableNumber || undefined,
+			source: $tableId ? 'qr' : 'online',
+		});
+	}
 
 	// Ordering kill switch: the page ships dark. `undefined` (still loading,
 	// or the query failing) must read as OFF — orders may only flow once the
@@ -67,18 +90,13 @@
 				unitPrice: item.price,
 			});
 
-			// Sync with server
-			if (addItemMutation) {
-				addItemMutation({
-					sessionId: $orderSessionId,
-					item: {
-						menuItemId: item._id,
-						name: item.name,
-						quantity: 1,
-						unitPrice: item.price,
-					},
-				});
-			}
+			// Sync with server (carries the table binding)
+			syncAddItem({
+				menuItemId: item._id,
+				name: item.name,
+				quantity: 1,
+				unitPrice: item.price,
+			});
 		}
 	}
 
@@ -100,19 +118,14 @@
 			selectedModifiers,
 		});
 
-		// Sync with server
-		if (addItemMutation) {
-			addItemMutation({
-				sessionId: $orderSessionId,
-				item: {
-					menuItemId: item._id,
-					name: item.name,
-					quantity,
-					unitPrice: item.price,
-					selectedModifiers,
-				},
-			});
-		}
+		// Sync with server (carries the table binding)
+		syncAddItem({
+			menuItemId: item._id,
+			name: item.name,
+			quantity,
+			unitPrice: item.price,
+			selectedModifiers,
+		});
 
 		showModifierSelector = false;
 		selectedItem = null;
@@ -270,7 +283,7 @@
 			<span class="fab-count">{$cartItemCount}</span>
 			<span class="fab-divider"></span>
 			<span class="fab-total">
-				{($cartTotal / 100).toFixed(2)}
+				<PriceDisplay price={$cartTotal} />
 			</span>
 		</button>
 	{/if}

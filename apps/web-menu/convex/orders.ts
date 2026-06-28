@@ -5,6 +5,16 @@ import {
   legacyToOptionGroups,
   type OptionSelections,
 } from "../src/lib/domain/optionValidation";
+import { computeTotals, ACTIVE_VAT_CONFIG } from "../src/lib/domain/pricing";
+
+// Single source of truth for order money (VAT-inclusive 12%), shared verbatim with
+// the cart UI via ACTIVE_VAT_CONFIG so server-stored and client-shown totals agree.
+function orderTotals(items: { unitPrice: number; quantity: number }[]) {
+  return computeTotals(
+    items.map((i) => ({ unitPrice: i.unitPrice, quantity: i.quantity })),
+    ACTIVE_VAT_CONFIG,
+  );
+}
 
 // Order item validator
 const orderItemValidator = v.object({
@@ -81,6 +91,27 @@ export const getOrder = query({
   },
 });
 
+// Single order by id — for the printable kitchen ticket (Milestone D).
+export const getOrderById = query({
+  args: { orderId: v.id("customerOrders") },
+  handler: async (ctx, args) => ctx.db.get(args.orderId),
+});
+
+// The guest's most recent order for this session, in ANY state — backs the live
+// "track your order" status view after checkout (getOrder only returns the active
+// cart, which is empty once submitted).
+export const getLatestForSession = query({
+  args: { sessionId: v.string() },
+  handler: async (ctx, args) => {
+    const orders = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_session", (q) => q.eq("sessionId", args.sessionId))
+      .collect();
+    if (orders.length === 0) return null;
+    return orders.sort((a, b) => b.createdAt - a.createdAt)[0];
+  },
+});
+
 // Get all orders (for admin)
 export const getAllOrders = query({
   args: {
@@ -137,6 +168,14 @@ export const addItemToOrder = mutation({
   args: {
     sessionId: v.string(),
     item: orderItemValidator,
+    // Table binding (Milestone C) — carried on the order so the kitchen board and
+    // the bill know which table to serve. All optional: a walk-up /order with no
+    // scan still works (source defaults to "online").
+    tableId: v.optional(v.id("tables")),
+    tableNumber: v.optional(v.string()),
+    source: v.optional(
+      v.union(v.literal("qr"), v.literal("staff"), v.literal("online")),
+    ),
   },
   handler: async (ctx, args) => {
     // Truth at the boundary: an order line with options the kitchen can't
@@ -157,30 +196,36 @@ export const addItemToOrder = mutation({
     let order = orders.find((o) => o.status === "active");
 
     if (!order) {
-      // Create new order
+      // Create new order, binding the table/source it originated from.
+      const totals = orderTotals([args.item]);
       const orderId = await ctx.db.insert("customerOrders", {
         sessionId: args.sessionId,
         status: "active",
         items: [args.item],
-        subtotal: args.item.unitPrice * args.item.quantity,
-        tax: 0,
-        total: args.item.unitPrice * args.item.quantity,
+        subtotal: totals.subtotal,
+        tax: totals.tax,
+        total: totals.total,
+        tableId: args.tableId,
+        tableNumber: args.tableNumber,
+        source: args.source ?? (args.tableId ? "qr" : "online"),
         createdAt: Date.now(),
       });
       return orderId;
     }
 
-    // Add to existing order
+    // Add to existing order. Late-bind the table if the first item predated the
+    // scan (guest browsed /order, then scanned) — never overwrite an existing bind.
     const newItems = [...order.items, args.item];
-    const subtotal = newItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.1); // 10% tax
-    const total = subtotal + tax;
+    const { subtotal, tax, total } = orderTotals(newItems);
 
     await ctx.db.patch(order._id, {
       items: newItems,
       subtotal,
       tax,
       total,
+      tableId: order.tableId ?? args.tableId,
+      tableNumber: order.tableNumber ?? args.tableNumber,
+      source: order.source ?? args.source,
       updatedAt: Date.now(),
     });
 
@@ -217,9 +262,7 @@ export const updateItemQuantity = mutation({
       };
     }
 
-    const subtotal = newItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.1);
-    const total = subtotal + tax;
+    const { subtotal, tax, total } = orderTotals(newItems);
 
     await ctx.db.patch(order._id, {
       items: newItems,
@@ -247,9 +290,7 @@ export const removeItemFromOrder = mutation({
     if (!order) throw new Error("No active order found");
 
     const newItems = order.items.filter((_, i) => i !== args.itemIndex);
-    const subtotal = newItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-    const tax = Math.round(subtotal * 0.1);
-    const total = subtotal + tax;
+    const { subtotal, tax, total } = orderTotals(newItems);
 
     await ctx.db.patch(order._id, {
       items: newItems,

@@ -95,16 +95,16 @@
 
 				<section class="receipt-totals">
 					<div class="total-row">
-						<span>Subtotal</span>
+						<span>Základ bez DPH · Net</span>
 						<span><PriceDisplay price={$cartSubtotal} /></span>
 					</div>
 					<div class="total-row">
-						<span>Tax</span>
+						<span>DPH 12 % · VAT</span>
 						<span><PriceDisplay price={$cartTax} /></span>
 					</div>
 					<div class="divider thin"></div>
 					<div class="total-row grand-total">
-						<span>TOTAL</span>
+						<span>Celkem · TOTAL</span>
 						<span><PriceDisplay price={$cartTotal} /></span>
 					</div>
 				</section>

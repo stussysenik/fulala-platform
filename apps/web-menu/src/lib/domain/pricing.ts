@@ -24,6 +24,16 @@ export interface VatConfig {
  */
 export const DEFAULT_VAT_CONFIG: VatConfig = { rate: 0.1, mode: 'exclusive' };
 
+/**
+ * The VAT policy actually in force for Fulala (Czech restaurant, food & soft drinks
+ * at the 12% reduced rate). Imported by BOTH the Convex order mutations and the cart
+ * UI so the server-stored total and the client-shown total are computed from one
+ * value and can never disagree. Inclusive: the menu price is the final price the guest
+ * pays; `tax` reports the VAT already contained inside it. Flip this one constant to
+ * change the live policy everywhere.
+ */
+export const ACTIVE_VAT_CONFIG: VatConfig = { rate: 0.12, mode: 'inclusive' };
+
 export interface PricedLine {
 	unitPrice: number;
 	quantity: number;
@@ -51,14 +61,19 @@ export function computeTotals(
 	lines: PricedLine[],
 	vat: VatConfig = DEFAULT_VAT_CONFIG
 ): OrderTotals {
-	const subtotal = lines.reduce((sum, line) => sum + lineTotal(line), 0);
+	const gross = lines.reduce((sum, line) => sum + lineTotal(line), 0);
 
 	if (vat.mode === 'inclusive') {
-		return { subtotal, tax: includedVat(subtotal, vat.rate), total: subtotal };
+		// Menu prices already include VAT: the guest pays `gross`. Report the VAT
+		// portion contained inside it and the net base, so a fiscal receipt's
+		// Net (subtotal) + VAT (tax) = Total holds exactly.
+		const tax = includedVat(gross, vat.rate);
+		return { subtotal: gross - tax, tax, total: gross };
 	}
 
-	const tax = Math.round(subtotal * vat.rate);
-	return { subtotal, tax, total: subtotal + tax };
+	// Exclusive: prices are net; VAT is added on top of the base.
+	const tax = Math.round(gross * vat.rate);
+	return { subtotal: gross, tax, total: gross + tax };
 }
 
 /** Parse a stored `vat-config` settings value, falling back to the legacy default. */
