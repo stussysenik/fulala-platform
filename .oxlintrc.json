@@ -1,0 +1,63 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "style": "off",
+    "pedantic": "off"
+  },
+  "rules": {
+    // --- Disabled: dogmatic rules that fight legitimate stack idioms ---
+    // Side-effect imports (UnoCSS reset, @fontsource/*, polyfills) are intentional.
+    "import/no-unassigned-import": "off",
+    // Sequential polling / rate-limited loops await on purpose.
+    "no-await-in-loop": "off",
+    // `null` is a deliberate, meaningful value in this codebase (Convex, JSON).
+    "no-null": "off",
+    "unicorn/no-null": "off",
+
+    // --- Disabled: framework idioms oxlint misreads (NOT real defects) ---
+    // Convex documents expose system fields `_id` / `_creationTime`; the leading
+    // underscore is the framework's public API, not our naming style.
+    "no-underscore-dangle": "off",
+    // False positive on Svelte 4/5 props: `export let name` / rune-bound `let`
+    // are assigned by the compiler, which oxlint cannot see.
+    "no-unassigned-vars": "off",
+    // `x = x` is Svelte's reactivity-trigger idiom after a deep mutation, not a
+    // genuine self-assignment bug.
+    "no-self-assign": "off",
+    // SvelteKit's generated `app.d.ts` uses `export {}` to force module scope.
+    "unicorn/require-module-specifiers": "off",
+    // Convex's `v` validator (`import { v } from 'convex/values'`) is idiomatically
+    // re-bound as a local param; this shadowing is conventional, not a bug.
+    "no-shadow": "off",
+
+    // --- Pre-existing tech-debt: surfaced as warnings (non-blocking), burn down
+    //     over time. New regressions on critical rules still error via categories. ---
+    "no-unused-vars": "warn",
+    "no-unused-expressions": "warn",
+    "oxc/no-map-spread": "warn",
+    "unicorn/no-array-sort": "warn",
+    "unicorn/consistent-function-scoping": "warn",
+    "unicorn/prefer-add-event-listener": "warn",
+    "unicorn/prefer-set-has": "warn",
+    "unicorn/no-useless-fallback-in-spread": "warn",
+    "unicorn/no-empty-file": "warn",
+    "promise/always-return": "warn"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/.svelte-kit/**",
+    "**/build/**",
+    "**/dist/**",
+    "**/.vercel/**",
+    "**/.turbo/**",
+    "**/coverage/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/storybook-static/**",
+    "**/convex/_generated/**"
+  ]
+}

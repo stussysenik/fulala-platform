@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import QRCode from 'qrcode';
+	import { env as publicEnv } from '$env/dynamic/public';
 	import { useQuery, useMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import type { Doc, Id } from '../../../../convex/_generated/dataModel';
@@ -23,9 +24,15 @@
 	// token -> { code, qrSvg } for quick lookup + printable QR.
 	$: codeByTable = new Map(codes.map((c) => [c.tableId as string, c]));
 
+	// The printed QR must encode a host the GUEST's phone can reach — never the
+	// admin's `location.origin` (e.g. localhost, a LAN IP, or an internal preview
+	// URL), which would make every scanned code dead. PUBLIC_QR_BASE_URL pins the
+	// canonical public origin (prod: https://menu.fulala.cz); falls back to the
+	// current origin for local dev where the two coincide.
+	const qrBase = (browser && (publicEnv.PUBLIC_QR_BASE_URL || location.origin)) || '';
 	let qrSvgs: Record<string, string> = {};
 	async function genQr(token: string) {
-		const url = `${location.origin}/t/${token}`;
+		const url = `${qrBase}/t/${token}`;
 		qrSvgs[token] = await QRCode.toString(url, { type: 'svg', margin: 1, width: 150 });
 		qrSvgs = qrSvgs;
 	}
@@ -54,6 +61,7 @@
 		<div>
 			<h1>Seating & QR</h1>
 			<p class="muted">{tables.length} tables · {codes.length} active codes</p>
+			<p class="muted small">Codes point to <code>{qrBase}/t/…</code></p>
 		</div>
 		<div class="actions">
 			{#if floors.length === 0}

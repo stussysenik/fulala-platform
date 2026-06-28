@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (oxlint)
+        run: pnpm lint
+
+      - name: Typecheck (svelte-check)
+        run: pnpm --filter @fulala/web-menu check
+
+      - name: Unit tests (vitest)
+        run: pnpm --filter @fulala/web-menu test:unit -- --run
+
+      - name: Build
+        run: pnpm --filter @fulala/web-menu build
+        env:
+          # validate:env only checks presence; a dummy URL satisfies the gate.
+          VITE_CONVEX_URL: https://example.convex.cloud
+
+  # Optional end-to-end job — intentionally disabled in base CI.
+  # Playwright needs browser downloads (heavy) and a running app, so keep it
+  # out of the fast quality gate. Enable on a schedule or a dedicated runner.
+  #
+  # e2e:
+  #   name: Playwright E2E
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: pnpm/action-setup@v4
+  #       with:
+  #         version: 9.15.0
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 22
+  #         cache: pnpm
+  #     - run: pnpm install --frozen-lockfile
+  #     - run: pnpm --filter @fulala/web-menu exec playwright install --with-deps
+  #     - run: pnpm --filter @fulala/web-menu test:e2e
+  #       env:
+  #         VITE_CONVEX_URL: https://example.convex.cloud

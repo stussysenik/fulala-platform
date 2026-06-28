@@ -1,5 +1,15 @@
 # Fulala — Unified Platform (Turborepo)
 
+[![CI](https://github.com/stussysenik/fulala-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/stussysenik/fulala-platform/actions/workflows/ci.yml)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
+[![SvelteKit 2](https://img.shields.io/badge/SvelteKit-2-FF3E00?logo=svelte&logoColor=white)](https://kit.svelte.dev)
+[![Convex](https://img.shields.io/badge/Convex-backend-EE342F?logo=convex&logoColor=white)](https://convex.dev)
+[![UnoCSS](https://img.shields.io/badge/UnoCSS-66-18181B?logo=unocss&logoColor=white)](https://unocss.dev)
+[![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite 7](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev)
+[![Turborepo 2](https://img.shields.io/badge/Turborepo-2-EF4444?logo=turborepo&logoColor=white)](https://turbo.build/repo)
+[![pnpm 9.15](https://img.shields.io/badge/pnpm-9.15-F69220?logo=pnpm&logoColor=white)](https://pnpm.io)
+
 One monorepo for the Fulala restaurant platform: the public website, the live
 menu, QR ordering, admin, and (incrementally) a staff control center — all on a
 single Convex backend and a shared design system.
@@ -62,6 +72,28 @@ npx convex dev
 
 This writes `CONVEX_DEPLOYMENT` / `PUBLIC_CONVEX_URL` into `.env.local` and serves
 on `127.0.0.1:3210`. (web-site uses `--project fulala-platform-site`.)
+
+### Phone-test the QR loop (cloud dev) — `docs/LAUNCH.md`
+
+A local `127.0.0.1` backend is unreachable from a phone (the Convex client runs in
+the phone's browser). To scan a real QR code, switch web-menu to a **cloud dev**
+deployment of the **`fulala-platform-menu`** project, then tunnel the frontend:
+
+```bash
+cd apps/web-menu
+npx convex dev --configure        # pick: fulala-platform-menu → cloud deployment
+npx convex run seed:seedMenu      # provision once (all idempotent)
+npx convex run tables:seedSeating
+npx convex run qrCodes:bulkGenerate
+npx convex run settings:updateOrderingEnabled '{"enabled": true}'
+pnpm dev                          # terminal A — Vite :5173
+pnpm dev:tunnel                   # terminal B — prints https://<id>.trycloudflare.com
+```
+
+Open the **tunnel URL's** `/admin/seating` (not localhost — codes bake in the origin
+you print from) and scan. Sanity-check the backend first:
+`CONVEX_URL=https://<slug>.convex.cloud node scripts/verify-qr-loop.mjs`. Full
+runbook and traps: **[`docs/LAUNCH.md`](docs/LAUNCH.md)**.
 
 ### Provisioning history
 

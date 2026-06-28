@@ -1,0 +1,4 @@
+# Fast pre-commit gates: lint (whole repo) + web-menu typecheck.
+# Heavier suites (unit/build/e2e) run in CI. Bypass locally with `git commit --no-verify`.
+pnpm lint
+pnpm --filter @fulala/web-menu check
