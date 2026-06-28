@@ -220,6 +220,21 @@ export default defineSchema({
     dailyNumber: v.optional(v.number()),
     dayKey: v.optional(v.string()),
     channel: v.optional(v.union(v.literal("main"), v.literal("special"))),
+    // Pay-at-table (Phase 4, Stripe). `paymentStatus` is the lifecycle; the
+    // Stripe PaymentIntent id is the audit handle. All optional — an unpaid /
+    // cash order simply never carries these. The webhook is the source of truth
+    // for "paid" (never trust the client), and stamps a ledger "paid" event.
+    paymentStatus: v.optional(
+      v.union(
+        v.literal("unpaid"),
+        v.literal("processing"),
+        v.literal("paid"),
+        v.literal("refunded")
+      )
+    ),
+    paymentIntentId: v.optional(v.string()),
+    amountPaid: v.optional(v.number()), // minor units (haléř) as Stripe reports
+    paidAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
@@ -249,6 +264,7 @@ export default defineSchema({
       v.literal("item_added"),
       v.literal("submitted"),
       v.literal("kds_advanced"),
+      v.literal("paid"),
       v.literal("completed")
     ),
     summary: v.string(),             // "Added 2× Beef Noodles"

@@ -8,6 +8,7 @@ import {
 	itemAddedSummary,
 	stageSummary,
 	submittedSummary,
+	paidSummary,
 	type LedgerEventCore,
 	type LedgerRecord,
 } from './ledger';
@@ -118,5 +119,10 @@ describe('human-readable summaries — the Google-Docs-history surface', () => {
 	it('submittedSummary pluralizes the item count', () => {
 		expect(submittedSummary('Q1', 1)).toBe('Submitted Q1 — 1 item');
 		expect(submittedSummary('Q47', 3)).toBe('Submitted Q47 — 3 items');
+	});
+	it('paidSummary states the amount and method', () => {
+		expect(paidSummary(348)).toBe('Paid 348 Kč by card');
+		// cs-CZ groups thousands with a non-breaking space — assert via the same call.
+		expect(paidSummary(1200, 'cash')).toBe(`Paid ${(1200).toLocaleString('cs-CZ')} Kč by cash`);
 	});
 });

@@ -20,7 +20,13 @@
 export const GENESIS_HASH = '0'.repeat(64);
 
 /** The lifecycle moments worth recording — the readable story of one order. */
-export type LedgerAction = 'created' | 'item_added' | 'submitted' | 'kds_advanced' | 'completed';
+export type LedgerAction =
+	| 'created'
+	| 'item_added'
+	| 'submitted'
+	| 'kds_advanced'
+	| 'paid'
+	| 'completed';
 
 /** Kitchen stages an order passes through (mirrors `kdsStatus`). */
 export type KitchenStage = 'preparing' | 'ready' | 'served';
@@ -131,4 +137,9 @@ export function stageSummary(to: KitchenStage): string {
 /** "Submitted Q47 — 3 items" (pluralized). `orderNumber` is the formatted human number. */
 export function submittedSummary(orderNumber: string, itemCount: number): string {
 	return `Submitted ${orderNumber} — ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
+}
+
+/** "Paid 348 Kč by card" — `amountKc` is whole-crown units (the order total). */
+export function paidSummary(amountKc: number, method = 'card'): string {
+	return `Paid ${amountKc.toLocaleString('cs-CZ')} Kč by ${method}`;
 }
