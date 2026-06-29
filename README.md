@@ -68,36 +68,38 @@ directly** (no permanent shim/translation layer).
 - **WS5/F4 — password hashing**: PBKDF2-HMAC-SHA256 (salted, 210k iters) replacing
   unsalted SHA-256, with transparent legacy→PBKDF2 upgrade on login.
 
-### Present — the load-bearing split
-web-site's frontend calls split in two against canonical:
-- **CMS** (`media`, `gallery`, `reservations`, `story`, `auth`) — identical, ready.
-- **Shared** (`tables`, `categories`, `menu`, `orders`, `qrCodes`, `floorPlans`) —
-  *different designs*, not renames. Canonical has **no** `categories`/`floorPlans`
-  module (folded into `menu`/`tables`); canonical `orders` is the
-  ledger/provenance/session model (`orderLedger`), and `qrCodes` are versioned,
-  rotating crypto-tokens — both far richer than web-site's simple shapes.
+### WS4 — web-site strangler cutover (code half **landed**, `cdfd10d`)
+Decision: **retire** web-site's duplicate commerce surfaces (design D1) rather than
+rewrite them — web-menu already owns menu/orders/tables/QR/KDS. web-site now owns
+**no backend**: its `$convex` alias points at `../web-menu/convex` and it consumes
+the canonical generated `api` directly (single source of truth; web-site must never
+`convex dev`/`deploy`).
+- **Retired:** `/order/[tableCode]` + admin `{menu,categories,orders,tables,
+  tables/floor-plan,qr-codes}` and all of `web-site/convex/`.
+- **Kept (CMS, no home in web-menu):** public `/`, `/story`, `/menu`, `/gallery`,
+  `/reservations`, `/contact` + admin `{login,gallery,media,reservations}`. CMS
+  modules (`media`, `galleryItems`, `storyContent`, `reservations`, `auth`) are
+  byte-identical to canonical, so they resolve against `fleet-corgi-5` unchanged.
+- **Verify:** `web-site` svelte-check **0 errors** (was 48); oxlint 0 errors.
 
-### Next — ordered (needs operator credentials + a maintenance window)
-These are the remaining steps; each is outward-facing or a data cutover, so they
-are **operator-run**, not landed autonomously.
-1. **Repoint** `apps/web-site/.env.local` → `dev:fleet-corgi-5`.
-2. **Rewrite** web-site's ~10 shared routes against the canonical API:
-   `menu`/`tables` mechanical; `categories`→`menu`, `floorPlans`→`tables`;
-   `orders`→ledger model; `qrCodes`→versioned-token model. (Or **retire** the
-   duplicated commerce admin + guest `/order/[tableCode]` per design D1 — web-menu
-   already owns those surfaces.)
-3. **Migrate** web-site CMS data into `fleet-corgi-5` by copy (export `:3214` →
-   import canonical; never overwrite canonical tables).
-4. **Verify** both apps on the one backend (localhost, both surfaces green).
-5. **Deploy** (WS5): `npx convex deploy` to promote a Convex **prod** deployment;
-   link a new isolated Vercel project `fulala-platform` (team `senik`) with env
-   wired to Convex prod. **Never** touch live `fulala-public`/`fulala-live-menu`
-   or `cheery-setter-27`/`jovial-perch-285`.
+### Next — operator-run cutover (needs credentials + a maintenance window)
+Full commands, in order, with guards: **`docs/WS4-cutover-runbook.md`**.
+1. **Repoint** `apps/web-site/.env.local` → `fleet-corgi-5` public URLs (drop
+   `CONVEX_DEPLOYMENT` — the guard against an accidental push).
+2. ~~Rewrite/retire web-site's shared routes~~ — **done in code** (`cdfd10d`).
+3. **Migrate** web-site CMS data into `fleet-corgi-5` by copy (snapshot first;
+   export `:3214` with blobs; append CMS tables only; never overwrite canonical).
+4. **Verify** both apps on the one backend (localhost, clean console both surfaces).
+5. **Deploy** (WS5): `npx convex deploy` → Convex **prod**; new isolated Vercel
+   project `fulala-platform` (team `senik`). **Never** touch live
+   `fulala-public`/`fulala-live-menu` or `cheery-setter-27`/`jovial-perch-285`.
 6. **Decommission** old `fulala-platform-site` (`:3214`) — *keep until verified*.
 
-### Open product decisions (owed before steps 2–3 can finish)
-- **orders mapping:** web-site's simple order shape → canonical ledger/session model.
-- **qrCodes mapping:** web-site's simple QR → canonical versioned/rotating token model.
+### Open items
+- **web-site admin auth** is still demo-hardcoded credentials (not Convex-wired) —
+  wire to canonical `auth.login` + WS5 PBKDF2 before exposing web-site admin.
+- The orders/qrCodes mapping questions are **moot** under the retire decision —
+  web-menu owns those surfaces; web-site no longer carries them.
 
 ## What's built (platform = `apps/web-menu`)
 
