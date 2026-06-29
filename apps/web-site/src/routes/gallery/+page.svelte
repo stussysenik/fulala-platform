@@ -79,8 +79,8 @@
       >
         All
       </button>
-      {#if $categories}
-        {#each $categories as category}
+      {#if categories}
+        {#each categories as category}
           <button
             class="rounded-full px-4 py-2 text-sm font-medium capitalize transition-colors {activeCategory === category.name ? 'bg-fulala-red text-white' : 'bg-white text-soy-brown hover:bg-fulala-red/10'}"
             onclick={() => (activeCategory = category.name)}
@@ -93,7 +93,7 @@
 
     <!-- Gallery Grid (Masonry-style) -->
     <div class="columns-1 gap-4 sm:columns-2 lg:columns-3 xl:columns-4">
-      {#if $galleryItems === undefined}
+      {#if galleryItems === undefined}
         {#each Array(12) as _, i}
           <div
             class="mb-4 break-inside-avoid animate-pulse rounded-xl bg-white/50"
@@ -125,7 +125,7 @@
       {/if}
     </div>
 
-    {#if filteredItems().length === 0 && $galleryItems !== undefined}
+    {#if filteredItems().length === 0 && galleryItems !== undefined}
       <div class="py-16 text-center">
         <p class="text-lg text-soy-brown/70">No photos in this category yet</p>
       </div>

@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { PUBLIC_LIVE_MENU_URL } from '$env/static/public';
+  import { env } from '$env/dynamic/public';
 
-  const menuUrl = PUBLIC_LIVE_MENU_URL || 'http://localhost:5173';
+  // Runtime-resolved so a missing var degrades to the local platform menu
+  // instead of failing the build (the public menu just iframes web-menu).
+  const menuUrl = env.PUBLIC_LIVE_MENU_URL || 'http://localhost:5173';
 </script>
 
 <svelte:head>

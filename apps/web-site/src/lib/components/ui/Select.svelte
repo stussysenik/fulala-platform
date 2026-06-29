@@ -22,6 +22,7 @@
     hint,
     placeholder,
     id,
+    value = $bindable(),
     class: className = '',
     ...rest
   }: Props = $props();
@@ -45,7 +46,7 @@
   {/if}
 
   <div class="relative">
-    <select id={selectId} class={selectClasses} {...rest}>
+    <select id={selectId} class={selectClasses} bind:value {...rest}>
       {#if placeholder}
         <option value="" disabled selected>{placeholder}</option>
       {/if}

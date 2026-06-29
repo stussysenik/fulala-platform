@@ -41,7 +41,7 @@
         const { storageId } = await response.json();
 
         // Create media record
-        await client.mutation(api.media.create, {
+        await client.mutation(api.media.saveFile, {
           storageId,
           filename: file.name,
           contentType: file.type,

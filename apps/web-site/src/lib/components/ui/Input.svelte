@@ -12,6 +12,7 @@
     error,
     hint,
     id,
+    value = $bindable(),
     class: className = '',
     ...rest
   }: Props = $props();
@@ -34,7 +35,7 @@
     </label>
   {/if}
 
-  <input id={inputId} class={inputClasses} {...rest} />
+  <input id={inputId} class={inputClasses} bind:value {...rest} />
 
   {#if error}
     <p class="text-sm text-red-600">{error}</p>

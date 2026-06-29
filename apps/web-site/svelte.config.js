@@ -7,7 +7,11 @@ const config = {
 	kit: {
 		adapter: adapter(),
 		alias: {
-			$convex: './convex',
+			// web-site is repointed at the canonical backend (apps/web-menu's Convex
+			// deployment, fleet-corgi-5) and owns no backend of its own — it consumes
+			// the canonical generated `api` directly. NEVER run `convex dev`/`deploy`
+			// from web-site; web-menu is the single source of truth (design D1/D8).
+			$convex: '../web-menu/convex',
 		}
 	},
 	onwarn: (warning, handler) => {

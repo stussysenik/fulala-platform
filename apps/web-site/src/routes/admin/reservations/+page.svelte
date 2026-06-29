@@ -16,7 +16,7 @@
   // Queries
   const reservationsQuery = useQuery(api.reservations.list, () => ({ date: selectedDate }));
   const statsQuery = useQuery(api.reservations.getStats, () => ({ date: selectedDate }));
-  const tablesQuery = useQuery(api.tables.list, () => ({ activeOnly: true }));
+  const tablesQuery = useQuery(api.tables.listTables, () => ({}));
 
   // State
   let showCreateDialog = $state(false);
@@ -53,7 +53,7 @@
   const tableOptions = $derived(() => {
     const tables = tablesQuery.data;
     if (!tables) return [];
-    return tables.map((t) => ({ value: t._id, label: `${t.name} (${t.capacity} seats)` }));
+    return tables.map((t) => ({ value: t._id, label: `${t.label} (${t.capacity} seats)` }));
   });
 
   function openCreateDialog() {
