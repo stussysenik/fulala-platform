@@ -8,7 +8,9 @@ export default defineConfig({
 	server: {
 		port: 5175,
 		fs: {
-			allow: [path.resolve('convex')],
+			// web-site owns no convex/ — it imports the canonical generated `api`
+			// from apps/web-menu. Vite must be allowed to serve that out-of-root dir.
+			allow: [path.resolve('../web-menu/convex')],
 		},
 	},
 	build: {
