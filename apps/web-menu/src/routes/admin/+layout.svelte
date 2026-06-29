@@ -4,8 +4,11 @@
   import { browser } from "$app/environment";
   import { env as publicEnv } from "$env/dynamic/public";
   import { adminSession, type Role } from "$lib/auth/session";
-  import { t } from "$lib/i18n/store";
+  import { t, toggleLang } from "$lib/i18n/store";
   import LanguageToggle from "$lib/components/LanguageToggle.svelte";
+  import CommandPalette from "$lib/components/admin/CommandPalette.svelte";
+  import CommandBar from "$lib/components/admin/CommandBar.svelte";
+  import type { Command } from "$lib/stores/commandPalette";
 
   const ALL: Role[] = ["owner", "manager", "waiter", "kitchen"];
   const STAFF_ORDER: Role[] = ["owner", "manager", "waiter"];
@@ -67,6 +70,35 @@
         .map((g) => ({ ...g, items: g.items.filter((i) => i.roles.includes(role as Role)) }))
         .filter((g) => g.items.length > 0)
     : [];
+
+  // Flat list of every nav target this role can reach — the source for both the
+  // current-section label and the palette's "Go to" commands.
+  $: navItems = visibleGroups.flatMap((g) => g.items);
+
+  // Which section is the user in? Exact match first, else the longest href the
+  // path sits under (so /admin/displays/compose/x still reads "Displays").
+  $: currentSection =
+    navItems.find((i) => i.href === currentPath)?.label ??
+    navItems
+      .filter((i) => i.href !== "/admin" && currentPath.startsWith(`${i.href}/`))
+      .sort((a, b) => b.href.length - a.href.length)[0]?.label ??
+    navItems.find((i) => i.href === "/admin")?.label ??
+    "";
+
+  // Command palette (cmd+K): every reachable page as a "Go to", plus chrome
+  // actions. Pure data — CommandPalette just searches and runs these.
+  $: commands = [
+    ...navItems.map((i) => ({
+      id: `go:${i.href}`,
+      label: i.label,
+      group: $t.cmdkGroupGoTo,
+      keywords: i.href,
+      run: () => goto(i.href),
+    })),
+    { id: "act:lang", label: $t.cmdkActionToggleLang, group: $t.cmdkGroupActions, run: () => toggleLang() },
+    { id: "act:menu", label: $t.cmdkActionBackToMenu, group: $t.cmdkGroupActions, run: () => goto("/") },
+    { id: "act:logout", label: $t.cmdkActionLogout, group: $t.cmdkGroupActions, run: () => goto("/admin/logout") },
+  ] satisfies Command[];
 
   // Environment safety banner: derived deterministically from the Convex URL
   // the client writes to. Amber = dev sandbox, red = production.
@@ -209,6 +241,9 @@
   <main class="main-content">
     <slot />
   </main>
+
+  <CommandBar sectionLabel={currentSection} />
+  <CommandPalette {commands} />
 </div>
 {/if}
 
@@ -401,7 +436,10 @@
 
   .main-content {
     flex: 1;
+    /* Bottom padding clears the fixed command bar (38px) so page content and
+       scroll never hide behind it. */
     padding: var(--space-5);
+    padding-bottom: calc(var(--space-5) + 38px);
     overflow-y: auto;
   }
 

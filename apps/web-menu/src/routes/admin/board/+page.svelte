@@ -161,7 +161,9 @@
 </div>
 
 <style>
-	.kds { padding: var(--space-4, 1.5rem); height: 100dvh; display: flex; flex-direction: column; }
+	/* Fit above the fixed admin command bar (38px) so the served column's last
+	   ticket never hides behind it. */
+	.kds { padding: var(--space-4, 1.5rem); height: calc(100dvh - 38px); display: flex; flex-direction: column; }
 	.head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
 	h1 { font-size: var(--text-2xl, 1.5rem); margin: 0; }
 	.muted { color: var(--text-muted, #525252); }
