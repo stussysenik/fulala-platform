@@ -26,6 +26,8 @@ export type LedgerAction =
 	| 'submitted'
 	| 'kds_advanced'
 	| 'paid'
+	| 'refunded'
+	| 'cancelled'
 	| 'completed';
 
 /** Kitchen stages an order passes through (mirrors `kdsStatus`). */
@@ -142,4 +144,14 @@ export function submittedSummary(orderNumber: string, itemCount: number): string
 /** "Paid 348 Kč by card" — `amountKc` is whole-crown units (the order total). */
 export function paidSummary(amountKc: number, method = 'card'): string {
 	return `Paid ${amountKc.toLocaleString('cs-CZ')} Kč by ${method}`;
+}
+
+/** "Cancelled — table walked out" — the reason is the staff-supplied note. */
+export function cancelledSummary(reason: string): string {
+	return `Cancelled — ${reason}`;
+}
+
+/** "Refunded 348 Kč — wrong order" — `amountKc` is whole-crown units. */
+export function refundedSummary(amountKc: number, reason: string): string {
+	return `Refunded ${amountKc.toLocaleString('cs-CZ')} Kč — ${reason}`;
 }

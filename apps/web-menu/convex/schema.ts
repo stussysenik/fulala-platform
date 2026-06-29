@@ -182,7 +182,15 @@ export default defineSchema({
   // Customer Orders (Phase 4)
   customerOrders: defineTable({
     sessionId: v.string(),
-    status: v.union(v.literal("active"), v.literal("submitted"), v.literal("completed")),
+    // Coarse lifecycle column. The kitchen stages (preparing/ready/served) live
+    // in `kdsStatus` below; together they project to the flat order state
+    // machine (src/lib/domain/orderStateMachine.ts). `cancelled` is terminal.
+    status: v.union(
+      v.literal("active"),
+      v.literal("submitted"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    ),
     items: v.array(v.object({
       menuItemId: v.id("menuItems"),
       name: v.string(),
@@ -232,9 +240,18 @@ export default defineSchema({
         v.literal("refunded")
       )
     ),
+    // How the order is/was settled and through which surface. `pending` is the
+    // pre-checkout default; the QR card loop sets `card`, staff settle sets
+    // `cash`. `payContext` records whether the bill is owned by the customer's
+    // phone (qr) or the staff counter — drives which pay UI is offered.
+    paymentMethod: v.optional(
+      v.union(v.literal("card"), v.literal("cash"), v.literal("pending"))
+    ),
+    payContext: v.optional(v.union(v.literal("qr"), v.literal("counter"))),
     paymentIntentId: v.optional(v.string()),
     amountPaid: v.optional(v.number()), // minor units (haléř) as Stripe reports
     paidAt: v.optional(v.number()),
+    refundedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
@@ -265,6 +282,8 @@ export default defineSchema({
       v.literal("submitted"),
       v.literal("kds_advanced"),
       v.literal("paid"),
+      v.literal("refunded"),
+      v.literal("cancelled"),
       v.literal("completed")
     ),
     summary: v.string(),             // "Added 2× Beef Noodles"

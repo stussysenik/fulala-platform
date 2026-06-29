@@ -6,23 +6,26 @@ import {
 	assertTransition,
 	canTransition,
 	isTerminal,
+	projectStatus,
 	transitionRequiresNote,
 	type OrderStatus,
 } from './orderStateMachine';
 
 describe('orderStateMachine', () => {
-	it('walks the happy path: active → submitted → preparing → ready → completed', () => {
+	it('walks the happy path: active → submitted → preparing → ready → served → completed', () => {
 		expect(canTransition('active', 'submitted')).toBe(true);
 		expect(canTransition('submitted', 'preparing')).toBe(true);
 		expect(canTransition('preparing', 'ready')).toBe(true);
-		expect(canTransition('ready', 'completed')).toBe(true);
+		expect(canTransition('ready', 'served')).toBe(true);
+		expect(canTransition('served', 'completed')).toBe(true);
 	});
 
-	it('allows cancellation from submitted, preparing, and ready only', () => {
+	it('allows cancellation from active, submitted, preparing, and ready — never served/terminal', () => {
+		expect(canTransition('active', 'cancelled')).toBe(true);
 		expect(canTransition('submitted', 'cancelled')).toBe(true);
 		expect(canTransition('preparing', 'cancelled')).toBe(true);
 		expect(canTransition('ready', 'cancelled')).toBe(true);
-		expect(canTransition('active', 'cancelled')).toBe(false);
+		expect(canTransition('served', 'cancelled')).toBe(false);
 		expect(canTransition('completed', 'cancelled')).toBe(false);
 	});
 
@@ -32,6 +35,7 @@ describe('orderStateMachine', () => {
 		expect(canTransition('submitted', 'completed')).toBe(false);
 		expect(canTransition('preparing', 'submitted')).toBe(false);
 		expect(canTransition('ready', 'preparing')).toBe(false);
+		expect(canTransition('ready', 'completed')).toBe(false);
 	});
 
 	it('treats completed and cancelled as terminal', () => {
@@ -65,5 +69,16 @@ describe('orderStateMachine', () => {
 
 	it('board statuses are the live kitchen columns in order', () => {
 		expect(BOARD_STATUSES).toEqual(['submitted', 'preparing', 'ready']);
+	});
+
+	it('projects the server (status, kdsStatus) pair to the flat lifecycle', () => {
+		expect(projectStatus('active')).toBe('active');
+		expect(projectStatus('submitted')).toBe('submitted');
+		expect(projectStatus('submitted', null)).toBe('submitted');
+		expect(projectStatus('submitted', 'preparing')).toBe('preparing');
+		expect(projectStatus('submitted', 'ready')).toBe('ready');
+		expect(projectStatus('submitted', 'served')).toBe('served');
+		expect(projectStatus('completed')).toBe('completed');
+		expect(projectStatus('cancelled')).toBe('cancelled');
 	});
 });

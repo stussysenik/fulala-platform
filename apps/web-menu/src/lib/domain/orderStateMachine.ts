@@ -10,12 +10,19 @@
  *
  * Lifecycle:
  *
- *   active ──▶ submitted ──▶ preparing ──▶ ready ──▶ completed
- *                  │             │           │
- *                  └─────────────┴───────────┴────▶ cancelled
+ *   active ──▶ submitted ──▶ preparing ──▶ ready ──▶ served ──▶ completed
+ *      │           │             │           │
+ *      └───────────┴─────────────┴───────────┴──────────────▶ cancelled
  *
  * `active` is the customer's open cart; everything after `submitted` is
- * kitchen-side. `completed` and `cancelled` are terminal.
+ * kitchen-side. `served` mirrors the server's terminal `kdsStatus` (food given
+ * out) before a ticket is settled. `completed` and `cancelled` are terminal;
+ * once `served`, an order is settled or refunded — never cancelled.
+ *
+ * The server stores this as a projection over two columns — `status`
+ * (active/submitted/completed/cancelled) and `kdsStatus`
+ * (preparing/ready/served) — so `projectStatus` below collapses the pair back
+ * into one flat status for the rules to run against.
  */
 
 export type OrderStatus =
@@ -23,6 +30,7 @@ export type OrderStatus =
 	| 'submitted'
 	| 'preparing'
 	| 'ready'
+	| 'served'
 	| 'completed'
 	| 'cancelled';
 
@@ -31,6 +39,7 @@ export const ORDER_STATUSES: readonly OrderStatus[] = [
 	'submitted',
 	'preparing',
 	'ready',
+	'served',
 	'completed',
 	'cancelled',
 ];
@@ -44,10 +53,11 @@ export const BOARD_STATUSES = ['submitted', 'preparing', 'ready'] as const;
  * diffable, testable by iteration, and impossible to bypass piecemeal.
  */
 export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-	active: ['submitted'],
+	active: ['submitted', 'cancelled'],
 	submitted: ['preparing', 'cancelled'],
 	preparing: ['ready', 'cancelled'],
-	ready: ['completed', 'cancelled'],
+	ready: ['served', 'cancelled'],
+	served: ['completed'],
 	completed: [],
 	cancelled: [],
 };
@@ -74,4 +84,25 @@ export function isTerminal(status: OrderStatus): boolean {
 /** Cancellations must carry a reason note; other moves don't. */
 export function transitionRequiresNote(to: OrderStatus): boolean {
 	return to === 'cancelled';
+}
+
+/** The server's coarse `status` column. */
+export type StoredStatus = 'active' | 'submitted' | 'completed' | 'cancelled';
+/** The server's kitchen-stage column (undefined == freshly submitted). */
+export type StoredKdsStatus = 'preparing' | 'ready' | 'served' | null | undefined;
+
+/**
+ * Collapse the server's `(status, kdsStatus)` projection into one flat
+ * lifecycle status the rules can act on. A `submitted` order is refined by its
+ * kitchen stage — and because `kdsStatus` values (`preparing`/`ready`/`served`)
+ * are exactly the flat names, that branch is a direct lift. This is the single
+ * adapter between the stored shape and the state machine, used by the Convex
+ * mutations to enforce transitions without reshaping the table.
+ */
+export function projectStatus(
+	status: StoredStatus,
+	kdsStatus?: StoredKdsStatus
+): OrderStatus {
+	if (status === 'submitted') return kdsStatus ?? 'submitted';
+	return status;
 }

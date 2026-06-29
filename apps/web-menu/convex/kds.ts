@@ -1,6 +1,10 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { stageSummary } from "../src/lib/domain/ledger";
+import {
+  assertTransition,
+  projectStatus,
+} from "../src/lib/domain/orderStateMachine";
 import { appendLedgerEvent } from "./orderLedger";
 import { requireRole, KITCHEN_PLUS } from "./auth";
 
@@ -48,6 +52,12 @@ export const advance = mutation({
   },
   handler: async (ctx, { token, orderId, to }) => {
     await requireRole(ctx, token, KITCHEN_PLUS);
+    const order = await ctx.db.get(orderId);
+    if (!order) throw new Error("Order not found");
+    // Enforce the kitchen progression: new→preparing→ready→served, no skips or
+    // backward moves. The `to` value is also a flat status name, so it maps
+    // straight onto the state machine.
+    assertTransition(projectStatus(order.status, order.kdsStatus), to);
     await ctx.db.patch(orderId, { kdsStatus: to, updatedAt: Date.now() });
     await appendLedgerEvent(ctx, {
       orderId,
@@ -63,6 +73,11 @@ export const complete = mutation({
   args: { token: v.optional(v.string()), orderId: v.id("customerOrders") },
   handler: async (ctx, { token, orderId }) => {
     await requireRole(ctx, token, KITCHEN_PLUS);
+    const order = await ctx.db.get(orderId);
+    if (!order) throw new Error("Order not found");
+    // Only a served ticket can be completed off the board (matches the board UI,
+    // where Complete lives in the served column).
+    assertTransition(projectStatus(order.status, order.kdsStatus), "completed");
     await ctx.db.patch(orderId, { status: "completed", updatedAt: Date.now() });
     await appendLedgerEvent(ctx, {
       orderId,

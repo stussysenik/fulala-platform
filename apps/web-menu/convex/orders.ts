@@ -7,7 +7,15 @@ import {
 } from "../src/lib/domain/optionValidation";
 import { computeTotals, ACTIVE_VAT_CONFIG } from "../src/lib/domain/pricing";
 import { formatOrderNumber } from "../src/lib/domain/orderNumber";
-import { itemAddedSummary, submittedSummary } from "../src/lib/domain/ledger";
+import {
+  itemAddedSummary,
+  submittedSummary,
+  cancelledSummary,
+} from "../src/lib/domain/ledger";
+import {
+  assertTransition,
+  projectStatus,
+} from "../src/lib/domain/orderStateMachine";
 import { pragueDayKey } from "./lib/ids";
 import { appendLedgerEvent } from "./orderLedger";
 import { requireRole, WAITER_PLUS, MANAGER_PLUS } from "./auth";
@@ -438,6 +446,11 @@ export const submitOrder = mutation({
       );
     }
 
+    // Authoritative lifecycle guard: active → submitted only. `order.status` is
+    // `active` by construction here, but routing every write through the shared
+    // state machine keeps the rule in one place and impossible to bypass.
+    assertTransition(projectStatus(order.status), "submitted");
+
     const { subtotal, tax, total } = orderTotals(items);
     const channel = args.channel ?? "main";
     const dayKey = pragueDayKey();
@@ -490,6 +503,41 @@ export const completeOrder = mutation({
       action: "completed",
       summary: "Order completed & settled",
       payload: {},
+    });
+  },
+});
+
+// Cancel order (staff action — waiter+). Allowed from any pre-served state
+// (active/submitted/preparing/ready); a served or terminal order can no longer
+// be cancelled (refund it instead). The reason is required and recorded on the
+// tamper-evident ledger so the cancellation is auditable.
+export const cancelOrder = mutation({
+  args: {
+    token: v.optional(v.string()),
+    orderId: v.id("customerOrders"),
+    reason: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, WAITER_PLUS);
+    const order = await ctx.db.get(args.orderId);
+    if (!order) throw new Error("Order not found");
+
+    const reason = args.reason.trim();
+    if (!reason) throw new Error("A cancellation reason is required");
+
+    // State-machine guard: rejects cancelling a served/completed/already-
+    // cancelled order before any write happens.
+    assertTransition(projectStatus(order.status, order.kdsStatus), "cancelled");
+
+    await ctx.db.patch(args.orderId, {
+      status: "cancelled",
+      updatedAt: Date.now(),
+    });
+    await appendLedgerEvent(ctx, {
+      orderId: args.orderId,
+      action: "cancelled",
+      summary: cancelledSummary(reason),
+      payload: { reason },
     });
   },
 });
