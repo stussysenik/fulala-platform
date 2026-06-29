@@ -49,9 +49,24 @@ directly** (no permanent shim/translation layer).
 - Merged web-site's 5 CMS function modules into `apps/web-menu/convex` and pushed
   them to the `fleet-corgi-5` cloud dev deployment: `media`, `story`, `gallery`,
   `reservations`, `auth`. These are **identical** to web-site's versions → work the
-  instant web-site repoints.
-- ⚠️ **Caveat:** the above is pushed to the cloud dev deployment but **not yet
-  committed to git** (`convex/schema.ts` modified + 5 untracked `convex/*.ts`).
+  instant web-site repoints. **Committed** (`2b1221d`).
+
+**Landed since (production-launch push, all verified on `fleet-corgi-5`):**
+- **WS1 — four-role auth**: real `adminUsers`/`adminSessions` login carrying
+  `owner | manager | waiter | kitchen`; `requireRole` guards on every mutating
+  staff/admin function; guest order path left open. Route guards + role-filtered nav.
+- **Bilingual CZ/EN** across customer, TV, and all 17 admin pages + components.
+- **WS2 — order lifecycle**: `ALLOWED_TRANSITIONS` enforced server-side via a
+  `projectStatus` adapter inside `submitOrder`/`kds.advance`/`kds.complete`; new
+  `cancelOrder(reason)` (waiter+) with a ledger event. `scripts/verify-lifecycle.mjs` 15/15.
+- **WS3 — payments**: `markCashPaid` (manager+) and `refundOrder` action (manager+,
+  Stripe refund for card / till hand-back for cash) → idempotent `markRefunded`;
+  state surfaced on the order tracker + board. `scripts/verify-payments.mjs` 17/17.
+- **Admin cmd+K**: command palette (role-filtered nav + actions, fuzzy search,
+  full keyboard control) + bottom command bar; admin rendered client-side
+  (`+layout.ts` `ssr=false`, which also fixed the `/admin/login` SSR 500).
+- **WS5/F4 — password hashing**: PBKDF2-HMAC-SHA256 (salted, 210k iters) replacing
+  unsalted SHA-256, with transparent legacy→PBKDF2 upgrade on login.
 
 ### Present — the load-bearing split
 web-site's frontend calls split in two against canonical:
@@ -62,17 +77,25 @@ web-site's frontend calls split in two against canonical:
   ledger/provenance/session model (`orderLedger`), and `qrCodes` are versioned,
   rotating crypto-tokens — both far richer than web-site's simple shapes.
 
-### Next — ordered
-1. **Commit** the pushed CMS merge (schema + 5 modules) to git.
-2. **Repoint** `apps/web-site/.env.local` → `dev:fleet-corgi-5`.
-3. **Rewrite** web-site's ~10 shared routes against the canonical API:
+### Next — ordered (needs operator credentials + a maintenance window)
+These are the remaining steps; each is outward-facing or a data cutover, so they
+are **operator-run**, not landed autonomously.
+1. **Repoint** `apps/web-site/.env.local` → `dev:fleet-corgi-5`.
+2. **Rewrite** web-site's ~10 shared routes against the canonical API:
    `menu`/`tables` mechanical; `categories`→`menu`, `floorPlans`→`tables`;
-   `orders`→ledger model; `qrCodes`→versioned-token model.
-4. **Migrate** web-site CMS data into `fleet-corgi-5` by copy.
-5. **Verify** both apps on the one backend (localhost, both surfaces green).
+   `orders`→ledger model; `qrCodes`→versioned-token model. (Or **retire** the
+   duplicated commerce admin + guest `/order/[tableCode]` per design D1 — web-menu
+   already owns those surfaces.)
+3. **Migrate** web-site CMS data into `fleet-corgi-5` by copy (export `:3214` →
+   import canonical; never overwrite canonical tables).
+4. **Verify** both apps on the one backend (localhost, both surfaces green).
+5. **Deploy** (WS5): `npx convex deploy` to promote a Convex **prod** deployment;
+   link a new isolated Vercel project `fulala-platform` (team `senik`) with env
+   wired to Convex prod. **Never** touch live `fulala-public`/`fulala-live-menu`
+   or `cheery-setter-27`/`jovial-perch-285`.
 6. **Decommission** old `fulala-platform-site` (`:3214`) — *keep until verified*.
 
-### Open product decisions (owed before steps 3–6 can finish)
+### Open product decisions (owed before steps 2–3 can finish)
 - **orders mapping:** web-site's simple order shape → canonical ledger/session model.
 - **qrCodes mapping:** web-site's simple QR → canonical versioned/rotating token model.
 
