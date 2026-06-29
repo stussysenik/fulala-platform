@@ -53,22 +53,89 @@ export async function requireRole(
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Simple hash function for passwords (in production, use bcrypt on server)
-// This is a placeholder - real implementation would use proper password hashing
-async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password + "fulala_salt_2025");
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+// ─── Password hashing (F4 fix) ───────────────────────────────────────────────
+// PBKDF2-HMAC-SHA256: per-user random salt + a high iteration count, derived via
+// Web Crypto (`crypto.subtle`), which runs natively in the Convex mutation
+// runtime — argon2id/scrypt need a Node/wasm dependency we can't load here.
+// This replaces the old unsalted single-round SHA-256 (fast → brute-forceable,
+// identical passwords → identical hashes). Stored format is self-describing so
+// the iteration count can be raised later without a migration:
+//   pbkdf2$<iterations>$<saltBase64>$<hashBase64>
+const PBKDF2_ITERATIONS = 210_000; // OWASP 2023 floor for PBKDF2-HMAC-SHA256
+const PBKDF2_KEY_BYTES = 32;
+const PBKDF2_SALT_BYTES = 16;
+
+function toBase64(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
 }
 
-async function verifyPassword(
+function fromBase64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function pbkdf2(
   password: string,
-  hash: string
-): Promise<boolean> {
-  const passwordHash = await hashPassword(password);
-  return passwordHash === hash;
+  salt: Uint8Array,
+  iterations: number
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password) as BufferSource,
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: salt as BufferSource, iterations, hash: "SHA-256" },
+    key,
+    PBKDF2_KEY_BYTES * 8
+  );
+  return toBase64(new Uint8Array(bits));
+}
+
+// Constant-time string compare — never leak match progress via early return.
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return result === 0;
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(PBKDF2_SALT_BYTES));
+  const hash = await pbkdf2(password, salt, PBKDF2_ITERATIONS);
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${hash}`;
+}
+
+// The pre-F4 scheme — kept only so existing accounts can still authenticate
+// once; `login` re-hashes them to PBKDF2 on the next successful sign-in.
+async function legacySha256(password: string): Promise<string> {
+  const data = new TextEncoder().encode(password + "fulala_salt_2025");
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/** A stored hash predating the PBKDF2 upgrade — caller should re-hash on login. */
+function isLegacyHash(stored: string): boolean {
+  return !stored.startsWith("pbkdf2$");
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (stored.startsWith("pbkdf2$")) {
+    const [, iterStr, saltB64, hashB64] = stored.split("$");
+    const iterations = Number(iterStr);
+    if (!iterations || !saltB64 || !hashB64) return false;
+    const computed = await pbkdf2(password, fromBase64(saltB64), iterations);
+    return timingSafeEqual(computed, hashB64);
+  }
+  return timingSafeEqual(await legacySha256(password), stored);
 }
 
 // Generate session token
@@ -107,6 +174,14 @@ export const login = mutation({
     const isValid = await verifyPassword(args.password, user.passwordHash);
     if (!isValid) {
       throw new Error("Invalid email or password");
+    }
+
+    // Transparently upgrade a legacy (pre-F4) hash to PBKDF2 now that we hold
+    // the plaintext and know it's correct — no separate migration needed.
+    if (isLegacyHash(user.passwordHash)) {
+      await ctx.db.patch(user._id, {
+        passwordHash: await hashPassword(args.password),
+      });
     }
 
     // Create session
