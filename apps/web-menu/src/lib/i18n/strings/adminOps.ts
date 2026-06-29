@@ -51,6 +51,15 @@ export const adminOps = {
     aoBtnReady: "Ready",
     aoBtnServe: "Serve",
     aoBtnComplete: "Complete",
+    // Payment badge + staff settle/refund actions on the board ticket.
+    aoPayUnpaid: "Unpaid",
+    aoPayPaid: "Paid",
+    aoPayRefunded: "Refunded",
+    aoPayCash: "cash",
+    aoPayCard: "card",
+    aoBtnCash: "Mark cash paid",
+    aoBtnRefund: "Refund",
+    aoRefundReason: "Refund reason?",
 
     // --- Order entry (admin/order-entry/+page.svelte) ---
     aoEntryDocTitle: "New Order · Fulala",
@@ -153,6 +162,14 @@ export const adminOps = {
     aoBtnReady: "Hotovo",
     aoBtnServe: "Podat",
     aoBtnComplete: "Dokončit",
+    aoPayUnpaid: "Nezaplaceno",
+    aoPayPaid: "Zaplaceno",
+    aoPayRefunded: "Vráceno",
+    aoPayCash: "hotově",
+    aoPayCard: "kartou",
+    aoBtnCash: "Platba hotově",
+    aoBtnRefund: "Vrátit platbu",
+    aoRefundReason: "Důvod vrácení?",
 
     // --- Order entry (admin/order-entry/+page.svelte) ---
     aoEntryDocTitle: "Nová objednávka · Fulala",

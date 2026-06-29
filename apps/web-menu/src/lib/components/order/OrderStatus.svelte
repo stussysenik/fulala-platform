@@ -50,6 +50,11 @@
 	// Pay-at-table: the order subscription carries paymentStatus, so this flips
 	// to the paid badge the moment the Stripe webhook settles — no client trust.
 	$: isPaid = order?.paymentStatus === 'paid';
+	// A refunded order must NOT fall through to the pay sheet again — show the
+	// refunded notice instead so the guest can't re-pay a reversed order.
+	$: isRefunded = order?.paymentStatus === 'refunded';
+	$: payMethodEn = order?.paymentMethod === 'cash' ? ' in cash' : order?.paymentMethod === 'card' ? ' by card' : '';
+	$: payMethodCs = order?.paymentMethod === 'cash' ? ' hotově' : order?.paymentMethod === 'card' ? ' kartou' : '';
 
 	// Prefer the server-stamped daily number; fall back to the prop until it lands.
 	$: refLabel =
@@ -129,8 +134,10 @@
 
 		{#if order?._id && items.length > 0}
 			<div class="pay-slot">
-				{#if isPaid}
-					<p class="paid-badge">✅ Paid — thank you!</p>
+				{#if isRefunded}
+					<p class="refunded-badge">↩︎ Refunded · <span class="badge-cs">Platba vrácena</span></p>
+				{:else if isPaid}
+					<p class="paid-badge">✅ Paid{payMethodEn} — thank you! · <span class="badge-cs">Zaplaceno{payMethodCs}</span></p>
 				{:else}
 					<PaymentSheet orderId={order._id} total={order?.total ?? 0} />
 				{/if}
@@ -423,6 +430,20 @@
 		font-weight: 700;
 		color: var(--color-success, #16a34a);
 		padding: var(--space-2, 0.5rem);
+	}
+
+	.refunded-badge {
+		margin: 0;
+		text-align: center;
+		font-weight: 700;
+		color: var(--text-muted, #525252);
+		padding: var(--space-2, 0.5rem);
+	}
+
+	.paid-badge .badge-cs,
+	.refunded-badge .badge-cs {
+		font-weight: 500;
+		opacity: 0.75;
 	}
 
 	/* Actions */

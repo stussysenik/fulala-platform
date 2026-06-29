@@ -27,6 +27,9 @@ export const listKitchen = query({
         tableNumber: o.tableNumber ?? null,
         source: o.source ?? "qr",
         kdsStatus: o.kdsStatus ?? null, // null == new/just-submitted
+        // Payment state for the ticket badge + staff settle/refund actions.
+        paymentStatus: o.paymentStatus ?? "unpaid",
+        paymentMethod: o.paymentMethod ?? null,
         // Daily number for the ticket header — formatted client-side per surface.
         dailyNumber: o.dailyNumber ?? null,
         dayKey: o.dayKey ?? null,

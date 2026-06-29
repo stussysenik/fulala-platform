@@ -2,16 +2,39 @@
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n/store';
-	import { useQuery, useAdminMutation } from '$lib/convex';
+	import { useQuery, useAdminMutation, useAdminAction } from '$lib/convex';
+	import { adminSession } from '$lib/auth/session';
 	import { api } from '../../../../convex/_generated/api';
+	import type { Id } from '../../../../convex/_generated/dataModel';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import ProvenanceChip from '$lib/components/order/ProvenanceChip.svelte';
 
 	const ordersQ = browser ? useQuery(api.kds.listKitchen) : null;
 	const advance = browser ? useAdminMutation(api.kds.advance) : null;
 	const complete = browser ? useAdminMutation(api.kds.complete) : null;
+	const markCashPaid = browser ? useAdminMutation(api.paymentState.markCashPaid) : null;
+	const refund = browser ? useAdminAction(api.payments.refundOrder) : null;
 
 	$: orders = $ordersQ ?? [];
+	// Money actions (cash settle, refund) are manager+; the server enforces this
+	// too — this only hides controls a waiter/kitchen account couldn't use.
+	$: canSettle = $adminSession?.user.role === 'owner' || $adminSession?.user.role === 'manager';
+
+	// Pay badge text: "Paid · card" / "Refunded" / "Unpaid".
+	function payLabel(o: { paymentStatus: string; paymentMethod: string | null }): string {
+		if (o.paymentStatus === 'refunded') return $t.aoPayRefunded;
+		if (o.paymentStatus === 'paid') {
+			const method = o.paymentMethod === 'cash' ? $t.aoPayCash : o.paymentMethod === 'card' ? $t.aoPayCard : '';
+			return method ? `${$t.aoPayPaid} · ${method}` : $t.aoPayPaid;
+		}
+		return $t.aoPayUnpaid;
+	}
+
+	async function doRefund(orderId: Id<'customerOrders'>) {
+		const reason = browser ? window.prompt($t.aoRefundReason) : null;
+		if (!reason || !reason.trim()) return;
+		await act(() => refund?.({ orderId, reason: reason.trim() }));
+	}
 
 	// Live "time since submitted" ticker for aging cues.
 	let now = Date.now();
@@ -92,6 +115,7 @@
 							<div class="ticket-top">
 								<span class="num" class:special={o.channel === 'special'}>{orderNum(o)}</span>
 								<span class="table">{o.tableNumber ? `${$t.aoTable} ${o.tableNumber}` : o.source}</span>
+								<span class="pay" class:pay-paid={o.paymentStatus === 'paid'} class:pay-refunded={o.paymentStatus === 'refunded'}>{payLabel(o)}</span>
 								<span class="age">{age}m</span>
 							</div>
 							<ul class="lines">
@@ -113,6 +137,15 @@
 									<button class="btn btn-done" disabled={busy} on:click={() => act(() => complete?.({ orderId: o._id }))}>{$t.aoBtnComplete}</button>
 								{/if}
 							</div>
+							{#if canSettle}
+								<div class="ticket-pay-actions">
+									{#if o.paymentStatus === 'unpaid'}
+										<button class="btn-sm" disabled={busy} on:click={() => act(() => markCashPaid?.({ orderId: o._id }))}>{$t.aoBtnCash}</button>
+									{:else if o.paymentStatus === 'paid'}
+										<button class="btn-sm btn-refund" disabled={busy} on:click={() => doRefund(o._id)}>{$t.aoBtnRefund}</button>
+									{/if}
+								</div>
+							{/if}
 							<div class="ticket-prov">
 								<ProvenanceChip orderId={o._id} />
 							</div>
@@ -153,5 +186,12 @@
 	.btn { width: 100%; padding: 0.4rem 0.6rem; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); background: var(--text, #1a1a1a); color: #fff; font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
 	.btn:disabled { opacity: 0.5; }
 	.btn-done { background: var(--available, #16a34a); }
+	.pay { font-size: var(--text-xs, 0.75rem); font-weight: 600; color: var(--text-muted, #525252); border: 1px solid var(--border, #e5e5e5); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
+	.pay.pay-paid { color: var(--available, #16a34a); border-color: currentColor; }
+	.pay.pay-refunded { color: var(--unavailable, #dc2626); border-color: currentColor; }
+	.ticket-pay-actions { margin-top: 0.4rem; display: flex; gap: 0.4rem; }
+	.btn-sm { flex: 1; padding: 0.3rem 0.5rem; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); background: #fff; color: var(--text, #1a1a1a); font-size: var(--text-xs, 0.75rem); font-weight: 600; cursor: pointer; }
+	.btn-sm:disabled { opacity: 0.5; }
+	.btn-sm.btn-refund { color: var(--unavailable, #dc2626); border-color: currentColor; }
 	.empty { text-align: center; padding: 1rem 0; }
 </style>
