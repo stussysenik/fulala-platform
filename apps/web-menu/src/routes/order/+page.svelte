@@ -13,6 +13,8 @@
 	import OrderStatus from '$lib/components/order/OrderStatus.svelte';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import PriceDisplay from '$lib/components/PriceDisplay.svelte';
+	import LanguageToggle from '$lib/components/LanguageToggle.svelte';
+	import { t } from '$lib/i18n/store';
 	import type { Id } from '../../../convex/_generated/dataModel';
 
 	import {
@@ -247,7 +249,7 @@
 			showStatus = true;
 		} catch (error) {
 			console.error('Failed to submit order:', error);
-			alert('Failed to submit order. Please try again.');
+			alert($t.orderSubmitError);
 		} finally {
 			$isSubmitting = false;
 		}
@@ -278,8 +280,8 @@
 </script>
 
 <svelte:head>
-	<title>Order | Fulala</title>
-	<meta name="description" content="Order your favorite dishes from Fulala" />
+	<title>{$t.orderPageTitle} | Fulala</title>
+	<meta name="description" content={$t.orderPageDescription} />
 </svelte:head>
 
 {#if !orderingEnabled}
@@ -287,13 +289,14 @@
 		<header class="order-header">
 			<div class="header-content">
 				<a href="/" class="logo">FULALA</a>
-				<span class="order-badge">Self Order</span>
+				<span class="order-badge">{$t.orderBadge}</span>
 			</div>
+			<LanguageToggle />
 		</header>
 		<main class="coming-soon-content">
-			<p class="coming-soon-title">Objednávky brzy</p>
-			<p class="coming-soon-subtitle">Ordering coming soon</p>
-			<a href="/" class="coming-soon-link">Prohlédnout menu / View the menu</a>
+			<p class="coming-soon-title">{$t.orderComingSoonTitle}</p>
+			<p class="coming-soon-subtitle">{$t.orderComingSoonSubtitle}</p>
+			<a href="/" class="coming-soon-link">{$t.orderComingSoonLink}</a>
 		</main>
 	</div>
 {:else}
@@ -301,21 +304,23 @@
 	<header class="order-header">
 		<div class="header-content">
 			<a href="/" class="logo">FULALA</a>
-			<span class="order-badge">Self Order</span>
+			<span class="order-badge">{$t.orderBadge}</span>
 		</div>
 
 		<div class="header-actions">
+			<LanguageToggle />
+
 			{#if $tableNumber}
 				<button class="table-badge" on:click={() => (showTableInput = true)}>
-					Table {$tableNumber}
+					{$t.orderTableShort} {$tableNumber}
 				</button>
 			{:else}
 				<button class="set-table-btn" on:click={() => (showTableInput = true)}>
-					Set Table #
+					{$t.orderSetTable}
 				</button>
 			{/if}
 
-			<button class="cart-btn" on:click={toggleCart} aria-label="Open cart">
+			<button class="cart-btn" on:click={toggleCart} aria-label={$t.orderOpenCart}>
 				<span class="cart-icon">🛒</span>
 				{#if $cartItemCount > 0}
 					<span class="cart-badge">{$cartItemCount}</span>
@@ -327,18 +332,18 @@
 	{#if showTableInput}
 		<div class="table-modal-backdrop" on:click={() => (showTableInput = false)}>
 			<div class="table-modal" on:click|stopPropagation>
-				<h3>Enter Your Table Number</h3>
+				<h3>{$t.orderTableModalTitle}</h3>
 				<input
 					type="text"
 					bind:value={$tableNumber}
-					placeholder="e.g., 5, A1"
+					placeholder={$t.orderTablePlaceholder}
 					class="table-input"
 					autofocus
 					on:keydown={(e) => e.key === 'Enter' && handleTableNumberSubmit()}
 				/>
 				<div class="table-actions">
-					<button class="btn cancel" on:click={() => (showTableInput = false)}>Cancel</button>
-					<button class="btn confirm" on:click={handleTableNumberSubmit}>Confirm</button>
+					<button class="btn cancel" on:click={() => (showTableInput = false)}>{$t.orderCancel}</button>
+					<button class="btn confirm" on:click={handleTableNumberSubmit}>{$t.orderConfirm}</button>
 				</div>
 			</div>
 		</div>

@@ -4,6 +4,8 @@
   import { browser } from "$app/environment";
   import { env as publicEnv } from "$env/dynamic/public";
   import { adminSession, type Role } from "$lib/auth/session";
+  import { t } from "$lib/i18n/store";
+  import LanguageToggle from "$lib/components/LanguageToggle.svelte";
 
   const ALL: Role[] = ["owner", "manager", "waiter", "kitchen"];
   const STAFF_ORDER: Role[] = ["owner", "manager", "waiter"];
@@ -11,38 +13,39 @@
 
   // Utilitarian IA: grouped by job-to-be-done. Each item lists the roles allowed
   // to see it — server-side requireRole is the real gate, this just avoids showing
-  // a waiter/kitchen user links that would 403.
-  const navGroups: { label: string; items: { href: string; label: string; icon: string; roles: Role[] }[] }[] = [
+  // a waiter/kitchen user links that would 403. Reactive on $t so labels follow
+  // the active language.
+  $: navGroups = [
     {
-      label: "Manage",
+      label: $t.adminNavManage,
       items: [
-        { href: "/admin", label: "Dashboard", icon: "home", roles: ALL },
-        { href: "/admin/menu", label: "Menu Items", icon: "grid", roles: MANAGER },
-        { href: "/admin/seating", label: "Seating & QR", icon: "grid", roles: MANAGER },
-        { href: "/admin/board", label: "Order Board", icon: "grid", roles: ALL },
-        { href: "/admin/history", label: "Order History", icon: "chart", roles: MANAGER },
-        { href: "/admin/order-entry", label: "New Order", icon: "grid", roles: STAFF_ORDER },
-        { href: "/admin/displays", label: "Displays", icon: "tv", roles: MANAGER },
+        { href: "/admin", label: $t.adminNavDashboard, icon: "home", roles: ALL },
+        { href: "/admin/menu", label: $t.adminNavMenuItems, icon: "grid", roles: MANAGER },
+        { href: "/admin/seating", label: $t.adminNavSeating, icon: "grid", roles: MANAGER },
+        { href: "/admin/board", label: $t.adminNavOrderBoard, icon: "grid", roles: ALL },
+        { href: "/admin/history", label: $t.adminNavOrderHistory, icon: "chart", roles: MANAGER },
+        { href: "/admin/order-entry", label: $t.adminNavNewOrder, icon: "grid", roles: STAFF_ORDER },
+        { href: "/admin/displays", label: $t.adminNavDisplays, icon: "tv", roles: MANAGER },
       ],
     },
     {
-      label: "Configure",
+      label: $t.adminNavConfigure,
       items: [
-        { href: "/admin/layout", label: "Layout", icon: "layout", roles: MANAGER },
-        { href: "/admin/theme", label: "Theme", icon: "palette", roles: MANAGER },
-        { href: "/admin/schedule", label: "Schedule", icon: "calendar", roles: MANAGER },
-        { href: "/admin/events", label: "Events", icon: "star", roles: MANAGER },
+        { href: "/admin/layout", label: $t.adminNavLayout, icon: "layout", roles: MANAGER },
+        { href: "/admin/theme", label: $t.adminNavTheme, icon: "palette", roles: MANAGER },
+        { href: "/admin/schedule", label: $t.adminNavSchedule, icon: "calendar", roles: MANAGER },
+        { href: "/admin/events", label: $t.adminNavEvents, icon: "star", roles: MANAGER },
       ],
     },
     {
-      label: "Tools",
+      label: $t.adminNavTools,
       items: [
-        { href: "/admin/preview", label: "Live Preview", icon: "monitor", roles: MANAGER },
-        { href: "/admin/print", label: "Print Menu", icon: "print", roles: MANAGER },
-        { href: "/admin/analytics", label: "Analytics", icon: "chart", roles: MANAGER },
+        { href: "/admin/preview", label: $t.adminNavLivePreview, icon: "monitor", roles: MANAGER },
+        { href: "/admin/print", label: $t.adminNavPrintMenu, icon: "print", roles: MANAGER },
+        { href: "/admin/analytics", label: $t.adminNavAnalytics, icon: "chart", roles: MANAGER },
       ],
     },
-  ];
+  ] satisfies { label: string; items: { href: string; label: string; icon: string; roles: Role[] }[] }[];
 
   $: currentPath = $page.url.pathname;
   // Login/logout render bare (no admin chrome) and are exempt from the guard.
@@ -83,7 +86,7 @@
   <aside class="sidebar">
     <div class="sidebar-header">
       <a href="/" class="logo">Fulala</a>
-      <span class="admin-badge">Admin</span>
+      <span class="admin-badge">{$t.adminBadge}</span>
     </div>
 
     {#if $adminSession}
@@ -182,12 +185,15 @@
     </nav>
 
     <div class="sidebar-footer">
+      <div class="footer-lang">
+        <LanguageToggle />
+      </div>
       <a href="/" class="back-link">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>
-        Back to Menu
+        {$t.adminBackToMenu}
       </a>
       <a href="/admin/logout" class="back-link" data-sveltekit-preload-data="off">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -195,7 +201,7 @@
           <polyline points="16 17 21 12 16 7" />
           <line x1="21" y1="12" x2="9" y2="12" />
         </svg>
-        Logout
+        {$t.adminLogout}
       </a>
     </div>
   </aside>
@@ -363,6 +369,12 @@
   .sidebar-footer {
     padding: var(--space-3);
     border-top: 1px solid var(--color-border, var(--border));
+  }
+
+  .footer-lang {
+    display: flex;
+    justify-content: center;
+    padding: 0 var(--space-3) var(--space-2);
   }
 
   .back-link {

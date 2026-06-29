@@ -53,7 +53,7 @@
 <main class="page">
 	<header class="header">
 		<h1 class="title">FULALA.CZ</h1>
-		<p class="subtitle">Fresh Noodles & Dumplings & Snacks</p>
+		<p class="subtitle">{$t.subtitle}</p>
 		<MenuScheduleBanner />
 		<div class="header-controls">
 			<LanguageToggle />

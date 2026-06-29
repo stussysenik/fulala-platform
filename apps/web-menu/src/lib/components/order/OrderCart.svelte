@@ -12,6 +12,7 @@
 	} from '$lib/stores/order';
 	import PriceDisplay from '../PriceDisplay.svelte';
 	import { splitBill } from '$lib/domain/billSplit';
+	import { t } from '$lib/i18n/store';
 
 	export let isOpen: boolean = false;
 
@@ -39,8 +40,8 @@
 	<div class="cart-backdrop" on:click={handleClose} on:keydown={(e) => e.key === 'Escape' && handleClose()}>
 		<aside class="cart-panel" on:click|stopPropagation role="dialog" aria-modal="true">
 			<header class="cart-header">
-				<h2>Your Order</h2>
-				<button class="close-btn" on:click={handleClose} aria-label="Close">
+				<h2>{$t.orderCartTitle}</h2>
+				<button class="close-btn" on:click={handleClose} aria-label={$t.orderClose}>
 					&times;
 				</button>
 			</header>
@@ -48,8 +49,8 @@
 			{#if $localCart.length === 0}
 				<div class="cart-empty">
 					<div class="empty-icon">🛒</div>
-					<p>Your cart is empty</p>
-					<p class="empty-hint">Add items from the menu to get started</p>
+					<p>{$t.orderEmpty}</p>
+					<p class="empty-hint">{$t.orderEmptyHint}</p>
 				</div>
 			{:else}
 				<div class="cart-items">
@@ -65,15 +66,15 @@
 								{/if}
 								<p class="item-price">
 									<PriceDisplay price={item.unitPrice} />
-									each
+									{$t.orderEach}
 								</p>
 								<input
 									class="item-note"
 									type="text"
 									value={item.note ?? ''}
 									maxlength="120"
-									placeholder="🍳 Note for the kitchen — e.g. no peanuts"
-									aria-label="Kitchen note for {item.name}"
+									placeholder={$t.orderItemNotePlaceholder}
+									aria-label="{$t.orderItemNoteAria} {item.name}"
 									on:input={(e) => updateCartItemNote(index, e.currentTarget.value)}
 								/>
 							</div>
@@ -83,7 +84,7 @@
 									<button
 										class="qty-btn"
 										on:click={() => updateCartItemQuantity(index, item.quantity - 1)}
-										aria-label="Decrease quantity"
+										aria-label={$t.orderDecreaseQty}
 									>
 										-
 									</button>

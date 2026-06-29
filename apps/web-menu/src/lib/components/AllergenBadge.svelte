@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getAllergenByCode } from '$lib/allergens';
-  import { lang } from '$lib/i18n/store';
+  import { lang, t } from '$lib/i18n/store';
 
   export let code: string;
 
@@ -9,7 +9,7 @@
     ? info.subType
       ? `${info.allergen.name} (${info.subType})`
       : info.allergen.name
-    : `Allergen ${code}`;
+    : `${$t.allergenLabel} ${code}`;
   $: tooltipText = info
     ? $lang === 'cs'
       ? info.subTypeCZ || info.allergen.nameCZ

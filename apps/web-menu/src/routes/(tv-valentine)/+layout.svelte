@@ -5,6 +5,7 @@
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
+	import { t, lang } from '$lib/i18n/store';
 
 	let currentTime = '';
 
@@ -26,12 +27,15 @@
 		return () => clearInterval(interval);
 	});
 
-	function formatDateRange(start: string, end: string): string {
+	function formatDateRange(start: string, end: string, l: 'cs' | 'en'): string {
 		const s = new Date(start);
 		const e = new Date(end);
-		const monthCS = s.toLocaleString('cs-CZ', { month: 'long' });
-		const monthEN = s.toLocaleString('en-US', { month: 'short' });
-		return `${s.getDate()}.–${e.getDate()}. ${monthCS} / ${monthEN} ${s.getDate()}–${e.getDate()}`;
+		if (l === 'cs') {
+			const month = s.toLocaleString('cs-CZ', { month: 'long' });
+			return `${s.getDate()}.–${e.getDate()}. ${month}`;
+		}
+		const month = s.toLocaleString('en-US', { month: 'short' });
+		return `${month} ${s.getDate()}–${e.getDate()}`;
 	}
 </script>
 
@@ -49,7 +53,7 @@
 					<h1 class="v-brand-name">
 						FULALA.CZ <span class="v-tiger">🐯</span><span class="v-heart">♥</span>
 					</h1>
-					<p class="v-greeting">♥ Šťastný Valentýn / Happy Valentine's Day ♥</p>
+					<p class="v-greeting">♥ {$t.tvValentineGreeting} ♥</p>
 				</div>
 				{#if currentTime}
 					<time class="v-clock">{currentTime}</time>
@@ -57,12 +61,12 @@
 			</div>
 			{#if $schedule}
 				<div class="v-schedule">
-					<span class="v-schedule-week">Týden / Week #{$schedule.weekNumber}</span>
+					<span class="v-schedule-week">{$t.tvScheduleWeek} #{$schedule.weekNumber}</span>
 					<span class="v-schedule-sep">♥</span>
 					<span class="v-schedule-period">{$schedule.monthLabel} {$schedule.year}</span>
 					{#if $schedule.startDate && $schedule.endDate}
 						<span class="v-schedule-sep">♥</span>
-						<span class="v-schedule-dates">{formatDateRange($schedule.startDate, $schedule.endDate)}</span>
+						<span class="v-schedule-dates">{formatDateRange($schedule.startDate, $schedule.endDate, $lang)}</span>
 					{/if}
 				</div>
 			{/if}

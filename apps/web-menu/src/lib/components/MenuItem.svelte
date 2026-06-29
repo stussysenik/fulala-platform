@@ -85,7 +85,7 @@
 	class:animate-in={visible}
 	data-available={item.isAvailable}
 	data-testid="menu-item"
-	aria-label="{item.name}, {formatPriceLabel(item.price)}{item.isAvailable ? '' : ', currently unavailable'}"
+	aria-label="{item.name}, {formatPriceLabel(item.price)}{item.isAvailable ? '' : `, ${$t.itemUnavailable}`}"
 	style="--stagger: {item.sortOrder * 50}ms"
 >
 	{#if showImage && item.imageUrl}

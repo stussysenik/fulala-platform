@@ -2,6 +2,7 @@
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
+	import { t, lang } from '$lib/i18n/store';
 
 	const customerInfo = browser ? useQuery(api.settings.getCustomerInfo, {}) : null;
 
@@ -39,7 +40,7 @@
 </script>
 
 <svelte:head>
-	<title>FULALA.CZ | Info & Nápoje / Drinks ♥</title>
+	<title>FULALA.CZ | {$t.tvInfoTitle} ♥</title>
 </svelte:head>
 
 <div class="vi-info-page">
@@ -78,16 +79,12 @@
 						</div>
 						<div class="vi-info-card-content">
 							<div class="vi-info-card-title">
-								{section.titleLocal || section.title}
-								{#if section.titleLocal}
-									<span class="vi-info-card-title-en">/ {section.title}</span>
-								{/if}
+								{$lang === 'cs' ? (section.titleLocal || section.title) : section.title}
 							</div>
 							<div class="vi-info-card-desc">
-								{section.descriptionLocal || section.description}
-								{#if section.descriptionLocal && section.description}
-									<span class="vi-info-card-desc-en">/ {section.description}</span>
-								{/if}
+								{$lang === 'cs'
+									? (section.descriptionLocal || section.description)
+									: section.description}
 							</div>
 						</div>
 					</div>

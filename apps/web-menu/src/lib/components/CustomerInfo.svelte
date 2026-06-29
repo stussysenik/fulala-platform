@@ -32,7 +32,7 @@
 </script>
 
 {#if $customerInfo?.sections?.length}
-  <section class="customer-info" aria-label="Customer information">
+  <section class="customer-info" aria-label={$t.customerInfoLabel}>
     <h3 class="info-title">{$t.info}</h3>
     <div class="info-grid">
       {#each $customerInfo.sections as section}

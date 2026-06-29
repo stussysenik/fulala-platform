@@ -4,6 +4,7 @@
 	import { api } from '../../../../convex/_generated/api';
 	import { onMount } from 'svelte';
 	import type { ComponentType } from 'svelte';
+	import { t } from '$lib/i18n/store';
 
 	// Dynamically import LayoutRenderer only in browser
 	let LayoutRenderer: ComponentType | null = null;

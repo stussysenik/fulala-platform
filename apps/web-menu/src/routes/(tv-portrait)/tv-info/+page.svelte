@@ -14,6 +14,7 @@
 	import { api } from '../../../../convex/_generated/api';
 	import SectionRenderer from '$lib/components/sections/SectionRenderer.svelte';
 	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
+	import { t } from '$lib/i18n/store';
 
 	const SLUG = 'tv-info';
 
@@ -34,7 +35,7 @@
 </script>
 
 <svelte:head>
-	<title>FULALA.CZ | Info & Nápoje / Drinks</title>
+	<title>FULALA.CZ | {$t.tvInfoTitle}</title>
 </svelte:head>
 
 <div class="tv-info-page">

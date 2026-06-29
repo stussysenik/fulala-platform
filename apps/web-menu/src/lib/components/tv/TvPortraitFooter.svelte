@@ -1,13 +1,10 @@
 <script lang="ts">
-	// Bilingual footer — show both Czech and English prices note
+	// Footer prices note — rendered in the active signage language ($lang).
+	import { t } from '$lib/i18n/store';
 </script>
 
 <footer class="tv-footer">
-	<p class="tv-footer-note">
-		Ceny v Kč. Všechny ceny jsou včetně DPH.
-		<span class="tv-footer-sep">/</span>
-		Prices in CZK. All prices include VAT.
-	</p>
+	<p class="tv-footer-note">{$t.tvFooterPrices}</p>
 </footer>
 
 <style>
@@ -24,10 +21,5 @@
 		font-size: var(--tv-footer-size, 24px);
 		color: var(--color-text-muted, #6B6B6B);
 		line-height: 1.4;
-	}
-
-	.tv-footer-sep {
-		opacity: 0.3;
-		margin: 0 8px;
 	}
 </style>

@@ -3,6 +3,7 @@
 	import BilingualName from '../atoms/BilingualName.svelte';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import PriceTag from '../atoms/PriceTag.svelte';
+	import { t } from '$lib/i18n/store';
 	import type { Doc } from '../../../../convex/_generated/dataModel';
 
 	export let item: Doc<'menuItems'>;
@@ -43,20 +44,20 @@
 					</span>
 				{/if}
 				{#if item.isFeatured}
-					<span class="tv-tag tv-tag-featured">Doporučujeme</span>
+					<span class="tv-tag tv-tag-featured">{$t.tvTagFeatured}</span>
 				{/if}
 				{#if item.isSweet}
-					<span class="tv-tag tv-tag-sweet">Sladké / Sweet</span>
+					<span class="tv-tag tv-tag-sweet">{$t.tvTagSweet}</span>
 				{/if}
 				{#if item.isGlutenFree}
-					<span class="tv-tag tv-tag-gf">Bezlepkové / GF</span>
+					<span class="tv-tag tv-tag-gf">{$t.tvTagGlutenFree}</span>
 				{/if}
 			</div>
 		{/if}
 	</div>
 
 	{#if !item.isAvailable}
-		<div class="tv-item-unavailable">VYPRODÁNO / SOLD OUT</div>
+		<div class="tv-item-unavailable">{$t.tvSoldOut}</div>
 	{/if}
 </article>
 

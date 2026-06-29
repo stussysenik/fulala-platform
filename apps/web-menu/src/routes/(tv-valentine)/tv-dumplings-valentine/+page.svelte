@@ -11,6 +11,7 @@
 	import { api } from '../../../../convex/_generated/api';
 	import SectionRenderer from '$lib/components/sections/SectionRenderer.svelte';
 	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
+	import { t } from '$lib/i18n/store';
 
 	const SLUG = 'tv-dumplings';
 
@@ -29,7 +30,7 @@
 </script>
 
 <svelte:head>
-	<title>FULALA.CZ | Parní Knedlíčky / Steamed Dumplings ♥</title>
+	<title>FULALA.CZ | {$t.tvDumplingsTitle} ♥</title>
 </svelte:head>
 
 <div class="tv-dumplings-valentine">

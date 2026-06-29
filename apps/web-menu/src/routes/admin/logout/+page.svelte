@@ -5,6 +5,7 @@
   import { useMutation } from '$lib/convex';
   import { adminSession, clearSession } from '$lib/auth/session';
   import { get } from 'svelte/store';
+  import { t } from '$lib/i18n/store';
 
   const logout = useMutation(api.auth.logout);
 
@@ -24,5 +25,5 @@
 </script>
 
 <p style="padding:2rem;font-family:Inter,system-ui,sans-serif;color:#6B6B6B;">
-  Signing out…
+  {$t.adminLogoutPageSigningOut}
 </p>

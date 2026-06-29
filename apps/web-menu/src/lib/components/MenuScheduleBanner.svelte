@@ -31,7 +31,7 @@
 </script>
 
 {#if $schedule}
-  <div class="schedule-banner" aria-label="Menu schedule">
+  <div class="schedule-banner" aria-label={$t.scheduleLabel}>
     <span class="schedule-week">{$t.schedulePrefix} #{$schedule.weekNumber}</span>
     <span class="schedule-separator">·</span>
     <span class="schedule-period">{formatMonth($schedule.monthLabel, $lang)} {$schedule.year}</span>

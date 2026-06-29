@@ -2,6 +2,7 @@
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
+	import { t, lang } from '$lib/i18n/store';
 
 	export let currentTime: string = '';
 	/** Holiday decor: extra emoji after the brand while a holiday is enabled. */
@@ -9,12 +10,17 @@
 
 	const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
 
-	function formatDateRange(start: string, end: string): string {
+	// Date range in the active signage language: "10.–16. června" (cs) vs
+	// "Jun 10–16" (en).
+	function formatDateRange(start: string, end: string, l: 'cs' | 'en'): string {
 		const s = new Date(start);
 		const e = new Date(end);
-		const monthCS = s.toLocaleString('cs-CZ', { month: 'long' });
-		const monthEN = s.toLocaleString('en-US', { month: 'short' });
-		return `${s.getDate()}.–${e.getDate()}. ${monthCS} / ${monthEN} ${s.getDate()}–${e.getDate()}`;
+		if (l === 'cs') {
+			const month = s.toLocaleString('cs-CZ', { month: 'long' });
+			return `${s.getDate()}.–${e.getDate()}. ${month}`;
+		}
+		const month = s.toLocaleString('en-US', { month: 'short' });
+		return `${month} ${s.getDate()}–${e.getDate()}`;
 	}
 </script>
 
@@ -32,12 +38,12 @@
 	</div>
 	{#if $schedule}
 		<div class="tv-schedule">
-			<span class="tv-schedule-week">Týden / Week #{$schedule.weekNumber}</span>
+			<span class="tv-schedule-week">{$t.tvScheduleWeek} #{$schedule.weekNumber}</span>
 			<span class="tv-schedule-sep">·</span>
 			<span class="tv-schedule-period">{$schedule.monthLabel} {$schedule.year}</span>
 			{#if $schedule.startDate && $schedule.endDate}
 				<span class="tv-schedule-sep">·</span>
-				<span class="tv-schedule-dates">{formatDateRange($schedule.startDate, $schedule.endDate)}</span>
+				<span class="tv-schedule-dates">{formatDateRange($schedule.startDate, $schedule.endDate, $lang)}</span>
 			{/if}
 		</div>
 	{/if}

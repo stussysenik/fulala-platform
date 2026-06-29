@@ -1,50 +1,19 @@
-export type Lang = 'en' | 'cs';
+// Single flat CZ/EN dictionary, composed from per-surface source files in
+// ./strings so multiple sweeps can add keys without colliding. Consumers read a
+// flat `$t.<key>` (see store.ts) — the namespacing is only at the source level.
+import { common } from "./strings/common";
+import { menu } from "./strings/menu";
+import { order } from "./strings/order";
+import { tv } from "./strings/tv";
+import { admin } from "./strings/admin";
 
-export interface TranslationStrings {
-  // UI chrome
-  allergens: string;
-  allergensSubtitle: string;
-  info: string;
-  loading: string;
-  soldOut: string;
-  featured: string;
-  sweet: string;
-  glutenFree: string;
-  week: string;
-  pricesNote: string;
-  // Language toggle
-  langLabel: string;
-  // Schedule
-  schedulePrefix: string;
-}
+export type Lang = "en" | "cs";
 
-export const translations: Record<Lang, TranslationStrings> = {
-  en: {
-    allergens: 'Allergens',
-    allergensSubtitle: 'EU Regulation No. 1169/2011',
-    info: 'Info',
-    loading: 'Loading menu...',
-    soldOut: 'Sold Out',
-    featured: 'Featured',
-    sweet: 'Sweet',
-    glutenFree: 'GF',
-    week: 'Week',
-    pricesNote: 'Prices in CZK. All prices include VAT.',
-    langLabel: 'CZ',
-    schedulePrefix: 'Week',
-  },
-  cs: {
-    allergens: 'Alergeny',
-    allergensSubtitle: 'Nařízení EU č. 1169/2011',
-    info: 'Informace',
-    loading: 'Načítání menu...',
-    soldOut: 'Vyprodáno',
-    featured: 'Doporučujeme',
-    sweet: 'Sladké',
-    glutenFree: 'BL',
-    week: 'Týden',
-    pricesNote: 'Ceny v Kč. Všechny ceny jsou včetně DPH.',
-    langLabel: 'EN',
-    schedulePrefix: 'Týden',
-  },
-};
+export const translations = {
+  en: { ...common.en, ...menu.en, ...order.en, ...tv.en, ...admin.en },
+  cs: { ...common.cs, ...menu.cs, ...order.cs, ...tv.cs, ...admin.cs },
+} as const;
+
+// The key set is inferred from the composed English dictionary. Keep cs + en
+// symmetric in every strings/*.ts file or this type drifts from reality.
+export type TranslationStrings = (typeof translations)["en"];

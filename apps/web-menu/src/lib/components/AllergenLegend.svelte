@@ -3,7 +3,7 @@
   import { lang, t } from '$lib/i18n/store';
 </script>
 
-<section class="allergen-legend" aria-label="Allergen legend">
+<section class="allergen-legend" aria-label={$t.allergenLegendLabel}>
   <h3 class="legend-title">{$t.allergens}</h3>
   <div class="legend-grid">
     {#each EU_ALLERGENS as allergen}
