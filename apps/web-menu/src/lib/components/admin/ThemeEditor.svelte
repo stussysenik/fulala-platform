@@ -9,6 +9,8 @@
   import { browser } from "$app/environment";
   import { useAction } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
+  import { t } from "$lib/i18n/store";
+  import { get } from "svelte/store";
 
   export let theme: ThemeConfig;
 
@@ -27,7 +29,7 @@
     try {
       const rates = await refreshRates?.();
       if (!rates) {
-        throw new Error("Rates endpoint unavailable.");
+        throw new Error(get(t).atThemeRatesUnavailable);
       }
       // Update the local theme with new rates
       updateTheme({
@@ -39,7 +41,7 @@
       ratesLastUpdated = new Date().toLocaleTimeString();
     } catch (error) {
       console.error("Failed to fetch exchange rates:", error);
-      alert("Failed to fetch exchange rates. Please try again.");
+      alert(get(t).atThemeRatesFetchFailed);
     } finally {
       isLoadingRates = false;
     }
@@ -153,54 +155,54 @@
       class:active={activeTab === "colors"}
       on:click={() => (activeTab = "colors")}
     >
-      Colors
+      {$t.atThemeTabColors}
     </button>
     <button
       class="tab"
       class:active={activeTab === "typography"}
       on:click={() => (activeTab = "typography")}
     >
-      Typography
+      {$t.atThemeTabTypography}
     </button>
     <button
       class="tab"
       class:active={activeTab === "display"}
       on:click={() => (activeTab = "display")}
     >
-      Display
+      {$t.atThemeTabDisplay}
     </button>
     <button
       class="tab"
       class:active={activeTab === "currency"}
       on:click={() => (activeTab = "currency")}
     >
-      Currency
+      {$t.atThemeTabCurrency}
     </button>
   </div>
 
   <div class="tab-content">
     {#if activeTab === "colors"}
       <div class="colors-panel">
-        <h3 class="panel-title">Colors</h3>
+        <h3 class="panel-title">{$t.atThemeTabColors}</h3>
 
         <div class="color-section">
-          <h4 class="section-title">Text Colors</h4>
+          <h4 class="section-title">{$t.atThemeTextColors}</h4>
           <div class="color-grid">
             <ColorPicker
               value={theme.colors.text}
-              label="Primary Text"
+              label={$t.atThemeColPrimaryText}
               contrastWith={theme.colors.background}
               on:change={(e) => updateColors("text", e.detail)}
             />
             <ColorPicker
               value={theme.colors.textMuted}
-              label="Muted Text"
+              label={$t.atThemeColMutedText}
               contrastWith={theme.colors.background}
               on:change={(e) => updateColors("textMuted", e.detail)}
             />
             <ColorPicker
               value={theme.colors.price}
-              label="Price"
+              label={$t.atThemeColPrice}
               contrastWith={theme.colors.background}
               on:change={(e) => updateColors("price", e.detail)}
             />
@@ -208,43 +210,43 @@
         </div>
 
         <div class="color-section">
-          <h4 class="section-title">Background Colors</h4>
+          <h4 class="section-title">{$t.atThemeBgColors}</h4>
           <div class="color-grid">
             <ColorPicker
               value={theme.colors.background}
-              label="Background"
+              label={$t.atThemeColBackground}
               on:change={(e) => updateColors("background", e.detail)}
             />
             <ColorPicker
               value={theme.colors.surface}
-              label="Surface"
+              label={$t.atThemeColSurface}
               on:change={(e) => updateColors("surface", e.detail)}
             />
             <ColorPicker
               value={theme.colors.border}
-              label="Border"
+              label={$t.atThemeColBorder}
               on:change={(e) => updateColors("border", e.detail)}
             />
           </div>
         </div>
 
         <div class="color-section">
-          <h4 class="section-title">Accent & Status Colors</h4>
+          <h4 class="section-title">{$t.atThemeAccentColors}</h4>
           <div class="color-grid">
             <ColorPicker
               value={theme.colors.accent}
-              label="Accent"
+              label={$t.atThemeColAccent}
               contrastWith={theme.colors.background}
               on:change={(e) => updateColors("accent", e.detail)}
             />
             <ColorPicker
               value={theme.colors.available}
-              label="Available"
+              label={$t.atThemeColAvailable}
               on:change={(e) => updateColors("available", e.detail)}
             />
             <ColorPicker
               value={theme.colors.unavailable}
-              label="Unavailable"
+              label={$t.atThemeColUnavailable}
               on:change={(e) => updateColors("unavailable", e.detail)}
             />
           </div>
@@ -259,10 +261,10 @@
       />
     {:else if activeTab === "display"}
       <div class="display-panel">
-        <h3 class="panel-title">Display Settings</h3>
+        <h3 class="panel-title">{$t.atThemeDisplaySettings}</h3>
 
         <div class="display-section">
-          <h4 class="section-title">Price Display</h4>
+          <h4 class="section-title">{$t.atThemePriceDisplay}</h4>
           <div class="fields">
             <label class="checkbox-field">
               <input
@@ -271,26 +273,26 @@
                 on:change={(e) =>
                   updateDisplay("showCurrencySymbol", e.currentTarget.checked)}
               />
-              <span>Show currency symbol ($)</span>
-              <span class="hint">Research shows ~8% higher spending without $</span>
+              <span>{$t.atThemeShowSymbol}</span>
+              <span class="hint">{$t.atThemeShowSymbolHint}</span>
             </label>
 
             <label class="field">
-              <span class="field-label">Price Alignment</span>
+              <span class="field-label">{$t.atThemePriceAlign}</span>
               <select
                 value={theme.display.priceAlignment}
                 on:change={(e) => updateDisplay("priceAlignment", e.currentTarget.value)}
               >
-                <option value="left">Left</option>
-                <option value="right">Right</option>
-                <option value="dots">With Dots (...)</option>
+                <option value="left">{$t.atThemeAlignLeft}</option>
+                <option value="right">{$t.atThemeAlignRight}</option>
+                <option value="dots">{$t.atThemeAlignDots}</option>
               </select>
             </label>
           </div>
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">Images</h4>
+          <h4 class="section-title">{$t.atThemeImages}</h4>
           <div class="fields">
             <label class="checkbox-field">
               <input
@@ -299,60 +301,60 @@
                 on:change={(e) =>
                   updateDisplay("showImages", e.currentTarget.checked)}
               />
-              <span>Show menu item images</span>
+              <span>{$t.atThemeShowImages}</span>
             </label>
 
             <label class="field">
-              <span class="field-label">Image Size</span>
+              <span class="field-label">{$t.atThemeImageSize}</span>
               <select
                 value={theme.display.imageSize}
                 on:change={(e) => updateDisplay("imageSize", e.currentTarget.value)}
                 disabled={!theme.display.showImages}
               >
-                <option value="small">Small (60px)</option>
-                <option value="medium">Medium (100px)</option>
-                <option value="large">Large (150px)</option>
+                <option value="small">{$t.atThemeImgSmall}</option>
+                <option value="medium">{$t.atThemeImgMedium}</option>
+                <option value="large">{$t.atThemeImgLarge}</option>
               </select>
             </label>
           </div>
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">Spacing</h4>
+          <h4 class="section-title">{$t.atThemeSpacing}</h4>
           <div class="fields">
             <label class="field">
-              <span class="field-label">Item Gap</span>
+              <span class="field-label">{$t.atThemeItemGap}</span>
               <select
                 value={theme.spacing.itemGap}
                 on:change={(e) => updateSpacing("itemGap", e.currentTarget.value)}
               >
-                <option value="0.5rem">Compact</option>
-                <option value="1rem">Normal</option>
-                <option value="1.5rem">Relaxed</option>
-                <option value="2rem">Spacious</option>
+                <option value="0.5rem">{$t.atThemeCompact}</option>
+                <option value="1rem">{$t.atThemeNormal}</option>
+                <option value="1.5rem">{$t.atThemeRelaxed}</option>
+                <option value="2rem">{$t.atThemeSpacious}</option>
               </select>
             </label>
 
             <label class="field">
-              <span class="field-label">Category Gap</span>
+              <span class="field-label">{$t.atThemeCategoryGap}</span>
               <select
                 value={theme.spacing.categoryGap}
                 on:change={(e) => updateSpacing("categoryGap", e.currentTarget.value)}
               >
-                <option value="1rem">Compact</option>
-                <option value="2rem">Normal</option>
-                <option value="3rem">Relaxed</option>
-                <option value="4rem">Spacious</option>
+                <option value="1rem">{$t.atThemeCompact}</option>
+                <option value="2rem">{$t.atThemeNormal}</option>
+                <option value="3rem">{$t.atThemeRelaxed}</option>
+                <option value="4rem">{$t.atThemeSpacious}</option>
               </select>
             </label>
           </div>
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">TV Display</h4>
+          <h4 class="section-title">{$t.atThemeTvDisplay}</h4>
           <div class="fields">
             <label class="field">
-              <span class="field-label">Scale Factor: {theme.tv.scaleFactor}x</span>
+              <span class="field-label">{$t.atThemeScaleFactor} {theme.tv.scaleFactor}x</span>
               <input
                 type="range"
                 min="1"
@@ -364,14 +366,14 @@
             </label>
 
             <label class="field">
-              <span class="field-label">Column Count</span>
+              <span class="field-label">{$t.atThemeColumnCount}</span>
               <select
                 value={theme.tv.columnCount}
                 on:change={(e) => updateTv("columnCount", parseInt(e.currentTarget.value))}
               >
-                <option value={2}>2 Columns</option>
-                <option value={3}>3 Columns</option>
-                <option value={4}>4 Columns</option>
+                <option value={2}>{$t.atTheme2Col}</option>
+                <option value={3}>{$t.atTheme3Col}</option>
+                <option value={4}>{$t.atTheme4Col}</option>
               </select>
             </label>
           </div>
@@ -379,13 +381,13 @@
       </div>
     {:else if activeTab === "currency"}
       <div class="currency-panel">
-        <h3 class="panel-title">Currency Settings</h3>
+        <h3 class="panel-title">{$t.atThemeCurrencySettings}</h3>
 
         <div class="display-section">
-          <h4 class="section-title">Base Currency</h4>
+          <h4 class="section-title">{$t.atThemeBaseCurrency}</h4>
           <div class="fields">
             <label class="field">
-              <span class="field-label">Prices are stored in</span>
+              <span class="field-label">{$t.atThemePricesStoredIn}</span>
               <select
                 value={theme.currency.baseCurrency}
                 on:change={handleBaseCurrencyChange}
@@ -394,14 +396,14 @@
                   <option value={currency}>{currency} - {getCurrencyName(currency)}</option>
                 {/each}
               </select>
-              <span class="hint">All menu item prices should be entered in this currency</span>
+              <span class="hint">{$t.atThemeBaseCurrencyHint}</span>
             </label>
           </div>
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">Display Currencies</h4>
-          <p class="section-hint">Select which currencies to show to customers</p>
+          <h4 class="section-title">{$t.atThemeDisplayCurrencies}</h4>
+          <p class="section-hint">{$t.atThemeDisplayCurrenciesHint}</p>
           <div class="currency-checkboxes">
             {#each allCurrencies as currency}
               <label class="checkbox-field currency-checkbox">
@@ -420,7 +422,7 @@
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">Display Mode</h4>
+          <h4 class="section-title">{$t.atThemeDisplayModeTitle}</h4>
           <div class="radio-group">
             <label class="radio-field">
               <input
@@ -431,8 +433,8 @@
                 on:change={() => updateCurrency("displayMode", "multi")}
               />
               <span class="radio-content">
-                <strong>Multi</strong>
-                <span class="radio-hint">Show all currencies inline (e.g., 250 Kč · €10 · $11)</span>
+                <strong>{$t.atThemeModeMulti}</strong>
+                <span class="radio-hint">{$t.atThemeModeMultiHint}</span>
               </span>
             </label>
             <label class="radio-field">
@@ -444,8 +446,8 @@
                 on:change={() => updateCurrency("displayMode", "single")}
               />
               <span class="radio-content">
-                <strong>Single</strong>
-                <span class="radio-hint">Show only the first selected currency</span>
+                <strong>{$t.atThemeModeSingle}</strong>
+                <span class="radio-hint">{$t.atThemeModeSingleHint}</span>
               </span>
             </label>
             <label class="radio-field">
@@ -457,16 +459,16 @@
                 on:change={() => updateCurrency("displayMode", "toggle")}
               />
               <span class="radio-content">
-                <strong>Toggle</strong>
-                <span class="radio-hint">Customers can click to cycle through currencies</span>
+                <strong>{$t.atThemeModeToggle}</strong>
+                <span class="radio-hint">{$t.atThemeModeToggleHint}</span>
               </span>
             </label>
           </div>
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">Exchange Rates</h4>
-          <p class="section-hint">Set conversion rates from {theme.currency.baseCurrency}</p>
+          <h4 class="section-title">{$t.atThemeExchangeRates}</h4>
+          <p class="section-hint">{$t.atThemeSetRatesFrom} {theme.currency.baseCurrency}</p>
           <div class="rates-grid">
             {#each allCurrencies as currency}
               {#if currency !== theme.currency.baseCurrency}
@@ -499,19 +501,19 @@
               data-testid="fetch-rates-btn"
             >
               {#if isLoadingRates}
-                Fetching...
+                {$t.atThemeFetching}
               {:else}
-                Fetch Latest Rates
+                {$t.atThemeFetchRates}
               {/if}
             </button>
             {#if ratesLastUpdated}
-              <span class="rates-updated">Updated at {ratesLastUpdated}</span>
+              <span class="rates-updated">{$t.atThemeUpdatedAt} {ratesLastUpdated}</span>
             {/if}
           </div>
         </div>
 
         <div class="display-section">
-          <h4 class="section-title">Formatting Options</h4>
+          <h4 class="section-title">{$t.atThemeFormattingOptions}</h4>
           <div class="fields">
             <label class="checkbox-field">
               <input
@@ -519,7 +521,7 @@
                 checked={theme.currency.showSymbols}
                 on:change={(e) => updateCurrency("showSymbols", e.currentTarget.checked)}
               />
-              <span>Show currency symbols (€, $, Kč, ¥)</span>
+              <span>{$t.atThemeShowSymbolsMulti}</span>
             </label>
 
             <label class="checkbox-field">
@@ -528,8 +530,8 @@
                 checked={theme.currency.compactMode}
                 on:change={(e) => updateCurrency("compactMode", e.currentTarget.checked)}
               />
-              <span>Compact mode (no decimals where appropriate)</span>
-              <span class="hint">CZK and CNY naturally have no decimals; EUR and USD will also hide .00</span>
+              <span>{$t.atThemeCompactMode}</span>
+              <span class="hint">{$t.atThemeCompactHint}</span>
             </label>
           </div>
         </div>

@@ -3,6 +3,7 @@
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
   import SectionComposer from "$lib/components/admin/SectionComposer.svelte";
+  import { t } from "$lib/i18n/store";
 
   // In-page composer: clicking "Compose sections" splits this page into a
   // cards rail + composer panel (CSS grid) — no navigation, the live
@@ -12,53 +13,53 @@
 
   // Single source of truth for every display page the admin manages.
   // Slugs are the keys used in the siteSettings "page-settings" map.
-  const MANAGED_PAGES = [
+  $: MANAGED_PAGES = [
     {
       slug: "tv-dumplings",
-      title: "TV — Dumplings",
-      subtitle: "Parní knedlíčky / Steamed dumplings screen",
+      title: $t.acDispTvDumplingsTitle,
+      subtitle: $t.acDispTvDumplingsSub,
       href: "/tv-dumplings",
       editHref: "/admin/menu",
-      editLabel: "Edit dumpling items",
+      editLabel: $t.acDispTvDumplingsEdit,
       toggles: ["showImages", "showChinese", "showAllergens"] as const,
       composable: true, // renders from a published section config
     },
     {
       slug: "tv-noodles",
-      title: "TV — Noodles",
-      subtitle: "Polévky s nudlemi / Noodle soups screen",
+      title: $t.acDispTvNoodlesTitle,
+      subtitle: $t.acDispTvNoodlesSub,
       href: "/tv-noodles",
       editHref: "/admin/menu",
-      editLabel: "Edit noodle items",
+      editLabel: $t.acDispTvNoodlesEdit,
       toggles: ["showImages", "showChinese", "showAllergens"] as const,
       composable: true, // renders from a published section config
     },
     {
       slug: "tv-info",
-      title: "TV — Info & Drinks",
-      subtitle: "Discounts, extras and drinks screen",
+      title: $t.acDispTvInfoTitle,
+      subtitle: $t.acDispTvInfoSub,
       href: "/tv-info",
       editHref: "/admin/schedule",
-      editLabel: "Edit schedule",
+      editLabel: $t.acDispTvInfoEdit,
       toggles: ["showImages", "showChinese"] as const,
       composable: true, // renders from a published section config
     },
     {
       slug: "home",
-      title: "Digital Menu (home)",
-      subtitle: "Mobile / web menu at the root URL",
+      title: $t.acDispHomeTitle,
+      subtitle: $t.acDispHomeSub,
       href: "/",
       editHref: "/admin/menu",
-      editLabel: "Edit menu items",
+      editLabel: $t.acDispHomeEdit,
       toggles: ["showImages", "showChinese", "showAllergens"] as const,
     },
   ];
 
-  const TOGGLE_LABELS: Record<string, string> = {
-    showImages: "Show images",
-    showChinese: "Show Chinese names",
-    showAllergens: "Show allergens",
-  };
+  $: TOGGLE_LABELS = {
+    showImages: $t.acDispShowImages,
+    showChinese: $t.acDispShowChinese,
+    showAllergens: $t.acDispShowAllergens,
+  } as Record<string, string>;
 
   const pageSettings = browser ? useQuery(api.settings.getPageSettings, {}) : null;
   const updatePageSetting = browser ? useAdminMutation(api.settings.updatePageSetting) : null;
@@ -94,14 +95,14 @@
 
 <div class="displays-admin" class:split={composing !== null}>
   <header class="page-header">
-    <h1>Displays</h1>
+    <h1>{$t.acDispTitle}</h1>
     <p class="subtitle">
-      Manage each screen individually — changes apply live to open displays.
+      {$t.acDispSubtitle}
     </p>
   </header>
 
   <div class="cards-rail">
-  {#each [{ title: "Active displays", pages: activePages, off: false }, { title: "Switched off", pages: hiddenPages, off: true }] as group (group.title)}
+  {#each [{ title: $t.acDispActive, pages: activePages, off: false }, { title: $t.acDispOff, pages: hiddenPages, off: true }] as group (group.title)}
     {#if group.pages.length > 0}
       <h2 class="group-title" class:group-off={group.off}>{group.title}</h2>
       <div class="display-grid" class:grid-off={group.off}>
@@ -117,14 +118,14 @@
 
         {#if p.slug.startsWith("tv-")}
           <label class="toggle-row master-row">
-            <span class="toggle-label master-label">Display on</span>
+            <span class="toggle-label master-label">{$t.acDispDisplayOn}</span>
             <button
               type="button"
               class="switch"
               class:on={displayOn(settingsMap, p.slug)}
               role="switch"
               aria-checked={displayOn(settingsMap, p.slug)}
-              aria-label={`Display on — ${p.title}`}
+              aria-label={`${$t.acDispDisplayOn} — ${p.title}`}
               on:click={() => toggle(p.slug, "isActive")}
             >
               <span class="knob"></span>
@@ -153,7 +154,7 @@
 
         <div class="card-actions">
           <a class="action" href={p.href} target="_blank" rel="noopener">
-            Open page ↗
+            {$t.acDispOpenPage}
           </a>
           <a class="action" href={p.editHref}>{p.editLabel}</a>
           {#if "composable" in p && p.composable}
@@ -163,10 +164,10 @@
               class:action-active={composing === p.slug}
               on:click={() => (composing = composing === p.slug ? null : p.slug)}
             >
-              {composing === p.slug ? "Close composer" : "Compose sections"}
+              {composing === p.slug ? $t.acDispCloseComposer : $t.acDispComposeSections}
             </button>
             <a class="action" href={`/admin/displays/compose/${p.slug}`}>
-              Edit page ↗
+              {$t.acDispEditPage}
             </a>
           {/if}
         </div>
@@ -180,15 +181,15 @@
   {#if composing !== null}
     <aside class="composer-panel">
       <div class="composer-panel-head">
-        <h2>Compose — <code>/{composing}</code></h2>
+        <h2>{$t.acDispComposeHeading}<code>/{composing}</code></h2>
         <div class="composer-panel-actions">
           <a class="action" href={`/admin/displays/compose/${composing}`}>
-            Open edit page ↗
+            {$t.acDispOpenEditPage}
           </a>
           <button
             type="button"
             class="panel-close"
-            aria-label="Close composer"
+            aria-label={$t.acDispCloseComposer}
             on:click={() => (composing = null)}>✕</button
           >
         </div>

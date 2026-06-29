@@ -3,6 +3,7 @@
   import { useQuery } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
   import PrintableMenu from "$lib/components/print/PrintableMenu.svelte";
+  import { t } from "$lib/i18n/store";
 
   const fullMenu = browser ? useQuery(api.menu.getFullMenu, {}) : null;
   const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
@@ -31,9 +32,9 @@
 
 <div class="print-page">
   <div class="print-controls">
-    <h1>Print Menu</h1>
-    <p class="subtitle">Preview and print an A4 menu sheet</p>
-    <button class="btn-primary" on:click={handlePrint}>Print Menu</button>
+    <h1>{$t.atPrintTitle}</h1>
+    <p class="subtitle">{$t.atPrintSubtitle}</p>
+    <button class="btn-primary" on:click={handlePrint}>{$t.atPrintButton}</button>
   </div>
 
   <div class="print-preview">
@@ -44,7 +45,7 @@
         customerInfo={$customerInfo}
       />
     {:else}
-      <p class="loading">Loading menu...</p>
+      <p class="loading">{$t.atPrintLoading}</p>
     {/if}
   </div>
 </div>

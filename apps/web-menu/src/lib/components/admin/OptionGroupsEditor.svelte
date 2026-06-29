@@ -13,6 +13,7 @@
    * imports them, then required flags can be set per group.
    */
   import { createEventDispatcher } from 'svelte';
+  import { t } from '$lib/i18n/store';
   import {
     validateSelections,
     legacyToOptionGroups,
@@ -68,17 +69,15 @@
 </script>
 
 <div class="og-editor">
-  <h3>Order options</h3>
+  <h3>{$t.atOgTitle}</h3>
   <p class="og-desc">
-    Groups a customer picks from when ordering. <strong>Required</strong> groups
-    block add-to-cart until chosen; <strong>multi</strong> allows several picks
-    (add-ons).
+    {$t.atOgDesc1}<strong>{$t.atOgRequired}</strong>{$t.atOgDesc2}<strong>{$t.atOgMulti}</strong>{$t.atOgDesc3}
   </p>
 
   {#if optionGroups.length === 0 && legacyGroups.length > 0}
     <button type="button" class="og-import" on:click={importLegacy}>
-      Import {legacyGroups.length} group{legacyGroups.length === 1 ? '' : 's'} from
-      legacy modifiers ({legacyGroups.map((g) => g.key).join(', ')})
+      {$t.atOgImportLabel} {legacyGroups.length} {legacyGroups.length === 1 ? $t.atOgGroupOne : $t.atOgGroupMany}
+      {$t.atOgImportFromLegacy} ({legacyGroups.map((g) => g.key).join(', ')})
     </button>
   {/if}
 
@@ -89,7 +88,7 @@
         <input
           type="text"
           class="og-label"
-          placeholder="Label (optional)"
+          placeholder={$t.atOgLabelPlaceholder}
           value={group.label ?? ''}
           on:input={(e) => {
             group.label = e.currentTarget.value || undefined;
@@ -105,7 +104,7 @@
               emit();
             }}
           />
-          Required
+          {$t.atOgRequired}
         </label>
         <label class="og-flag">
           <input
@@ -116,21 +115,21 @@
               emit();
             }}
           />
-          Multi
+          {$t.atOgMultiLabel}
         </label>
         <button type="button" class="og-remove" on:click={() => removeGroup(index)}>
-          Remove
+          {$t.atOgRemove}
         </button>
       </div>
       <input
         type="text"
         class="og-values"
-        placeholder="Allowed values, comma-separated"
+        placeholder={$t.atOgValuesPlaceholder}
         value={group.values.join(', ')}
         on:change={(e) => setValues(group, e.currentTarget.value)}
       />
       {#if group.values.length === 0}
-        <p class="og-group-warn">No values — customers can't pick anything.</p>
+        <p class="og-group-warn">{$t.atOgNoValues}</p>
       {/if}
     </div>
   {/each}
@@ -138,23 +137,23 @@
   <div class="og-add">
     <input
       type="text"
-      placeholder="New group key (e.g. spiceLevel)"
+      placeholder={$t.atOgNewKeyPlaceholder}
       bind:value={newKey}
     />
     <button type="button" on:click={addGroup} disabled={!newKey.trim()}>
-      + Add group
+      {$t.atOgAddGroup}
     </button>
   </div>
 
   {#if optionGroups.length > 0}
     <div class="og-preview" class:og-preview-blocking={previewIssues.length > 0}>
       {#if previewIssues.length > 0}
-        Customer must choose before adding:
+        {$t.atOgMustChoose}
         <strong>
           {previewIssues.map((i) => i.groupKey).join(', ')}
         </strong>
       {:else}
-        All groups optional — customers can add this item straight away.
+        {$t.atOgAllOptional}
       {/if}
     </div>
   {/if}

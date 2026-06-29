@@ -2,6 +2,7 @@
   import { browser } from "$app/environment";
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
+  import { t } from "$lib/i18n/store";
 
   const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
   const updateSchedule = browser ? useAdminMutation(api.settings.updateMenuSchedule) : null;
@@ -32,43 +33,43 @@
 
 <div class="schedule-admin">
   <header class="page-header">
-    <h1>Menu Schedule</h1>
-    <p class="subtitle">Set the current menu week and date range</p>
+    <h1>{$t.acSchedTitle}</h1>
+    <p class="subtitle">{$t.acSchedSubtitle}</p>
   </header>
 
   <form class="schedule-form" on:submit|preventDefault={save}>
     <div class="form-row">
       <div class="field">
-        <label for="week">Week Number</label>
+        <label for="week">{$t.acSchedWeekNumber}</label>
         <input id="week" type="number" bind:value={weekNumber} min="1" max="53" />
       </div>
       <div class="field">
-        <label for="month">Month</label>
+        <label for="month">{$t.acSchedMonth}</label>
         <input id="month" type="text" bind:value={monthLabel} />
       </div>
       <div class="field">
-        <label for="year">Year</label>
+        <label for="year">{$t.acSchedYear}</label>
         <input id="year" type="number" bind:value={year} min="2024" max="2030" />
       </div>
     </div>
 
     <div class="form-row">
       <div class="field">
-        <label for="start">Start Date</label>
+        <label for="start">{$t.acSchedStartDate}</label>
         <input id="start" type="date" bind:value={startDate} />
       </div>
       <div class="field">
-        <label for="end">End Date</label>
+        <label for="end">{$t.acSchedEndDate}</label>
         <input id="end" type="date" bind:value={endDate} />
       </div>
     </div>
 
     <div class="preview">
-      Week #{weekNumber} — {monthLabel} {year} ({startDate} – {endDate})
+      {$t.acSchedWeekPrefix}{weekNumber} — {monthLabel} {year} ({startDate} – {endDate})
     </div>
 
     <button type="submit" class="btn-primary">
-      {saved ? 'Saved!' : 'Save Schedule'}
+      {saved ? $t.acSchedSaved : $t.acSchedSave}
     </button>
   </form>
 </div>

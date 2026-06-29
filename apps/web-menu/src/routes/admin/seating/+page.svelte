@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { t } from '$lib/i18n/store';
 	import QRCode from 'qrcode';
 	import { env as publicEnv } from '$env/dynamic/public';
 	import { useQuery, useAdminMutation } from '$lib/convex';
@@ -54,27 +55,27 @@
 	}
 </script>
 
-<svelte:head><title>Seating & QR · Fulala Admin</title></svelte:head>
+<svelte:head><title>{$t.aoSeatingDocTitle}</title></svelte:head>
 
 <div class="seating">
 	<header class="head">
 		<div>
-			<h1>Seating & QR</h1>
-			<p class="muted">{tables.length} tables · {codes.length} active codes</p>
-			<p class="muted small">Codes point to <code>{qrBase}/t/…</code></p>
+			<h1>{$t.aoSeatingTitle}</h1>
+			<p class="muted">{tables.length} {$t.aoSeatingTables} · {codes.length} {$t.aoSeatingActiveCodes}</p>
+			<p class="muted small">{$t.aoSeatingCodesPointTo} <code>{qrBase}/t/…</code></p>
 		</div>
 		<div class="actions">
 			{#if floors.length === 0}
-				<button class="btn" disabled={busy} on:click={() => run(seedSeating)}>Seed 2 floors / 12 tables</button>
+				<button class="btn" disabled={busy} on:click={() => run(seedSeating)}>{$t.aoSeatingSeed}</button>
 			{/if}
-			<button class="btn" disabled={busy} on:click={() => run(bulkGenerate)}>Generate missing QR</button>
-			<button class="btn btn-ghost" on:click={() => window.print()}>Print QR sheet</button>
+			<button class="btn" disabled={busy} on:click={() => run(bulkGenerate)}>{$t.aoSeatingGenMissing}</button>
+			<button class="btn btn-ghost" on:click={() => window.print()}>{$t.aoSeatingPrint}</button>
 		</div>
 	</header>
 
 	{#each floors as floor (floor._id)}
 		<section class="floor">
-			<h2 class="floor-name">{floor.name} <span class="muted">· {tablesOnFloor(floor._id).length} tables</span></h2>
+			<h2 class="floor-name">{floor.name} <span class="muted">· {tablesOnFloor(floor._id).length} {$t.aoSeatingTables}</span></h2>
 			<div class="grid">
 				{#each tablesOnFloor(floor._id) as table (table._id)}
 					{@const code = codeByTable.get(table._id)}
@@ -83,24 +84,24 @@
 							<span class="label">{table.label}</span>
 							<span class={statusBadge({ status: table.status })}>{table.status}</span>
 						</div>
-						<p class="muted small">Capacity {table.capacity}</p>
+						<p class="muted small">{$t.aoSeatingCapacity} {table.capacity}</p>
 
 						<div class="qr">
 							{#if code && qrSvgs[code.token]}
 								{@html qrSvgs[code.token]}
 							{:else}
-								<div class="qr-empty muted small">No active QR</div>
+								<div class="qr-empty muted small">{$t.aoSeatingNoQr}</div>
 							{/if}
 						</div>
 
 						{#if code}
-							<p class="muted small">v{code.version} · {code.scansCount} scans</p>
+							<p class="muted small">v{code.version} · {code.scansCount} {$t.aoSeatingScans}</p>
 							<div class="row">
-								<button class="btn btn-sm" disabled={busy} on:click={() => run(() => rotate?.({ tableId: table._id }))}>Rotate</button>
-								<button class="btn btn-sm btn-danger" disabled={busy} on:click={() => run(() => deactivate?.({ qrCodeId: code._id }))}>Deactivate</button>
+								<button class="btn btn-sm" disabled={busy} on:click={() => run(() => rotate?.({ tableId: table._id }))}>{$t.aoSeatingRotate}</button>
+								<button class="btn btn-sm btn-danger" disabled={busy} on:click={() => run(() => deactivate?.({ qrCodeId: code._id }))}>{$t.aoSeatingDeactivate}</button>
 							</div>
 						{:else}
-							<button class="btn btn-sm" disabled={busy} on:click={() => run(() => generateForTable?.({ tableId: table._id }))}>Generate QR</button>
+							<button class="btn btn-sm" disabled={busy} on:click={() => run(() => generateForTable?.({ tableId: table._id }))}>{$t.aoSeatingGenerateQr}</button>
 						{/if}
 					</article>
 				{/each}

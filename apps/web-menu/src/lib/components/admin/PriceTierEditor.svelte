@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte';
+  import { t } from '$lib/i18n/store';
 
   export let priceTiers: Array<{ quantity: string; price: number }> = [];
 
@@ -44,8 +45,8 @@
 </script>
 
 <section class="editor-section">
-  <h3>Price Tiers</h3>
-  <p class="section-desc">Set multiple quantity/price options shown on the TV display</p>
+  <h3>{$t.atTiersTitle}</h3>
+  <p class="section-desc">{$t.atTiersDesc}</p>
 
   {#if localTiers.length > 0}
     <div class="tiers-list">
@@ -54,7 +55,7 @@
           <input
             type="text"
             bind:value={tier.quantity}
-            placeholder="e.g. 6ks"
+            placeholder={$t.atTiersQtyPlaceholder}
             class="tier-qty-input"
             on:input={handleInput}
           />
@@ -62,7 +63,7 @@
             type="number"
             bind:value={tier.price}
             min="0"
-            placeholder="Price"
+            placeholder={$t.atTiersPricePlaceholder}
             class="tier-price-input"
             on:input={handleInput}
           />
@@ -71,7 +72,7 @@
             type="button"
             class="remove-btn"
             on:click={() => removeTier(index)}
-            title="Remove tier"
+            title={$t.atTiersRemove}
           >
             &times;
           </button>
@@ -82,7 +83,7 @@
 
   {#if availablePresets.length > 0}
     <div class="presets">
-      <span class="presets-label">Quick add:</span>
+      <span class="presets-label">{$t.atTiersQuickAdd}</span>
       {#each availablePresets as preset}
         <button
           type="button"
@@ -96,7 +97,7 @@
   {/if}
 
   <button type="button" class="add-tier-btn" on:click={addCustomTier}>
-    + Custom Tier
+    {$t.atTiersCustom}
   </button>
 </section>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n/store';
 	/**
 	 * Live menu-card preview — the right pane of every events form.
 	 *
@@ -28,9 +29,9 @@
 	$: totalValue = groups.flatMap((g) => g.items).reduce((sum, i) => sum + i.price, 0);
 </script>
 
-<aside class="menu-card" aria-label="Live menu preview">
+<aside class="menu-card" aria-label={$t.atCardAriaPreview}>
 	<div class="menu-card-brand">FULALA <span class="menu-card-tiger">🐯</span></div>
-	<h3 class="menu-card-title">{title || 'Untitled menu'}</h3>
+	<h3 class="menu-card-title">{title || $t.atCardUntitled}</h3>
 	{#if subtitle}
 		<p class="menu-card-subtitle">{subtitle}</p>
 	{/if}
@@ -39,7 +40,7 @@
 	{/if}
 
 	{#if groups.length === 0}
-		<p class="menu-card-empty">Pick dishes on the left — they appear here as the menu.</p>
+		<p class="menu-card-empty">{$t.atCardEmpty}</p>
 	{:else}
 		{#each groups as group (group.label)}
 			<div class="menu-card-group">
@@ -54,7 +55,7 @@
 			</div>
 		{/each}
 		<div class="menu-card-total">
-			<span>À la carte value</span>
+			<span>{$t.atCardAlacarteValue}</span>
 			<span>{totalValue} Kč</span>
 		</div>
 	{/if}

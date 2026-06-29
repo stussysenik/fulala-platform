@@ -7,6 +7,7 @@
   import { api } from "../../../../convex/_generated/api";
   import type { ThemeConfig } from "$lib/theme/defaults";
   import { defaultTheme, themePresets } from "$lib/theme/defaults";
+  import { t } from "$lib/i18n/store";
 
   // Get current theme from context
   const themeStore = getContext<Writable<ThemeConfig>>("theme");
@@ -71,9 +72,9 @@
     try {
       await updateThemeMutation?.({ theme: workingTheme });
       hasChanges = false;
-      showToast("Theme saved! Changes are now live on / and /tv", "success");
+      showToast($t.acThemeSaved, "success");
     } catch (error) {
-      showToast("Failed to save theme", "error");
+      showToast($t.acThemeSaveFailed, "error");
     } finally {
       saving = false;
     }
@@ -87,11 +88,12 @@
         name: presetName.trim(),
         theme: workingTheme,
       });
+      const savedName = presetName.trim();
       presetName = "";
       showSavePreset = false;
-      showToast(`Preset "${presetName}" saved!`, "success");
+      showToast(`${$t.acThemePresetSavedPre}${savedName}${$t.acThemePresetSavedPost}`, "success");
     } catch (error) {
-      showToast("Failed to save preset", "error");
+      showToast($t.acThemePresetSaveFailed, "error");
     } finally {
       saving = false;
     }
@@ -102,9 +104,9 @@
     try {
       await loadPresetMutation?.({ name });
       hasChanges = false;
-      showToast(`Preset "${name}" loaded!`, "success");
+      showToast(`${$t.acThemePresetSavedPre}${name}${$t.acThemePresetLoadedPost}`, "success");
     } catch (error) {
-      showToast("Failed to load preset", "error");
+      showToast($t.acThemePresetLoadFailed, "error");
     } finally {
       saving = false;
     }
@@ -115,7 +117,7 @@
     if (preset) {
       workingTheme = { ...preset };
       hasChanges = true;
-      showToast(`"${name}" preset applied. Save to make it live.`, "info");
+      showToast(`${$t.acThemeAppliedPre}${name}${$t.acThemeAppliedPost}`, "info");
     }
   }
 
@@ -124,9 +126,9 @@
     try {
       await resetThemeMutation?.({});
       hasChanges = false;
-      showToast("Theme reset to default!", "success");
+      showToast($t.acThemeResetDone, "success");
     } catch (error) {
-      showToast("Failed to reset theme", "error");
+      showToast($t.acThemeResetFailed, "error");
     } finally {
       saving = false;
     }
@@ -135,7 +137,7 @@
   function discardChanges() {
     workingTheme = { ...currentTheme };
     hasChanges = false;
-    showToast("Changes discarded", "info");
+    showToast($t.acThemeChangesDiscarded, "info");
   }
 
   // Open preview in new window side-by-side
@@ -178,17 +180,17 @@
 
   <header class="page-header">
     <div class="header-content">
-      <h1>Theme Editor</h1>
-      <p class="subtitle">Customize colors, fonts, and display settings for <strong>/</strong> and <strong>/tv</strong></p>
+      <h1>{$t.acThemeTitle}</h1>
+      <p class="subtitle">{$t.acThemeSubtitlePre} <strong>/</strong> {$t.acThemeSubtitleMid} <strong>/tv</strong></p>
     </div>
     <div class="header-actions">
       {#if hasChanges}
         <span class="unsaved-indicator">
           <span class="pulse-dot"></span>
-          Unsaved changes
+          {$t.acThemeUnsaved}
         </span>
         <button class="btn btn-secondary" on:click={discardChanges} disabled={saving}>
-          Discard
+          {$t.acThemeDiscard}
         </button>
       {/if}
       <button
@@ -199,14 +201,14 @@
       >
         {#if saving}
           <span class="spinner"></span>
-          Saving...
+          {$t.acThemeSaving}
         {:else}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
             <polyline points="17 21 17 13 7 13 7 21" />
             <polyline points="7 3 7 8 15 8" />
           </svg>
-          Save Changes
+          {$t.acThemeSaveChanges}
         {/if}
       </button>
     </div>
@@ -219,7 +221,7 @@
       <path d="M12 16v-4" />
       <path d="M12 8h.01" />
     </svg>
-    <span>Changes apply instantly to preview. Click <strong>Save Changes</strong> to make them permanent across all displays.</span>
+    <span>{$t.acThemeBannerPre} <strong>{$t.acThemeSaveChanges}</strong> {$t.acThemeBannerPost}</span>
   </div>
 
   <div class="content-grid">
@@ -229,10 +231,10 @@
 
     <aside class="sidebar-section">
       <div class="presets-card">
-        <h3>Theme Presets</h3>
+        <h3>{$t.acThemePresets}</h3>
 
         <div class="preset-group">
-          <h4>Built-in Presets</h4>
+          <h4>{$t.acThemeBuiltIn}</h4>
           <div class="preset-list">
             {#each Object.keys(themePresets) as name}
               <button class="preset-btn" on:click={() => loadBuiltInPreset(name)}>
@@ -244,7 +246,7 @@
 
         {#if $presetsQuery && $presetsQuery.length > 0}
           <div class="preset-group">
-            <h4>Saved Presets</h4>
+            <h4>{$t.acThemeSavedPresets}</h4>
             <div class="preset-list">
               {#each $presetsQuery as preset}
                 <button class="preset-btn" on:click={() => loadPreset(preset.name)}>
@@ -261,31 +263,31 @@
               <input
                 type="text"
                 bind:value={presetName}
-                placeholder="Preset name"
+                placeholder={$t.acThemePresetNamePlaceholder}
                 on:keydown={(e) => e.key === "Enter" && saveAsPreset()}
               />
               <button class="btn btn-primary btn-sm" on:click={saveAsPreset} disabled={!presetName.trim()}>
-                Save
+                {$t.acThemeSave}
               </button>
               <button class="btn btn-secondary btn-sm" on:click={() => (showSavePreset = false)}>
-                Cancel
+                {$t.acThemeCancel}
               </button>
             </div>
           {:else}
             <button class="btn btn-secondary" on:click={() => (showSavePreset = true)}>
-              Save as Preset
+              {$t.acThemeSaveAsPreset}
             </button>
           {/if}
 
           <button class="btn btn-danger" on:click={resetToDefault}>
-            Reset to Default
+            {$t.acThemeResetDefault}
           </button>
         </div>
       </div>
 
       <div class="preview-card">
-        <h3>Live Preview</h3>
-        <p class="preview-hint">Open preview windows to see changes in real-time as you edit.</p>
+        <h3>{$t.acThemeLivePreview}</h3>
+        <p class="preview-hint">{$t.acThemePreviewHint}</p>
         <div class="preview-links">
           <button class="preview-link" on:click={() => openPreview("/")}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -293,7 +295,7 @@
               <line x1="8" y1="21" x2="16" y2="21" />
               <line x1="12" y1="17" x2="12" y2="21" />
             </svg>
-            Open Menu Preview
+            {$t.acThemeOpenMenuPreview}
             <svg class="external-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
               <polyline points="15 3 21 3 21 9" />
@@ -305,7 +307,7 @@
               <rect x="2" y="7" width="20" height="15" rx="2" />
               <polyline points="17 2 12 7 7 2" />
             </svg>
-            Open TV Preview
+            {$t.acThemeOpenTvPreview}
             <svg class="external-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
               <polyline points="15 3 21 3 21 9" />
@@ -313,24 +315,24 @@
             </svg>
           </button>
         </div>
-        <p class="preview-note">Tip: Position preview windows side-by-side with this editor!</p>
+        <p class="preview-note">{$t.acThemePreviewNote}</p>
       </div>
 
       <!-- Property mapping guide -->
       <div class="mapping-card">
-        <h3>What You're Editing</h3>
+        <h3>{$t.acThemeWhatEditing}</h3>
         <div class="mapping-list">
           <div class="mapping-item">
-            <span class="mapping-label">Colors Tab</span>
-            <span class="mapping-desc">Menu background, text, prices, status badges</span>
+            <span class="mapping-label">{$t.acThemeColorsTab}</span>
+            <span class="mapping-desc">{$t.acThemeColorsDesc}</span>
           </div>
           <div class="mapping-item">
-            <span class="mapping-label">Typography Tab</span>
-            <span class="mapping-desc">Category headers, item names, descriptions, prices</span>
+            <span class="mapping-label">{$t.acThemeTypoTab}</span>
+            <span class="mapping-desc">{$t.acThemeTypoDesc}</span>
           </div>
           <div class="mapping-item">
-            <span class="mapping-label">Display Tab</span>
-            <span class="mapping-desc">Price format, images, spacing, TV columns</span>
+            <span class="mapping-label">{$t.acThemeDisplayTab}</span>
+            <span class="mapping-desc">{$t.acThemeDisplayDesc}</span>
           </div>
         </div>
       </div>

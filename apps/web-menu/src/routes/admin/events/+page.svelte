@@ -3,6 +3,7 @@
 	import { useQuery, useAdminMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import MenuCardPreview from '$lib/components/admin/MenuCardPreview.svelte';
+	import { t } from '$lib/i18n/store';
 
 	// Tab state
 	let activeTab: 'events' | 'catering' | 'schools' = 'events';
@@ -99,20 +100,20 @@
 					...eventFormData,
 					includedItems: pickedItemIds as any,
 				});
-				showToast('Event package updated');
+				showToast($t.acEvEventUpdated);
 			} else {
 				await createEventPackage?.({
 					...eventFormData,
 					includedItems: pickedItemIds as any,
 				});
-				showToast('Event package created');
+				showToast($t.acEvEventCreated);
 			}
 			showEventForm = false;
 			editingEventId = null;
 			eventFormData = emptyEventForm();
 			pickedItemIds = [];
 		} catch (error) {
-			showToast('Failed to save event package', 'error');
+			showToast($t.acEvEventSaveFailed, 'error');
 		}
 	}
 
@@ -120,19 +121,19 @@
 		if (!updateEventPackage) return;
 		try {
 			await updateEventPackage({ id: id as any, isActive: !isActive });
-			showToast(isActive ? 'Package deactivated' : 'Package activated');
+			showToast(isActive ? $t.acEvPackageDeactivated : $t.acEvPackageActivated);
 		} catch (error) {
-			showToast('Failed to update package', 'error');
+			showToast($t.acEvPackageUpdateFailed, 'error');
 		}
 	}
 
 	async function handleDeleteEvent(id: string) {
-		if (!deleteEventPackage || !confirm('Delete this event package?')) return;
+		if (!deleteEventPackage || !confirm($t.acEvDeleteEventConfirm)) return;
 		try {
 			await deleteEventPackage({ id: id as any });
-			showToast('Package deleted');
+			showToast($t.acEvPackageDeleted);
 		} catch (error) {
-			showToast('Failed to delete package', 'error');
+			showToast($t.acEvPackageDeleteFailed, 'error');
 		}
 	}
 
@@ -171,20 +172,20 @@
 					...cateringFormData,
 					items: pickedItemIds as any,
 				});
-				showToast('Catering menu updated');
+				showToast($t.acEvCateringUpdated);
 			} else {
 				await createCateringMenu?.({
 					...cateringFormData,
 					items: pickedItemIds as any,
 				});
-				showToast('Catering menu created');
+				showToast($t.acEvCateringCreated);
 			}
 			showCateringForm = false;
 			editingCateringId = null;
 			cateringFormData = emptyCateringForm();
 			pickedItemIds = [];
 		} catch (error) {
-			showToast('Failed to save catering menu', 'error');
+			showToast($t.acEvCateringSaveFailed, 'error');
 		}
 	}
 
@@ -192,19 +193,19 @@
 		if (!updateCateringMenu) return;
 		try {
 			await updateCateringMenu({ id: id as any, isActive: !isActive });
-			showToast(isActive ? 'Menu deactivated' : 'Menu activated');
+			showToast(isActive ? $t.acEvMenuDeactivated : $t.acEvMenuActivated);
 		} catch (error) {
-			showToast('Failed to update menu', 'error');
+			showToast($t.acEvMenuUpdateFailed, 'error');
 		}
 	}
 
 	async function handleDeleteCatering(id: string) {
-		if (!deleteCateringMenu || !confirm('Delete this catering menu?')) return;
+		if (!deleteCateringMenu || !confirm($t.acEvDeleteCateringConfirm)) return;
 		try {
 			await deleteCateringMenu({ id: id as any });
-			showToast('Menu deleted');
+			showToast($t.acEvMenuDeleted);
 		} catch (error) {
-			showToast('Failed to delete menu', 'error');
+			showToast($t.acEvMenuDeleteFailed, 'error');
 		}
 	}
 
@@ -234,12 +235,12 @@
 		showSchoolForm = true;
 	}
 
-	const daysOfWeek = [
-		{ value: 'monday', label: 'Monday' },
-		{ value: 'tuesday', label: 'Tuesday' },
-		{ value: 'wednesday', label: 'Wednesday' },
-		{ value: 'thursday', label: 'Thursday' },
-		{ value: 'friday', label: 'Friday' },
+	$: daysOfWeek = [
+		{ value: 'monday', label: $t.acEvMonday },
+		{ value: 'tuesday', label: $t.acEvTuesday },
+		{ value: 'wednesday', label: $t.acEvWednesday },
+		{ value: 'thursday', label: $t.acEvThursday },
+		{ value: 'friday', label: $t.acEvFriday },
 	];
 
 	async function handleSubmitSchoolMeal() {
@@ -250,19 +251,19 @@
 					...schoolFormData,
 					items: pickedItemIds as any,
 				});
-				showToast('School meal updated');
+				showToast($t.acEvSchoolUpdated);
 			} else {
 				await createSchoolMeal?.({
 					...schoolFormData,
 					items: pickedItemIds as any,
 				});
-				showToast('School meal created');
+				showToast($t.acEvSchoolCreated);
 			}
 			showSchoolForm = false;
 			editingSchoolId = null;
 			pickedItemIds = [];
 		} catch (error: any) {
-			showToast(error.message || 'Failed to save school meal', 'error');
+			showToast(error.message || $t.acEvSchoolSaveFailed, 'error');
 		}
 	}
 
@@ -270,19 +271,19 @@
 		if (!updateSchoolMeal) return;
 		try {
 			await updateSchoolMeal({ id: id as any, isActive: !isActive });
-			showToast(isActive ? 'Meal deactivated' : 'Meal activated');
+			showToast(isActive ? $t.acEvMealDeactivated : $t.acEvMealActivated);
 		} catch (error) {
-			showToast('Failed to update meal', 'error');
+			showToast($t.acEvMealUpdateFailed, 'error');
 		}
 	}
 
 	async function handleDeleteSchoolMeal(id: string) {
-		if (!deleteSchoolMeal || !confirm('Delete this school meal?')) return;
+		if (!deleteSchoolMeal || !confirm($t.acEvDeleteSchoolConfirm)) return;
 		try {
 			await deleteSchoolMeal({ id: id as any });
-			showToast('Meal deleted');
+			showToast($t.acEvMealDeleted);
 		} catch (error) {
-			showToast('Failed to delete meal', 'error');
+			showToast($t.acEvMealDeleteFailed, 'error');
 		}
 	}
 
@@ -292,13 +293,13 @@
 </script>
 
 <svelte:head>
-	<title>Events & Catering | Fulala Admin</title>
+	<title>{$t.acEvHeadTitle}</title>
 </svelte:head>
 
 <div class="events-admin">
 	<header class="page-header">
-		<h1>Events & Catering</h1>
-		<p class="subtitle">Manage event packages, catering menus, and school meal programs</p>
+		<h1>{$t.acEvTitle}</h1>
+		<p class="subtitle">{$t.acEvSubtitle}</p>
 	</header>
 
 	{#if toast}
@@ -313,21 +314,21 @@
 			class:active={activeTab === 'events'}
 			on:click={() => (activeTab = 'events')}
 		>
-			Event Packages
+			{$t.acEvTabEvents}
 		</button>
 		<button
 			class="tab-btn"
 			class:active={activeTab === 'catering'}
 			on:click={() => (activeTab = 'catering')}
 		>
-			Catering Menus
+			{$t.acEvTabCatering}
 		</button>
 		<button
 			class="tab-btn"
 			class:active={activeTab === 'schools'}
 			on:click={() => (activeTab = 'schools')}
 		>
-			School Meals
+			{$t.acEvTabSchools}
 		</button>
 	</nav>
 
@@ -335,9 +336,9 @@
 	{#if activeTab === 'events'}
 		<section class="tab-content">
 			<div class="section-header">
-				<h2>Event Packages</h2>
+				<h2>{$t.acEvTabEvents}</h2>
 				<button class="btn primary" on:click={() => openEventForm()}>
-					+ New Package
+					{$t.acEvNewPackage}
 				</button>
 			</div>
 
@@ -345,35 +346,35 @@
 				<form class="form-card" on:submit|preventDefault={handleSubmitEventPackage}>
 				<div class="form-split">
 					<div class="form-main">
-					<h3>{editingEventId ? 'Edit Event Package' : 'Create Event Package'}</h3>
+					<h3>{editingEventId ? $t.acEvEditEvent : $t.acEvCreateEvent}</h3>
 					<div class="form-grid">
 						<label class="form-field">
-							<span>Package Name</span>
+							<span>{$t.acEvPackageName}</span>
 							<input type="text" bind:value={eventFormData.name} required />
 						</label>
 						<label class="form-field full">
-							<span>Description</span>
+							<span>{$t.acEvDescription}</span>
 							<textarea bind:value={eventFormData.description} rows="2"></textarea>
 						</label>
 						<label class="form-field">
-							<span>Min Guests</span>
+							<span>{$t.acEvMinGuests}</span>
 							<input type="number" bind:value={eventFormData.minGuests} min="1" />
 						</label>
 						<label class="form-field">
-							<span>Max Guests</span>
+							<span>{$t.acEvMaxGuests}</span>
 							<input type="number" bind:value={eventFormData.maxGuests} min="1" />
 						</label>
 						<label class="form-field">
-							<span>Price/Person (cents)</span>
+							<span>{$t.acEvPricePerson}</span>
 							<input type="number" bind:value={eventFormData.pricePerPerson} min="0" />
 						</label>
 						<label class="form-field">
-							<span>Deposit Required (cents)</span>
+							<span>{$t.acEvDeposit}</span>
 							<input type="number" bind:value={eventFormData.depositRequired} min="0" />
 						</label>
 					</div>
 					<fieldset class="item-picker">
-						<legend>Dishes on this menu ({pickedItemIds.length} picked)</legend>
+						<legend>{$t.acEvDishesLegend} ({pickedItemIds.length} {$t.acEvPicked})</legend>
 						{#each menuCategories as category (category._id)}
 							{#if category.items.length > 0}
 								<div class="picker-category">
@@ -396,15 +397,15 @@
 					</fieldset>
 					<div class="form-actions">
 						<button type="button" class="btn" on:click={() => (showEventForm = false)}>
-							Cancel
+							{$t.acEvCancel}
 						</button>
-						<button type="submit" class="btn primary">{editingEventId ? 'Save' : 'Create'}</button>
+						<button type="submit" class="btn primary">{editingEventId ? $t.acEvSave : $t.acEvCreate}</button>
 					</div>
 				</div>
 					<MenuCardPreview
 						title={eventFormData.name}
-						subtitle={`${eventFormData.minGuests}–${eventFormData.maxGuests} guests`}
-						priceLine={`${(eventFormData.pricePerPerson / 100).toFixed(0)} Kč / person`}
+						subtitle={`${eventFormData.minGuests}–${eventFormData.maxGuests} ${$t.acEvGuests}`}
+						priceLine={`${(eventFormData.pricePerPerson / 100).toFixed(0)} Kč / ${$t.acEvPerson}`}
 						{pickedItemIds}
 						{menuCategories}
 					/>
@@ -418,34 +419,34 @@
 						<div class="item-header">
 							<h3>{pkg.name}</h3>
 							{#if pkg.isActive}
-								<span class="status-badge active">Active</span>
+								<span class="status-badge active">{$t.acEvActive}</span>
 							{:else}
-								<span class="status-badge">Inactive</span>
+								<span class="status-badge">{$t.acEvInactive}</span>
 							{/if}
 						</div>
 						{#if pkg.description}
 							<p class="item-desc">{pkg.description}</p>
 						{/if}
 						<div class="item-details">
-							<span>{pkg.minGuests} - {pkg.maxGuests} guests</span>
-							<span>${formatPrice(pkg.pricePerPerson)}/person</span>
-							<span>Deposit: ${formatPrice(pkg.depositRequired)}</span>
+							<span>{pkg.minGuests} - {pkg.maxGuests} {$t.acEvGuests}</span>
+							<span>${formatPrice(pkg.pricePerPerson)}/{$t.acEvPerson}</span>
+							<span>{$t.acEvDepositLabel} ${formatPrice(pkg.depositRequired)}</span>
 						</div>
 						{#if pkg.includedItems.length > 0}
 							<p class="item-dishes">🍽 {pickedNames(pkg.includedItems)}</p>
 						{/if}
 						<div class="item-actions">
-							<button class="btn sm" on:click={() => openEventForm(pkg)}>Edit</button>
+							<button class="btn sm" on:click={() => openEventForm(pkg)}>{$t.acEvEdit}</button>
 							<button class="btn sm" on:click={() => handleToggleEventActive(pkg._id, pkg.isActive)}>
-								{pkg.isActive ? 'Deactivate' : 'Activate'}
+								{pkg.isActive ? $t.acEvDeactivate : $t.acEvActivate}
 							</button>
 							<button class="btn sm danger" on:click={() => handleDeleteEvent(pkg._id)}>
-								Delete
+								{$t.acEvDelete}
 							</button>
 						</div>
 					</article>
 				{:else}
-					<p class="empty-state">No event packages yet. Create your first one!</p>
+					<p class="empty-state">{$t.acEvNoEvents}</p>
 				{/each}
 			</div>
 		</section>
@@ -455,9 +456,9 @@
 	{#if activeTab === 'catering'}
 		<section class="tab-content">
 			<div class="section-header">
-				<h2>Catering Menus</h2>
+				<h2>{$t.acEvTabCatering}</h2>
 				<button class="btn primary" on:click={() => openCateringForm()}>
-					+ New Menu
+					{$t.acEvNewMenu}
 				</button>
 			</div>
 
@@ -465,27 +466,27 @@
 				<form class="form-card" on:submit|preventDefault={handleSubmitCateringMenu}>
 				<div class="form-split">
 					<div class="form-main">
-					<h3>{editingCateringId ? 'Edit Catering Menu' : 'Create Catering Menu'}</h3>
+					<h3>{editingCateringId ? $t.acEvEditCatering : $t.acEvCreateCatering}</h3>
 					<div class="form-grid">
 						<label class="form-field">
-							<span>Menu Name</span>
+							<span>{$t.acEvMenuName}</span>
 							<input type="text" bind:value={cateringFormData.name} required />
 						</label>
 						<label class="form-field full">
-							<span>Description</span>
+							<span>{$t.acEvDescription}</span>
 							<textarea bind:value={cateringFormData.description} rows="2"></textarea>
 						</label>
 						<label class="form-field">
-							<span>Min Order Amount (cents)</span>
+							<span>{$t.acEvMinOrder}</span>
 							<input type="number" bind:value={cateringFormData.minOrderAmount} min="0" />
 						</label>
 						<label class="form-field">
-							<span>Delivery Radius (km)</span>
+							<span>{$t.acEvDeliveryRadius}</span>
 							<input type="number" bind:value={cateringFormData.deliveryRadius} min="0" />
 						</label>
 					</div>
 					<fieldset class="item-picker">
-						<legend>Dishes on this menu ({pickedItemIds.length} picked)</legend>
+						<legend>{$t.acEvDishesLegend} ({pickedItemIds.length} {$t.acEvPicked})</legend>
 						{#each menuCategories as category (category._id)}
 							{#if category.items.length > 0}
 								<div class="picker-category">
@@ -508,15 +509,15 @@
 					</fieldset>
 					<div class="form-actions">
 						<button type="button" class="btn" on:click={() => (showCateringForm = false)}>
-							Cancel
+							{$t.acEvCancel}
 						</button>
-						<button type="submit" class="btn primary">{editingCateringId ? 'Save' : 'Create'}</button>
+						<button type="submit" class="btn primary">{editingCateringId ? $t.acEvSave : $t.acEvCreate}</button>
 					</div>
 				</div>
 					<MenuCardPreview
 						title={cateringFormData.name}
-						subtitle={cateringFormData.deliveryRadius ? `Delivery up to ${cateringFormData.deliveryRadius} km` : ''}
-						priceLine={`Min. order ${(cateringFormData.minOrderAmount / 100).toFixed(0)} Kč`}
+						subtitle={cateringFormData.deliveryRadius ? `${$t.acEvDeliveryUpTo} ${cateringFormData.deliveryRadius} km` : ''}
+						priceLine={`${$t.acEvMinOrderShort} ${(cateringFormData.minOrderAmount / 100).toFixed(0)} Kč`}
 						{pickedItemIds}
 						{menuCategories}
 					/>
@@ -530,35 +531,35 @@
 						<div class="item-header">
 							<h3>{menu.name}</h3>
 							{#if menu.isActive}
-								<span class="status-badge active">Active</span>
+								<span class="status-badge active">{$t.acEvActive}</span>
 							{:else}
-								<span class="status-badge">Inactive</span>
+								<span class="status-badge">{$t.acEvInactive}</span>
 							{/if}
 						</div>
 						{#if menu.description}
 							<p class="item-desc">{menu.description}</p>
 						{/if}
 						<div class="item-details">
-							<span>Min order: ${formatPrice(menu.minOrderAmount)}</span>
+							<span>{$t.acEvMinOrderLabel} ${formatPrice(menu.minOrderAmount)}</span>
 							{#if menu.deliveryRadius}
-								<span>Delivery: {menu.deliveryRadius}km</span>
+								<span>{$t.acEvDeliveryLabel} {menu.deliveryRadius}km</span>
 							{/if}
 						</div>
 						{#if menu.items.length > 0}
 							<p class="item-dishes">🍽 {pickedNames(menu.items)}</p>
 						{/if}
 						<div class="item-actions">
-							<button class="btn sm" on:click={() => openCateringForm(menu)}>Edit</button>
+							<button class="btn sm" on:click={() => openCateringForm(menu)}>{$t.acEvEdit}</button>
 							<button class="btn sm" on:click={() => handleToggleCateringActive(menu._id, menu.isActive)}>
-								{menu.isActive ? 'Deactivate' : 'Activate'}
+								{menu.isActive ? $t.acEvDeactivate : $t.acEvActivate}
 							</button>
 							<button class="btn sm danger" on:click={() => handleDeleteCatering(menu._id)}>
-								Delete
+								{$t.acEvDelete}
 							</button>
 						</div>
 					</article>
 				{:else}
-					<p class="empty-state">No catering menus yet. Create your first one!</p>
+					<p class="empty-state">{$t.acEvNoCatering}</p>
 				{/each}
 			</div>
 		</section>
@@ -568,9 +569,9 @@
 	{#if activeTab === 'schools'}
 		<section class="tab-content">
 			<div class="section-header">
-				<h2>School Meal Program</h2>
+				<h2>{$t.acEvSchoolProgram}</h2>
 				<button class="btn primary" on:click={() => openSchoolForm()}>
-					+ New Meal
+					{$t.acEvNewMeal}
 				</button>
 			</div>
 
@@ -578,18 +579,18 @@
 				<form class="form-card" on:submit|preventDefault={handleSubmitSchoolMeal}>
 				<div class="form-split">
 					<div class="form-main">
-					<h3>{editingSchoolId ? 'Edit School Meal' : 'Create School Meal'}</h3>
+					<h3>{editingSchoolId ? $t.acEvEditSchool : $t.acEvCreateSchool}</h3>
 					<div class="form-grid">
 						<label class="form-field">
-							<span>Year</span>
+							<span>{$t.acEvYear}</span>
 							<input type="number" bind:value={schoolFormData.year} min="2024" max="2030" />
 						</label>
 						<label class="form-field">
-							<span>Week Number</span>
+							<span>{$t.acEvWeekNumber}</span>
 							<input type="number" bind:value={schoolFormData.weekNumber} min="1" max="52" />
 						</label>
 						<label class="form-field">
-							<span>Day of Week</span>
+							<span>{$t.acEvDayOfWeek}</span>
 							<select bind:value={schoolFormData.dayOfWeek}>
 								{#each daysOfWeek as day}
 									<option value={day.value}>{day.label}</option>
@@ -597,12 +598,12 @@
 							</select>
 						</label>
 						<label class="form-field">
-							<span>Price per Meal (cents)</span>
+							<span>{$t.acEvPricePerMeal}</span>
 							<input type="number" bind:value={schoolFormData.pricePerMeal} min="0" />
 						</label>
 					</div>
 					<fieldset class="item-picker">
-						<legend>Dishes on this menu ({pickedItemIds.length} picked)</legend>
+						<legend>{$t.acEvDishesLegend} ({pickedItemIds.length} {$t.acEvPicked})</legend>
 						{#each menuCategories as category (category._id)}
 							{#if category.items.length > 0}
 								<div class="picker-category">
@@ -625,15 +626,15 @@
 					</fieldset>
 					<div class="form-actions">
 						<button type="button" class="btn" on:click={() => (showSchoolForm = false)}>
-							Cancel
+							{$t.acEvCancel}
 						</button>
-						<button type="submit" class="btn primary">{editingSchoolId ? 'Save' : 'Create'}</button>
+						<button type="submit" class="btn primary">{editingSchoolId ? $t.acEvSave : $t.acEvCreate}</button>
 					</div>
 				</div>
 					<MenuCardPreview
-						title={`School menu — ${schoolFormData.dayOfWeek}`}
-						subtitle={`Week ${schoolFormData.weekNumber}, ${schoolFormData.year}`}
-						priceLine={`${(schoolFormData.pricePerMeal / 100).toFixed(0)} Kč / meal`}
+						title={`${$t.acEvSchoolMenuPrefix}${schoolFormData.dayOfWeek}`}
+						subtitle={`${$t.acEvWeekLabel} ${schoolFormData.weekNumber}, ${schoolFormData.year}`}
+						priceLine={`${(schoolFormData.pricePerMeal / 100).toFixed(0)} Kč / ${$t.acEvPerMeal}`}
 						{pickedItemIds}
 						{menuCategories}
 					/>
@@ -647,31 +648,31 @@
 						<div class="item-header">
 							<h3 class="capitalize">{meal.dayOfWeek}</h3>
 							{#if meal.isActive}
-								<span class="status-badge active">Active</span>
+								<span class="status-badge active">{$t.acEvActive}</span>
 							{:else}
-								<span class="status-badge">Inactive</span>
+								<span class="status-badge">{$t.acEvInactive}</span>
 							{/if}
 						</div>
 						<div class="item-details">
-							<span>Week {meal.weekNumber}, {meal.year}</span>
-							<span>${formatPrice(meal.pricePerMeal)}/meal</span>
-							<span>{meal.items.length} items</span>
+							<span>{$t.acEvWeekLabel} {meal.weekNumber}, {meal.year}</span>
+							<span>${formatPrice(meal.pricePerMeal)}/{$t.acEvPerMeal}</span>
+							<span>{meal.items.length} {$t.acEvItems}</span>
 						</div>
 						{#if meal.items.length > 0}
 							<p class="item-dishes">🍽 {pickedNames(meal.items)}</p>
 						{/if}
 						<div class="item-actions">
-							<button class="btn sm" on:click={() => openSchoolForm(meal)}>Edit</button>
+							<button class="btn sm" on:click={() => openSchoolForm(meal)}>{$t.acEvEdit}</button>
 							<button class="btn sm" on:click={() => handleToggleSchoolActive(meal._id, meal.isActive)}>
-								{meal.isActive ? 'Deactivate' : 'Activate'}
+								{meal.isActive ? $t.acEvDeactivate : $t.acEvActivate}
 							</button>
 							<button class="btn sm danger" on:click={() => handleDeleteSchoolMeal(meal._id)}>
-								Delete
+								{$t.acEvDelete}
 							</button>
 						</div>
 					</article>
 				{:else}
-					<p class="empty-state">No school meals scheduled. Create your first one!</p>
+					<p class="empty-state">{$t.acEvNoSchools}</p>
 				{/each}
 			</div>
 		</section>

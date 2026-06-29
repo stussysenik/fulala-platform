@@ -2,6 +2,7 @@
   import { browser } from "$app/environment";
   import { useQuery } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
+  import { t } from "$lib/i18n/store";
 
   // Get analytics data (only on browser)
   const summary = browser ? useQuery(api.analytics.getSummary, {}) : null;
@@ -45,37 +46,37 @@
 
 <div class="analytics-page">
   <header class="page-header">
-    <h1>Analytics</h1>
-    <p class="subtitle">Display sessions and usage metrics</p>
+    <h1>{$t.atAnalyticsTitle}</h1>
+    <p class="subtitle">{$t.atAnalyticsSubtitle}</p>
   </header>
 
   <div class="stats-grid">
     <div class="stat-card">
       <div class="stat-header">
-        <span class="stat-label">Active Now</span>
-        <span class="stat-badge live">LIVE</span>
+        <span class="stat-label">{$t.atAnalyticsActiveNow}</span>
+        <span class="stat-badge live">{$t.atAnalyticsLive}</span>
       </div>
       <div class="stat-value">{$summary?.active.total ?? "..."}</div>
       <div class="stat-breakdown">
-        <span>Mobile: {$summary?.active.mobile ?? 0}</span>
-        <span>TV: {$summary?.active.tv ?? 0}</span>
+        <span>{$t.atAnalyticsMobile}: {$summary?.active.mobile ?? 0}</span>
+        <span>{$t.atAnalyticsTv}: {$summary?.active.tv ?? 0}</span>
       </div>
     </div>
 
     <div class="stat-card">
       <div class="stat-header">
-        <span class="stat-label">Today's Sessions</span>
+        <span class="stat-label">{$t.atAnalyticsTodaySessions}</span>
       </div>
       <div class="stat-value">{$summary?.today.total ?? "..."}</div>
       <div class="stat-breakdown">
-        <span>Mobile: {$summary?.today.mobile ?? 0}</span>
-        <span>TV: {$summary?.today.tv ?? 0}</span>
+        <span>{$t.atAnalyticsMobile}: {$summary?.today.mobile ?? 0}</span>
+        <span>{$t.atAnalyticsTv}: {$summary?.today.tv ?? 0}</span>
       </div>
     </div>
 
     <div class="stat-card">
       <div class="stat-header">
-        <span class="stat-label">Avg Session (Today)</span>
+        <span class="stat-label">{$t.atAnalyticsAvgToday}</span>
       </div>
       <div class="stat-value">
         {$summary?.today.avgDurationMs
@@ -86,11 +87,11 @@
 
     <div class="stat-card">
       <div class="stat-header">
-        <span class="stat-label">This Week</span>
+        <span class="stat-label">{$t.atAnalyticsThisWeek}</span>
       </div>
       <div class="stat-value">{$summary?.week.total ?? "..."}</div>
       <div class="stat-detail">
-        Avg: {$summary?.week.avgDurationMs
+        {$t.atAnalyticsAvg}: {$summary?.week.avgDurationMs
           ? formatDuration($summary.week.avgDurationMs)
           : "..."}
       </div>
@@ -99,7 +100,7 @@
 
   <div class="charts-section">
     <div class="chart-card">
-      <h3>Hourly Distribution (Last 7 Days)</h3>
+      <h3>{$t.atAnalyticsHourly}</h3>
       <div class="hourly-chart">
         {#if $hourlyData}
           <div class="chart-bars">
@@ -108,12 +109,12 @@
                 <div
                   class="bar mobile"
                   style="height: {(data.mobile / maxHourly) * 100}%"
-                  title="Mobile: {data.mobile}"
+                  title="{$t.atAnalyticsMobile}: {data.mobile}"
                 ></div>
                 <div
                   class="bar tv"
                   style="height: {(data.tv / maxHourly) * 100}%"
-                  title="TV: {data.tv}"
+                  title="{$t.atAnalyticsTv}: {data.tv}"
                 ></div>
                 <span class="bar-label">{data.hour}</span>
               </div>
@@ -121,14 +122,14 @@
           </div>
           <div class="chart-legend">
             <span class="legend-item">
-              <span class="legend-dot mobile"></span> Mobile
+              <span class="legend-dot mobile"></span> {$t.atAnalyticsMobile}
             </span>
             <span class="legend-item">
-              <span class="legend-dot tv"></span> TV
+              <span class="legend-dot tv"></span> {$t.atAnalyticsTv}
             </span>
           </div>
         {:else}
-          <div class="loading">Loading chart...</div>
+          <div class="loading">{$t.atAnalyticsLoadingChart}</div>
         {/if}
       </div>
     </div>
@@ -136,17 +137,17 @@
 
   <div class="sessions-section">
     <div class="sessions-card">
-      <h3>Recent Sessions</h3>
+      <h3>{$t.atAnalyticsRecentSessions}</h3>
       <div class="sessions-list">
         {#if $recentSessions && $recentSessions.length > 0}
           <table class="sessions-table">
             <thead>
               <tr>
-                <th>Type</th>
-                <th>Date</th>
-                <th>Started</th>
-                <th>Duration</th>
-                <th>Viewport</th>
+                <th>{$t.atAnalyticsColType}</th>
+                <th>{$t.atAnalyticsColDate}</th>
+                <th>{$t.atAnalyticsColStarted}</th>
+                <th>{$t.atAnalyticsColDuration}</th>
+                <th>{$t.atAnalyticsColViewport}</th>
               </tr>
             </thead>
             <tbody>
@@ -162,7 +163,7 @@
                   <td>
                     {session.endedAt
                       ? formatDuration(session.endedAt - session.startedAt)
-                      : "Active"}
+                      : $t.atAnalyticsActive}
                   </td>
                   <td>
                     {session.viewportSize
@@ -174,9 +175,9 @@
             </tbody>
           </table>
         {:else if $recentSessions}
-          <p class="no-data">No sessions recorded yet.</p>
+          <p class="no-data">{$t.atAnalyticsNoSessions}</p>
         {:else}
-          <p class="loading">Loading sessions...</p>
+          <p class="loading">{$t.atAnalyticsLoadingSessions}</p>
         {/if}
       </div>
     </div>

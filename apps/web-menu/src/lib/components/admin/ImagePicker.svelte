@@ -1,6 +1,8 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
   import { Tabs } from "bits-ui";
+  import { t } from "$lib/i18n/store";
+  import { get } from "svelte/store";
 
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -23,20 +25,37 @@
   const dispatch = createEventDispatcher<{ select: SelectPayload }>();
 
   const images = [
-    { file: "0560_MQ.webp", label: "Steamed dumplings" },
-    { file: "0579_MQ.webp", label: "Dumplings + sauces" },
-    { file: "0622_MQ.webp", label: "Beef noodle soup" },
-    { file: "0625_MQ.webp", label: "Beef noodle alt" },
-    { file: "0642_MQ.webp", label: "Minced pork noodles" },
-    { file: "0659_MQ.webp", label: "Rice noodles pork" },
-    { file: "0684_MQ.webp", label: "Pan-fried gyoza" },
-    { file: "0697_MQ.webp", label: "White buns" },
-    { file: "0704_MQ.webp", label: "Noodles toppings" },
-    { file: "0723_MQ.webp", label: "Noodle pull shot" },
-    { file: "0759_MQ.webp", label: "Shrimp dumplings" },
-    { file: "0779_MQ.webp", label: "Shumai style" },
-    { file: "0795_MQ.webp", label: "Peach buns" },
+    { file: "0560_MQ.webp" },
+    { file: "0579_MQ.webp" },
+    { file: "0622_MQ.webp" },
+    { file: "0625_MQ.webp" },
+    { file: "0642_MQ.webp" },
+    { file: "0659_MQ.webp" },
+    { file: "0684_MQ.webp" },
+    { file: "0697_MQ.webp" },
+    { file: "0704_MQ.webp" },
+    { file: "0723_MQ.webp" },
+    { file: "0759_MQ.webp" },
+    { file: "0779_MQ.webp" },
+    { file: "0795_MQ.webp" },
   ];
+
+  // Localized labels for the packaged photos, keyed by file (title + alt text).
+  $: imageLabels = {
+    "0560_MQ.webp": $t.atImgSteamedDumplings,
+    "0579_MQ.webp": $t.atImgDumplingsSauces,
+    "0622_MQ.webp": $t.atImgBeefNoodleSoup,
+    "0625_MQ.webp": $t.atImgBeefNoodleAlt,
+    "0642_MQ.webp": $t.atImgMincedPorkNoodles,
+    "0659_MQ.webp": $t.atImgRiceNoodlesPork,
+    "0684_MQ.webp": $t.atImgPanFriedGyoza,
+    "0697_MQ.webp": $t.atImgWhiteBuns,
+    "0704_MQ.webp": $t.atImgNoodlesToppings,
+    "0723_MQ.webp": $t.atImgNoodlePullShot,
+    "0759_MQ.webp": $t.atImgShrimpDumplings,
+    "0779_MQ.webp": $t.atImgShumaiStyle,
+    "0795_MQ.webp": $t.atImgPeachBuns,
+  } as Record<string, string>;
 
   let customUrl = "";
   let uploadError = "";
@@ -103,13 +122,13 @@
     uploadFeedback = "";
 
     if (!file.type.startsWith("image/")) {
-      uploadError = "Select an image file.";
+      uploadError = get(t).atImgErrSelectImage;
       input.value = "";
       return;
     }
 
     if (file.size > MAX_IMAGE_BYTES) {
-      uploadError = "Image must be 5MB or smaller.";
+      uploadError = get(t).atImgErrTooLarge;
       input.value = "";
       return;
     }
@@ -122,8 +141,8 @@
       customUrl = "";
       activeTab = "upload";
       uploadFeedback = uploaded.storageId
-        ? "Uploaded to Convex storage."
-        : "Uploaded image attached.";
+        ? get(t).atImgFeedbackConvex
+        : get(t).atImgFeedbackAttached;
       const payload: SelectPayload = {
         imageUrl: uploaded.url,
       };
@@ -132,7 +151,7 @@
       }
       dispatch("select", payload);
     } catch (error) {
-      uploadError = error instanceof Error ? error.message : "Upload failed.";
+      uploadError = error instanceof Error ? error.message : get(t).atImgErrUploadFailed;
     } finally {
       uploading = false;
       input.value = "";
@@ -143,7 +162,7 @@
 <div class="image-picker rounded-xl border border-stone-200 bg-stone-50 p-3 shadow-sm">
   <div class="mb-3 flex items-center justify-between gap-2">
     <p class="picker-label text-xs font-semibold uppercase tracking-wide text-stone-500">
-      Item Image
+      {$t.atImgItemImage}
     </p>
     {#if selected}
       <button
@@ -151,7 +170,7 @@
         class="clear-btn rounded-md px-2 py-1 text-xs font-medium text-rose-700 transition hover:bg-rose-50"
         on:click={clearImage}
       >
-        Clear image
+        {$t.atImgClear}
       </button>
     {/if}
   </div>
@@ -162,19 +181,19 @@
         value="library"
         class="rounded-md px-2 py-1.5 text-xs font-medium text-stone-600 transition data-[state=active]:bg-stone-900 data-[state=active]:text-white"
       >
-        Library
+        {$t.atImgLibrary}
       </Tabs.Trigger>
       <Tabs.Trigger
         value="upload"
         class="rounded-md px-2 py-1.5 text-xs font-medium text-stone-600 transition data-[state=active]:bg-stone-900 data-[state=active]:text-white"
       >
-        Upload
+        {$t.atImgUpload}
       </Tabs.Trigger>
       <Tabs.Trigger
         value="url"
         class="rounded-md px-2 py-1.5 text-xs font-medium text-stone-600 transition data-[state=active]:bg-stone-900 data-[state=active]:text-white"
       >
-        URL
+        {$t.atImgUrl}
       </Tabs.Trigger>
     </Tabs.List>
 
@@ -185,12 +204,12 @@
             class="image-option"
             class:selected={selected === `/images/menu/${img.file}`}
             on:click={() => selectImage(img.file)}
-            title={img.label}
+            title={imageLabels[img.file]}
             type="button"
           >
             <img
               src="/images/menu/{img.file}"
-              alt={img.label}
+              alt={imageLabels[img.file]}
               loading="lazy"
               width="80"
               height="80"
@@ -199,7 +218,7 @@
         {/each}
       </div>
       <p class="help-text text-[11px] text-stone-500">
-        Choose from packaged photos.
+        {$t.atImgChoose}
       </p>
     </Tabs.Content>
 
@@ -208,9 +227,9 @@
         class="upload-dropzone flex cursor-pointer items-center justify-between rounded-lg border border-dashed border-stone-300 bg-white px-3 py-2 text-xs text-stone-600 transition hover:border-stone-900"
         for="image-upload-input"
       >
-        <span>{uploading ? "Uploading..." : "Upload from device (max 5MB)"}</span>
+        <span>{uploading ? $t.atImgUploading : $t.atImgUploadFromDevice}</span>
         <span class="rounded bg-stone-100 px-2 py-1 text-[10px] font-semibold uppercase text-stone-500">
-          Browse
+          {$t.atImgBrowse}
         </span>
       </label>
       <input
@@ -223,7 +242,7 @@
       />
       {#if selectedStorageId}
         <p class="status-success text-[11px] text-emerald-700">
-          Stored in Convex: {selectedStorageId}
+          {$t.atImgStoredInConvex} {selectedStorageId}
         </p>
       {/if}
     </Tabs.Content>
@@ -242,7 +261,7 @@
           on:click={useCustomUrl}
           disabled={!customUrl.trim()}
         >
-          Use
+          {$t.atImgUse}
         </button>
       </div>
     </Tabs.Content>
@@ -261,9 +280,9 @@
 
   {#if selected}
     <div class="mt-2 flex items-center gap-2 rounded-lg border border-stone-200 bg-white p-2">
-      <img src={selected} alt="Selected preview" class="h-10 w-10 rounded object-cover" />
+      <img src={selected} alt={$t.atImgSelectedPreview} class="h-10 w-10 rounded object-cover" />
       <div class="min-w-0">
-        <p class="truncate text-xs font-medium text-stone-700">Current image ready</p>
+        <p class="truncate text-xs font-medium text-stone-700">{$t.atImgCurrentReady}</p>
         <p class="truncate text-[11px] text-stone-500">{selected}</p>
       </div>
     </div>

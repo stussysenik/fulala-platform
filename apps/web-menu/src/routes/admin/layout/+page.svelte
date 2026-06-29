@@ -32,41 +32,42 @@
 	const migrateLayouts = browser ? useAdminMutation(api.layouts.migrateLayoutsToPageType) : null;
 
 	// Layout type labels
-	const layoutLabels: Record<string, { name: string; description: string; icon: string }> = {
+	let layoutLabels: Record<string, { name: string; description: string; icon: string }>;
+	$: layoutLabels = {
 		'standard-list': {
-			name: 'Standard List',
-			description: 'Traditional vertical list layout with full descriptions',
+			name: $t.acLayStandardName,
+			description: $t.acLayStandardDesc,
 			icon: '📋',
 		},
 		'dim-sum-grid': {
-			name: 'Dim Sum Grid',
-			description: 'Checkbox-style grid with item numbers, perfect for ordering',
+			name: $t.acLayDimSumName,
+			description: $t.acLayDimSumDesc,
 			icon: '☑️',
 		},
 		'card-grid': {
-			name: 'Card Grid',
-			description: 'Pinterest-style cards with images, great for visual menus',
+			name: $t.acLayCardName,
+			description: $t.acLayCardDesc,
 			icon: '🖼️',
 		},
 		'traditional-chinese': {
-			name: 'Traditional Chinese',
-			description: 'Classic dim sum order sheet with ornamental styling',
+			name: $t.acLayTraditionalName,
+			description: $t.acLayTraditionalDesc,
 			icon: '🏮',
 		},
 	};
 
 	// Category style labels
-	const categoryStyles = [
-		{ value: 'header', label: 'Headers', description: 'Bold section headers' },
-		{ value: 'tabs', label: 'Tabs', description: 'Tab navigation' },
-		{ value: 'colored', label: 'Colored', description: 'Color-coded sections' },
+	$: categoryStyles = [
+		{ value: 'header', label: $t.acLayCatHeader, description: $t.acLayCatHeaderDesc },
+		{ value: 'tabs', label: $t.acLayCatTabs, description: $t.acLayCatTabsDesc },
+		{ value: 'colored', label: $t.acLayCatColored, description: $t.acLayCatColoredDesc },
 	];
 
 	// Color scheme options for traditional layout
-	const colorSchemes = [
-		{ value: 'classic-red', label: 'Classic Red', description: 'Traditional red and cream' },
-		{ value: 'jade-green', label: 'Jade Green', description: 'Elegant green tones' },
-		{ value: 'gold', label: 'Gold', description: 'Luxurious gold accents' },
+	$: colorSchemes = [
+		{ value: 'classic-red', label: $t.acLayColorRed, description: $t.acLayColorRedDesc },
+		{ value: 'jade-green', label: $t.acLayColorJade, description: $t.acLayColorJadeDesc },
+		{ value: 'gold', label: $t.acLayColorGold, description: $t.acLayColorGoldDesc },
 	];
 
 	// Toast notification state
@@ -92,9 +93,9 @@
 		isInitializing = true;
 		try {
 			await initDefaultLayouts({});
-			showToast('Default layouts initialized for both page types');
+			showToast($t.acLayInitialized);
 		} catch (error) {
-			showToast('Failed to initialize layouts', 'error');
+			showToast($t.acLayInitFailedToast, 'error');
 		} finally {
 			isInitializing = false;
 		}
@@ -107,7 +108,7 @@
 			const result = await migrateLayouts({});
 			showToast(result.message);
 		} catch (error) {
-			showToast('Failed to migrate layouts', 'error');
+			showToast($t.acLayMigrateFailed, 'error');
 		} finally {
 			isMigrating = false;
 		}
@@ -118,9 +119,9 @@
 		activatingId = layoutId;
 		try {
 			await setActiveLayout({ id: layoutId as any });
-			showToast('Layout activated successfully!');
+			showToast($t.acLayActivated);
 		} catch (error) {
-			showToast('Failed to activate layout', 'error');
+			showToast($t.acLayActivateFailed, 'error');
 		} finally {
 			activatingId = null;
 		}
@@ -131,9 +132,9 @@
 		isSaving = true;
 		try {
 			await updateLayout({ id: layoutId as any, config });
-			showToast('Configuration saved successfully!');
+			showToast($t.acLayConfigSaved);
 		} catch (error) {
-			showToast('Failed to save configuration', 'error');
+			showToast($t.acLayConfigSaveFailed, 'error');
 		} finally {
 			isSaving = false;
 		}
@@ -183,33 +184,33 @@
 		autoInitializing = true;
 		initDefaultLayouts({})
 			.then(() => {
-				showToast('Default layouts initialized!');
+				showToast($t.acLayInitializedShort);
 				autoInitDone = true;
 				autoInitializing = false;
 			})
 			.catch(() => {
-				showToast('Failed to initialize layouts', 'error');
+				showToast($t.acLayInitFailedToast, 'error');
 				autoInitializing = false;
 			});
 	}
 </script>
 
 <svelte:head>
-	<title>Layout Configuration | Fulala Admin</title>
+	<title>{$t.acLayHeadTitle}</title>
 </svelte:head>
 
 <div class="layout-admin">
 	<header class="page-header">
 		<div class="header-content">
-			<h1>Display Layouts</h1>
-			<p class="subtitle">Configure layouts for different page types</p>
+			<h1>{$t.acLayTitle}</h1>
+			<p class="subtitle">{$t.acLaySubtitle}</p>
 		</div>
 		<div class="header-actions">
 			<a href="/order" class="preview-btn" target="_blank" rel="noopener">
-				Preview Order Page
+				{$t.acLayPreviewOrder}
 			</a>
 			<a href="/" class="preview-btn" target="_blank" rel="noopener">
-				Preview Display Page
+				{$t.acLayPreviewDisplay}
 			</a>
 		</div>
 	</header>
@@ -228,8 +229,8 @@
 			on:click={() => (selectedPageType = 'display')}
 		>
 			<span class="tab-icon">📺</span>
-			<span class="tab-label">Display Pages</span>
-			<span class="tab-desc">Home & TV</span>
+			<span class="tab-label">{$t.acLayTabDisplay}</span>
+			<span class="tab-desc">{$t.acLayTabDisplayDesc}</span>
 		</button>
 		<button
 			class="tab-btn"
@@ -237,19 +238,19 @@
 			on:click={() => (selectedPageType = 'order')}
 		>
 			<span class="tab-icon">🛒</span>
-			<span class="tab-label">Order Page</span>
-			<span class="tab-desc">Customer ordering</span>
+			<span class="tab-label">{$t.acLayTabOrder}</span>
+			<span class="tab-desc">{$t.acLayTabOrderDesc}</span>
 		</button>
 	</div>
 
 	{#if needsMigration}
 		<div class="migration-notice">
-			<p>Some layouts need migration to support per-page configuration.</p>
+			<p>{$t.acLayMigrationNotice}</p>
 			<button class="btn primary" on:click={handleMigrate} disabled={isMigrating}>
 				{#if isMigrating}
-					<span class="spinner"></span> Migrating...
+					<span class="spinner"></span> {$t.acLayMigrating}
 				{:else}
-					Migrate Layouts
+					{$t.acLayMigrate}
 				{/if}
 			</button>
 		</div>
@@ -258,33 +259,33 @@
 	{#if autoInitializing}
 		<div class="empty-state">
 			<span class="spinner"></span>
-			<p>Setting up default layouts...</p>
+			<p>{$t.acLaySettingUp}</p>
 		</div>
 	{:else if layouts.length === 0 && allLayouts.length === 0}
 		<div class="empty-state">
-			<p>Failed to initialize layouts.</p>
+			<p>{$t.acLayInitFailed}</p>
 			<button class="btn primary" on:click={handleInitDefaults} disabled={isInitializing}>
 				{#if isInitializing}
-					<span class="spinner"></span> Retrying...
+					<span class="spinner"></span> {$t.acLayRetrying}
 				{:else}
-					Retry
+					{$t.acLayRetry}
 				{/if}
 			</button>
 		</div>
 	{:else if layouts.length === 0}
 		<div class="empty-state">
-			<p>No layouts configured for {selectedPageType === 'display' ? 'display pages' : 'order page'}.</p>
-			<p class="hint">Initialize default layouts to create layouts for all page types.</p>
+			<p>{$t.acLayNonePrefix}{selectedPageType === 'display' ? $t.acLayNoneDisplay : $t.acLayNoneOrder}.</p>
+			<p class="hint">{$t.acLayNoneHint}</p>
 		</div>
 	{:else}
 		<!-- Live Preview Toggle -->
 		<div class="preview-toggle-bar">
 			<button class="btn preview-toggle" class:active={showPreview} on:click={() => showPreview = !showPreview}>
-				{showPreview ? '✕ Hide Preview' : '👁️ Show Live Preview'}
+				{showPreview ? $t.acLayHidePreview : $t.acLayShowPreview}
 			</button>
 			{#if showPreview}
 				<div class="preview-layout-selector">
-					<span>Preview:</span>
+					<span>{$t.acLayPreviewLabel}</span>
 					{#each Object.entries(layoutLabels) as [type, info]}
 						<button
 							class="preview-type-btn"
@@ -302,8 +303,8 @@
 		{#if showPreview && LayoutRenderer}
 			<div class="live-preview-panel">
 				<div class="preview-header">
-					<h3>Live Preview: {layoutLabels[previewLayoutType]?.name} ({selectedPageType === 'display' ? 'Display' : 'Order'} Page)</h3>
-					<p class="preview-note">This shows how the menu will appear to customers</p>
+					<h3>{$t.acLayLivePreviewPrefix}{layoutLabels[previewLayoutType]?.name} ({selectedPageType === 'display' ? $t.acLayDisplayPage : $t.acLayOrderPage})</h3>
+					<p class="preview-note">{$t.acLayPreviewNote}</p>
 				</div>
 				<div class="preview-content">
 					<svelte:component this={LayoutRenderer} layoutOverride={previewLayoutType} pageType={selectedPageType} />
@@ -324,7 +325,7 @@
 							</div>
 						</div>
 						{#if layout.isActive}
-							<span class="active-badge">✓ Active</span>
+							<span class="active-badge">{$t.acLayActive}</span>
 						{:else}
 							<button
 								class="btn sm activate-btn"
@@ -334,19 +335,19 @@
 								{#if activatingId === layout._id}
 									<span class="spinner-sm"></span>
 								{:else}
-									Activate
+									{$t.acLayActivate}
 								{/if}
 							</button>
 						{/if}
 					</div>
 
 					<div class="config-section">
-						<h3>Configuration</h3>
+						<h3>{$t.acLayConfiguration}</h3>
 
 						{#if editingLayout === layout._id}
 							<div class="config-form">
 								<label class="form-field">
-									<span>Columns per row</span>
+									<span>{$t.acLayColumnsPerRow}</span>
 									<input
 										type="number"
 										min="1"
@@ -357,21 +358,21 @@
 
 								<label class="form-field checkbox">
 									<input type="checkbox" bind:checked={editConfig.showCheckboxes} />
-									<span>Show checkboxes</span>
+									<span>{$t.acLayShowCheckboxes}</span>
 								</label>
 
 								<label class="form-field checkbox">
 									<input type="checkbox" bind:checked={editConfig.showItemNumbers} />
-									<span>Show item numbers</span>
+									<span>{$t.acLayShowItemNumbers}</span>
 								</label>
 
 								<label class="form-field checkbox">
 									<input type="checkbox" bind:checked={editConfig.showImages} />
-									<span>Show images</span>
+									<span>{$t.acLayShowImages}</span>
 								</label>
 
 								<label class="form-field">
-									<span>Category style</span>
+									<span>{$t.acLayCategoryStyle}</span>
 									<select bind:value={editConfig.categoryStyle}>
 										{#each categoryStyles as style}
 											<option value={style.value}>{style.label}</option>
@@ -382,11 +383,11 @@
 								{#if layout.layoutType === 'traditional-chinese'}
 									<label class="form-field checkbox">
 										<input type="checkbox" bind:checked={editConfig.showQuantityInput} />
-										<span>Show quantity input</span>
+										<span>{$t.acLayShowQuantityInput}</span>
 									</label>
 
 									<label class="form-field">
-										<span>Color scheme</span>
+										<span>{$t.acLayColorScheme}</span>
 										<select bind:value={editConfig.colorScheme}>
 											{#each colorSchemes as scheme}
 												<option value={scheme.value}>{scheme.label}</option>
@@ -396,12 +397,12 @@
 								{/if}
 
 								<div class="form-actions">
-									<button class="btn sm" on:click={cancelEditing} disabled={isSaving}>Cancel</button>
+									<button class="btn sm" on:click={cancelEditing} disabled={isSaving}>{$t.acLayCancel}</button>
 									<button class="btn sm primary" on:click={saveEditing} disabled={isSaving}>
 										{#if isSaving}
-											<span class="spinner-sm"></span> Saving...
+											<span class="spinner-sm"></span> {$t.acLaySaving}
 										{:else}
-											Save Changes
+											{$t.acLaySaveChanges}
 										{/if}
 									</button>
 								</div>
@@ -409,38 +410,38 @@
 						{:else}
 							<div class="config-display">
 								<div class="config-item">
-									<span class="config-label">Columns:</span>
+									<span class="config-label">{$t.acLayColumns}</span>
 									<span class="config-value">{layout.config.columnsPerRow ?? 1}</span>
 								</div>
 								<div class="config-item">
-									<span class="config-label">Checkboxes:</span>
-									<span class="config-value">{layout.config.showCheckboxes ? 'Yes' : 'No'}</span>
+									<span class="config-label">{$t.acLayCheckboxes}</span>
+									<span class="config-value">{layout.config.showCheckboxes ? $t.acYes : $t.acNo}</span>
 								</div>
 								<div class="config-item">
-									<span class="config-label">Item numbers:</span>
-									<span class="config-value">{layout.config.showItemNumbers ? 'Yes' : 'No'}</span>
+									<span class="config-label">{$t.acLayItemNumbers}</span>
+									<span class="config-value">{layout.config.showItemNumbers ? $t.acYes : $t.acNo}</span>
 								</div>
 								<div class="config-item">
-									<span class="config-label">Images:</span>
-									<span class="config-value">{layout.config.showImages ? 'Yes' : 'No'}</span>
+									<span class="config-label">{$t.acLayImages}</span>
+									<span class="config-value">{layout.config.showImages ? $t.acYes : $t.acNo}</span>
 								</div>
 								<div class="config-item">
-									<span class="config-label">Category style:</span>
+									<span class="config-label">{$t.acLayCategoryStyleLabel}</span>
 									<span class="config-value">{layout.config.categoryStyle ?? 'header'}</span>
 								</div>
 								{#if layout.layoutType === 'traditional-chinese'}
 									<div class="config-item">
-										<span class="config-label">Quantity input:</span>
-										<span class="config-value">{layout.config.showQuantityInput ? 'Yes' : 'No'}</span>
+										<span class="config-label">{$t.acLayQuantityInput}</span>
+										<span class="config-value">{layout.config.showQuantityInput ? $t.acYes : $t.acNo}</span>
 									</div>
 									<div class="config-item">
-										<span class="config-label">Color scheme:</span>
+										<span class="config-label">{$t.acLayColorSchemeLabel}</span>
 										<span class="config-value">{layout.config.colorScheme ?? 'classic-red'}</span>
 									</div>
 								{/if}
 
 								<button class="btn sm edit-btn" on:click={() => startEditing(layout)}>
-									Edit Configuration
+									{$t.acLayEditConfig}
 								</button>
 							</div>
 						{/if}
@@ -451,7 +452,7 @@
 	{/if}
 
 	<section class="preview-section">
-		<h2>Layout Previews</h2>
+		<h2>{$t.acLayPreviews}</h2>
 		<div class="preview-cards">
 			<div class="preview-card">
 				<div class="preview-icon standard">
@@ -459,8 +460,8 @@
 					<div class="line"></div>
 					<div class="line"></div>
 				</div>
-				<h4>Standard List</h4>
-				<p>Classic vertical layout</p>
+				<h4>{$t.acLayStandardName}</h4>
+				<p>{$t.acLayPrevStandardDesc}</p>
 			</div>
 			<div class="preview-card">
 				<div class="preview-icon dim-sum">
@@ -469,8 +470,8 @@
 					<div class="checkbox"></div>
 					<div class="checkbox"></div>
 				</div>
-				<h4>Dim Sum Grid</h4>
-				<p>Checkbox ordering style</p>
+				<h4>{$t.acLayDimSumName}</h4>
+				<p>{$t.acLayPrevDimSumDesc}</p>
 			</div>
 			<div class="preview-card">
 				<div class="preview-icon card-grid">
@@ -478,8 +479,8 @@
 					<div class="card"></div>
 					<div class="card"></div>
 				</div>
-				<h4>Card Grid</h4>
-				<p>Visual cards with images</p>
+				<h4>{$t.acLayCardName}</h4>
+				<p>{$t.acLayPrevCardDesc}</p>
 			</div>
 			<div class="preview-card">
 				<div class="preview-icon traditional">
@@ -489,8 +490,8 @@
 						<div class="row"></div>
 					</div>
 				</div>
-				<h4>Traditional Chinese</h4>
-				<p>Classic dim sum order sheet</p>
+				<h4>{$t.acLayTraditionalName}</h4>
+				<p>{$t.acLayPrevTraditionalDesc}</p>
 			</div>
 		</div>
 	</section>

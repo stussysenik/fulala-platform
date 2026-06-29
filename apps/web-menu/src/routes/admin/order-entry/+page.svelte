@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
+	import { t } from '$lib/i18n/store';
 	import { useQuery, useMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import type { Doc, Id } from '../../../../convex/_generated/dataModel';
@@ -97,13 +98,13 @@
 		$isSubmitting = true;
 		try {
 			await submitOrderMutation({ sessionId: $orderSessionId });
-			const placedFor = $tableNumber ? `Stůl ${$tableNumber}` : 'order';
+			const placedFor = $tableNumber ? `${$t.aoTable} ${$tableNumber}` : $t.aoEntryOrderWord;
 			showCart = false;
 			startFresh();
-			justPlaced = `Sent to kitchen — ${placedFor}`;
+			justPlaced = `${$t.aoEntrySent} ${placedFor}`;
 		} catch (err) {
 			console.error('Staff order submit failed:', err);
-			alert('Could not send the order. Please try again.');
+			alert($t.aoEntryError);
 		} finally {
 			$isSubmitting = false;
 		}
@@ -112,19 +113,19 @@
 	$: canOrder = Boolean($tableId);
 </script>
 
-<svelte:head><title>New Order · Fulala</title></svelte:head>
+<svelte:head><title>{$t.aoEntryDocTitle}</title></svelte:head>
 
 <div class="entry">
 	<header class="entry-head">
 		<div>
-			<h1>New Order</h1>
-			<p class="muted">Take an order at the counter or by phone — it lands on the kitchen board tagged <strong>staff</strong>.</p>
+			<h1>{$t.aoEntryTitle}</h1>
+			<p class="muted">{$t.aoEntrySubtitle}<strong>staff</strong>.</p>
 		</div>
 		<div class="head-right">
 			<label class="table-pick">
-				<span>Table</span>
+				<span>{$t.aoTable}</span>
 				<select on:change={onTablePick} value={$tableId}>
-					<option value="" disabled>Choose…</option>
+					<option value="" disabled>{$t.aoEntryChoose}</option>
 					{#each tables as t (t._id)}
 						<option value={t._id}>{t.label} · {t.capacity}p</option>
 					{/each}
@@ -142,7 +143,7 @@
 	{/if}
 
 	{#if !canOrder}
-		<p class="hint">Pick a table to start the order.</p>
+		<p class="hint">{$t.aoEntryHint}</p>
 	{/if}
 
 	<main class="entry-menu" class:locked={!canOrder}>

@@ -3,6 +3,7 @@
 	import type { CurrencyConfig, CurrencyDisplayMode } from '$lib/theme/defaults';
 	import type { CurrencyCode } from '$lib/currency';
 	import { getCurrencyName, getCurrencyShortDisplay } from '$lib/currency/formats';
+	import { t } from '$lib/i18n/store';
 
 	export let config: CurrencyConfig;
 
@@ -14,11 +15,18 @@
 	const allCurrencies: CurrencyCode[] = ['CZK', 'EUR', 'USD', 'CNY'];
 
 	// Display mode options
-	const displayModes: { value: CurrencyDisplayMode; label: string; description: string }[] = [
-		{ value: 'single', label: 'Single', description: 'Show only primary currency' },
-		{ value: 'multi', label: 'Multi', description: 'Show all currencies at once' },
-		{ value: 'toggle', label: 'Toggle', description: 'Let users switch between currencies' },
+	const displayModes: { value: CurrencyDisplayMode }[] = [
+		{ value: 'single' },
+		{ value: 'multi' },
+		{ value: 'toggle' },
 	];
+
+	// Translated labels/descriptions, reactive to language.
+	$: modeText = {
+		single: { label: $t.atCcySingle, description: $t.atCcySingleDesc },
+		multi: { label: $t.atCcyMulti, description: $t.atCcyMultiDesc },
+		toggle: { label: $t.atCcyToggle, description: $t.atCcyToggleDesc },
+	} satisfies Record<CurrencyDisplayMode, { label: string; description: string }>;
 
 	// Local state for editing
 	let localConfig = { ...config };
@@ -95,15 +103,15 @@
 
 <div class="currency-editor">
 	<section class="editor-section">
-		<h3>Currency Order</h3>
-		<p class="section-hint">First currency is primary (shown with a star). Drag or use arrows to reorder.</p>
+		<h3>{$t.atCcyOrder}</h3>
+		<p class="section-hint">{$t.atCcyOrderHint}</p>
 
 		<div class="currency-list">
 			{#each localConfig.displayCurrencies as code, index (code)}
 				<div class="currency-item" class:primary={index === 0}>
 					<div class="currency-info">
 						{#if index === 0}
-							<span class="primary-badge" title="Primary currency">&#9733;</span>
+							<span class="primary-badge" title={$t.atCcyPrimary}>&#9733;</span>
 						{/if}
 						<span class="currency-symbol">{getCurrencyShortDisplay(code)}</span>
 						<span class="currency-name">{getCurrencyName(code)}</span>
@@ -116,7 +124,7 @@
 							class="move-btn"
 							on:click={() => moveUp(index)}
 							disabled={index === 0}
-							title="Move up"
+							title={$t.atCcyMoveUp}
 						>
 							&#9650;
 						</button>
@@ -125,7 +133,7 @@
 							class="move-btn"
 							on:click={() => moveDown(index)}
 							disabled={index === localConfig.displayCurrencies.length - 1}
-							title="Move down"
+							title={$t.atCcyMoveDown}
 						>
 							&#9660;
 						</button>
@@ -134,7 +142,7 @@
 								type="button"
 								class="remove-btn"
 								on:click={() => toggleCurrency(code)}
-								title="Remove currency"
+								title={$t.atCcyRemove}
 							>
 								&times;
 							</button>
@@ -145,7 +153,7 @@
 		</div>
 
 		<div class="add-currency">
-			<span class="add-label">Add currency:</span>
+			<span class="add-label">{$t.atCcyAdd}</span>
 			<div class="add-buttons">
 				{#each allCurrencies.filter(c => !localConfig.displayCurrencies.includes(c)) as code}
 					<button
@@ -157,14 +165,14 @@
 					</button>
 				{/each}
 				{#if allCurrencies.every(c => localConfig.displayCurrencies.includes(c))}
-					<span class="all-added">All currencies added</span>
+					<span class="all-added">{$t.atCcyAllAdded}</span>
 				{/if}
 			</div>
 		</div>
 	</section>
 
 	<section class="editor-section">
-		<h3>Display Mode</h3>
+		<h3>{$t.atCcyDisplayMode}</h3>
 		<div class="mode-options">
 			{#each displayModes as mode}
 				<label class="mode-option" class:selected={localConfig.displayMode === mode.value}>
@@ -176,8 +184,8 @@
 						on:change={() => updateDisplayMode(mode.value)}
 					/>
 					<div class="mode-content">
-						<span class="mode-label">{mode.label}</span>
-						<span class="mode-desc">{mode.description}</span>
+						<span class="mode-label">{modeText[mode.value].label}</span>
+						<span class="mode-desc">{modeText[mode.value].description}</span>
 					</div>
 				</label>
 			{/each}
@@ -185,7 +193,7 @@
 	</section>
 
 	<section class="editor-section">
-		<h3>Display Options</h3>
+		<h3>{$t.atCcyDisplayOptions}</h3>
 		<div class="options-list">
 			<label class="option-toggle">
 				<input
@@ -193,7 +201,7 @@
 					checked={localConfig.showSymbols}
 					on:change={toggleShowSymbols}
 				/>
-				<span class="option-label">Show currency symbols</span>
+				<span class="option-label">{$t.atCcyShowSymbols}</span>
 				<span class="option-preview">
 					{localConfig.showSymbols ? '159 Kc' : '159'}
 				</span>
@@ -205,7 +213,7 @@
 					checked={localConfig.compactMode}
 					on:change={toggleCompactMode}
 				/>
-				<span class="option-label">Compact mode (no decimals)</span>
+				<span class="option-label">{$t.atCcyCompact}</span>
 				<span class="option-preview">
 					{localConfig.compactMode ? '159' : '159.00'}
 				</span>
@@ -214,9 +222,9 @@
 	</section>
 
 	<section class="editor-section">
-		<h3>Exchange Rates</h3>
+		<h3>{$t.atCcyRates}</h3>
 		<p class="section-hint">
-			Base currency: <strong>{localConfig.baseCurrency}</strong> (prices stored in {localConfig.baseCurrency})
+			{$t.atCcyBaseCurrency} <strong>{localConfig.baseCurrency}</strong> ({$t.atCcyPricesStoredIn} {localConfig.baseCurrency})
 		</p>
 
 		<div class="rates-grid">
@@ -240,7 +248,7 @@
 		</div>
 
 		<p class="rates-note">
-			Tip: Exchange rates can be updated automatically via the cron job or manually here.
+			{$t.atCcyRatesNote}
 		</p>
 	</section>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { t } from '$lib/i18n/store';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import ProvenanceChip from '$lib/components/order/ProvenanceChip.svelte';
@@ -67,60 +68,60 @@
 	}
 </script>
 
-<svelte:head><title>Order History · Fulala</title></svelte:head>
+<svelte:head><title>{$t.aoHistoryDocTitle}</title></svelte:head>
 
 <div class="history">
 	<header class="head">
-		<h1>Order History</h1>
-		<p class="muted">Tamper-evident · live</p>
+		<h1>{$t.aoHistoryTitle}</h1>
+		<p class="muted">{$t.aoHistorySubtitle}</p>
 	</header>
 
 	<!-- ── Trends dashboard (today) ─────────────────────────────────────── -->
 	{#if summary}
-		<section class="dash" aria-label="Today's trends">
+		<section class="dash" aria-label={$t.aoHistoryTrendsLabel}>
 			<div class="stat-grid">
 				<div class="stat">
 					<span class="stat-num">{summary.orderCount}</span>
-					<span class="stat-label">Orders today</span>
+					<span class="stat-label">{$t.aoHistoryOrdersToday}</span>
 				</div>
 				<div class="stat">
 					<span class="stat-num">{summary.totalRevenue.toLocaleString('cs-CZ')}<small> Kč</small></span>
-					<span class="stat-label">Revenue</span>
+					<span class="stat-label">{$t.aoHistoryRevenue}</span>
 				</div>
 				<div class="stat">
 					<span class="stat-num">{summary.peakHour != null ? hourLabel(summary.peakHour) : '—'}</span>
-					<span class="stat-label">Peak hour</span>
+					<span class="stat-label">{$t.aoHistoryPeakHour}</span>
 				</div>
 				<div class="stat">
 					<span class="stat-num">{dur(summary.prep.avgMs)}</span>
-					<span class="stat-label">Avg prep <span class="p90">p90 {dur(summary.prep.p90Ms)}</span></span>
+					<span class="stat-label">{$t.aoHistoryAvgPrep} <span class="p90">p90 {dur(summary.prep.p90Ms)}</span></span>
 				</div>
 				<div class="stat">
 					<span class="stat-num">{dur(summary.handoff.avgMs)}</span>
-					<span class="stat-label">Avg handoff <span class="p90">p90 {dur(summary.handoff.p90Ms)}</span></span>
+					<span class="stat-label">{$t.aoHistoryAvgHandoff} <span class="p90">p90 {dur(summary.handoff.p90Ms)}</span></span>
 				</div>
 			</div>
 
 			<div class="panels">
 				<div class="panel">
-					<h2 class="panel-title">By hour</h2>
+					<h2 class="panel-title">{$t.aoHistoryByHour}</h2>
 					{#if summary.byHour.length}
 						<div class="bars">
 							{#each summary.byHour as h (h.hour)}
 								<div class="bar-col">
-									<div class="bar" style="height: {(h.count / peakCount) * 100}%" title="{h.count} orders"></div>
+									<div class="bar" style="height: {(h.count / peakCount) * 100}%" title="{h.count} {$t.aoHistoryOrdersWord}"></div>
 									<span class="bar-x">{hourLabel(h.hour)}</span>
 									<span class="bar-n">{h.count}</span>
 								</div>
 							{/each}
 						</div>
 					{:else}
-						<p class="muted small">No orders yet today.</p>
+						<p class="muted small">{$t.aoHistoryNoOrdersToday}</p>
 					{/if}
 				</div>
 
 				<div class="panel">
-					<h2 class="panel-title">Top items</h2>
+					<h2 class="panel-title">{$t.aoHistoryTopItems}</h2>
 					{#if summary.topItems.length}
 						<ol class="top">
 							{#each summary.topItems as it (it.name)}
@@ -133,7 +134,7 @@
 				</div>
 
 				<div class="panel">
-					<h2 class="panel-title">Slowest prep</h2>
+					<h2 class="panel-title">{$t.aoHistorySlowestPrep}</h2>
 					{#if summary.slowest.length}
 						<ol class="top">
 							{#each summary.slowest as s (s.orderNumber)}
@@ -147,24 +148,24 @@
 			</div>
 		</section>
 	{:else}
-		<p class="muted">Loading trends…</p>
+		<p class="muted">{$t.aoHistoryLoading}</p>
 	{/if}
 
 	<!-- ── Rolling history, grouped by day ──────────────────────────────── -->
-	<section class="ledger" aria-label="Order history">
+	<section class="ledger" aria-label={$t.aoHistoryListLabel}>
 		{#each dayGroups as group (group.dayKey)}
 			<div class="day">
-				<h2 class="day-head">{group.dayKey === '—' ? 'Unknown day' : dayLabel(group.dayKey)}</h2>
+				<h2 class="day-head">{group.dayKey === '—' ? $t.aoHistoryUnknownDay : dayLabel(group.dayKey)}</h2>
 				<ul class="orders">
 					{#each group.orders as { row, gapMs } (row._id)}
 						<li class="order">
 							<button type="button" class="order-row" on:click={() => toggle(row._id)} aria-expanded={openId === row._id}>
 								<span class="o-num" class:special={row.orderNumber.startsWith('SP')}>{row.orderNumber}</span>
 								<span class="o-time">{clock(row.createdAt)}</span>
-								<span class="o-meta">{row.itemCount} {row.itemCount === 1 ? 'item' : 'items'}{row.tableNumber ? ` · Stůl ${row.tableNumber}` : ` · ${row.source}`}</span>
+								<span class="o-meta">{row.itemCount} {row.itemCount === 1 ? $t.aoHistoryItem : $t.aoHistoryItems}{row.tableNumber ? ` · ${$t.aoTable} ${row.tableNumber}` : ` · ${row.source}`}</span>
 								<span class="o-total">{row.total.toLocaleString('cs-CZ')} Kč</span>
 								<span class="o-status" data-status={row.status}>{row.kdsStatus ?? row.status}</span>
-								{#if gapMs != null}<span class="o-gap" title="Time since previous order">+{dur(gapMs)}</span>{/if}
+								{#if gapMs != null}<span class="o-gap" title={$t.aoHistoryGapTitle}>+{dur(gapMs)}</span>{/if}
 							</button>
 							{#if openId === row._id}
 								<div class="order-detail">
@@ -176,7 +177,7 @@
 				</ul>
 			</div>
 		{:else}
-			<p class="muted">No orders recorded yet.</p>
+			<p class="muted">{$t.aoHistoryNoOrders}</p>
 		{/each}
 	</section>
 </div>

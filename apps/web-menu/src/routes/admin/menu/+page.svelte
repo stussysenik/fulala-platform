@@ -5,6 +5,7 @@
   import MenuItemEditor from "$lib/components/admin/MenuItemEditor.svelte";
   import ImagePicker from "$lib/components/admin/ImagePicker.svelte";
   import { displayName, secondaryName, menuItemReadiness, readinessSummary } from "$lib/domain/menuItem";
+  import { t } from "$lib/i18n/store";
 
   type ImageSelectDetail = {
     imageUrl: string;
@@ -67,7 +68,7 @@
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result ?? ""));
-      reader.onerror = () => reject(new Error("Unable to read selected file."));
+      reader.onerror = () => reject(new Error($t.acMenuReadFailed));
       reader.readAsDataURL(file);
     });
   }
@@ -100,11 +101,11 @@
 
   async function uploadImageToConvex(file: File) {
     if (!generateImageUploadUrl) {
-      throw new Error("Upload unavailable in this environment.");
+      throw new Error($t.acMenuUploadUnavailable);
     }
 
     try {
-      setStatus("working", "Uploading image to Convex storage...", false);
+      setStatus("working", $t.acMenuUploading, false);
       const uploadUrl = await generateImageUploadUrl({});
       const result = await fetch(uploadUrl, {
         method: "POST",
@@ -113,15 +114,15 @@
       });
 
       if (!result.ok) {
-        throw new Error("Upload request failed.");
+        throw new Error($t.acMenuUploadFailed);
       }
 
       const uploadData = await result.json() as { storageId?: string };
       if (!uploadData.storageId) {
-        throw new Error("Upload succeeded but no storage id returned.");
+        throw new Error($t.acMenuUploadNoId);
       }
 
-      setStatus("success", "Image uploaded. Save to apply.");
+      setStatus("success", $t.acMenuUploaded);
       return {
         storageId: uploadData.storageId,
         url: URL.createObjectURL(file),
@@ -129,7 +130,7 @@
     } catch (error) {
       if (isMissingUploadFunctionError(error)) {
         const dataUrl = await fileToDataUrl(file);
-        setStatus("success", "Storage endpoint missing; used direct image fallback.");
+        setStatus("success", $t.acMenuFallback);
         return { url: dataUrl };
       }
       const message = getErrorMessage(error);
@@ -156,7 +157,7 @@
   async function handleSave(e: CustomEvent<any>) {
     const data = e.detail;
     try {
-      setStatus("working", "Saving menu item...", false);
+      setStatus("working", $t.acMenuSaving, false);
       const basePayload = {
         ...data,
         imageUrl: data.imageStorageId ? undefined : data.imageUrl,
@@ -168,23 +169,23 @@
         const { clearImage, clearImageStorage, ...createPayload } = basePayload;
         await createItemWithFallback(createPayload);
       }
-      setStatus("success", "Saved. Live displays are synced.");
+      setStatus("success", $t.acMenuSaved);
       cancelEdit();
     } catch (error) {
-      setStatus("error", getErrorMessage(error) || "Failed to save menu item.");
+      setStatus("error", getErrorMessage(error) || $t.acMenuSaveFailed);
     }
   }
 
   async function handleDelete(id: string) {
-    if (confirm('Delete this menu item?')) {
+    if (confirm($t.acMenuDeleteConfirm)) {
       try {
-        setStatus("working", "Deleting menu item...", false);
+        setStatus("working", $t.acMenuDeleting, false);
         await deleteItem?.({ id: id as any });
-        setStatus("success", "Item deleted.");
+        setStatus("success", $t.acMenuDeleted);
       } catch (error) {
         setStatus(
           "error",
-          error instanceof Error ? error.message : "Failed to delete item.",
+          error instanceof Error ? error.message : $t.acMenuDeleteFailed,
         );
       }
     }
@@ -193,11 +194,11 @@
   async function handleToggle(id: string) {
     try {
       await toggleAvail?.({ id: id as any });
-      setStatus("success", "Availability updated.");
+      setStatus("success", $t.acMenuAvailUpdated);
     } catch (error) {
       setStatus(
         "error",
-        error instanceof Error ? error.message : "Failed to update availability.",
+        error instanceof Error ? error.message : $t.acMenuAvailFailed,
       );
     }
   }
@@ -220,9 +221,9 @@
         clearImageStorage: detail.clearImageStorage ?? !detail.imageStorageId,
       });
       imageSwapId = null;
-      setStatus("success", "Image saved and synced live.");
+      setStatus("success", $t.acMenuImageSaved);
     } catch (error) {
-      setStatus("error", getErrorMessage(error) || "Failed to save image.");
+      setStatus("error", getErrorMessage(error) || $t.acMenuImageFailed);
     }
   }
 </script>
@@ -230,10 +231,10 @@
 <div class="menu-admin space-y-4">
   <header class="page-header rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
     <div class="space-y-1">
-      <h1>Menu Items</h1>
-      <p class="subtitle">Manage menu content, upload images, and sync live screens instantly.</p>
+      <h1>{$t.acMenuTitle}</h1>
+      <p class="subtitle">{$t.acMenuSubtitle}</p>
     </div>
-    <button class="btn-primary" on:click={startNew}>+ Add Item</button>
+    <button class="btn-primary" on:click={startNew}>{$t.acMenuAddItem}</button>
   </header>
 
   {#if statusMessage}
@@ -269,11 +270,11 @@
               <div class="item-row" class:unavailable={!item.isAvailable}>
                 <div class="item-thumb-wrap">
                   {#if item.imageUrl}
-                    <button class="thumb-btn" type="button" on:click={() => toggleImageSwap(item._id)} title="Click to change image">
+                    <button class="thumb-btn" type="button" on:click={() => toggleImageSwap(item._id)} title={$t.acMenuThumbChange}>
                       <img class="item-thumb" src={item.imageUrl} alt="" />
                     </button>
                   {:else}
-                    <button class="thumb-btn thumb-placeholder" type="button" on:click={() => toggleImageSwap(item._id)} title="Add image">
+                    <button class="thumb-btn thumb-placeholder" type="button" on:click={() => toggleImageSwap(item._id)} title={$t.acMenuThumbAdd}>
                       +
                     </button>
                   {/if}
@@ -293,7 +294,7 @@
                        English name stacked underneath — exactly how the screens
                        render it — so the admin list and the TV match by eye. -->
                   <div class="item-name">
-                    {displayName(item) || '— add a name —'}
+                    {displayName(item) || $t.acMenuAddName}
                     {#if item.nameChinese}
                       <span class="chinese">{item.nameChinese}</span>
                     {/if}
@@ -302,7 +303,7 @@
                     <div class="item-name-en">{secondaryName(item)}</div>
                   {/if}
                   {#if !menuItemReadiness(item).ready}
-                    <div class="draft-flag">Draft · hidden from screens — {readinessSummary(item)}</div>
+                    <div class="draft-flag">{$t.acMenuDraftPrefix}{readinessSummary(item)}</div>
                   {/if}
                   <div class="item-meta">
                     {#if item.priceTiers && item.priceTiers.length > 0}
@@ -316,17 +317,17 @@
                     {#if item.allergenCodes?.length}
                       <span class="allergens">({item.allergenCodes.join(', ')})</span>
                     {/if}
-                    {#if item.isFeatured}<span class="badge">Featured</span>{/if}
-                    {#if item.isSweet}<span class="badge sweet">Sweet</span>{/if}
-                    {#if item.isGlutenFree}<span class="badge gf">GF</span>{/if}
+                    {#if item.isFeatured}<span class="badge">{$t.acMenuFeatured}</span>{/if}
+                    {#if item.isSweet}<span class="badge sweet">{$t.acMenuSweet}</span>{/if}
+                    {#if item.isGlutenFree}<span class="badge gf">{$t.acMenuGf}</span>{/if}
                   </div>
                 </div>
                 <div class="item-actions">
                   <button class="btn-sm" on:click={() => handleToggle(item._id)}>
-                    {item.isAvailable ? 'Disable' : 'Enable'}
+                    {item.isAvailable ? $t.acMenuDisable : $t.acMenuEnable}
                   </button>
-                  <button class="btn-sm" on:click={() => startEdit(item._id)}>Edit</button>
-                  <button class="btn-sm danger" on:click={() => handleDelete(item._id)}>Delete</button>
+                  <button class="btn-sm" on:click={() => startEdit(item._id)}>{$t.acMenuEdit}</button>
+                  <button class="btn-sm danger" on:click={() => handleDelete(item._id)}>{$t.acMenuDelete}</button>
                 </div>
               </div>
             {/if}
@@ -335,7 +336,7 @@
       </section>
     {/each}
   {:else}
-    <p class="loading">Loading menu...</p>
+    <p class="loading">{$t.acMenuLoading}</p>
   {/if}
 </div>
 

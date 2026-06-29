@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
+  import { t } from "$lib/i18n/store";
 
   export let value: string;
   export let label: string;
@@ -87,7 +88,7 @@
   {#if contrastLevel}
     <div class="contrast-info" class:pass={contrastLevel.pass}>
       <span class="contrast-ratio">{contrastRatio?.toFixed(2)}:1</span>
-      <span class="contrast-level {contrastLevel.class}">{contrastLevel.label}</span>
+      <span class="contrast-level {contrastLevel.class}">{contrastLevel.pass ? contrastLevel.label : $t.atColorFail}</span>
     </div>
   {/if}
 </div>

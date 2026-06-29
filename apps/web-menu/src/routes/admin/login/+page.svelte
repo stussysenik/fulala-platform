@@ -3,6 +3,8 @@
   import { api } from '../../../../convex/_generated/api';
   import { useMutation } from '$lib/convex';
   import { setSession, landingFor, type Role } from '$lib/auth/session';
+  import { t } from '$lib/i18n/store';
+  import { get } from 'svelte/store';
 
   const login = useMutation(api.auth.login);
 
@@ -30,7 +32,7 @@
       });
       await goto(landingFor(result.user.role as Role));
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Sign in failed';
+      error = e instanceof Error ? e.message : get(t).atLoginFailed;
     } finally {
       submitting = false;
     }
@@ -38,13 +40,13 @@
 </script>
 
 <svelte:head>
-  <title>Admin Login - Fulala</title>
+  <title>{$t.atLoginPageTitle}</title>
 </svelte:head>
 
 <div class="login-page">
   <div class="login-card">
-    <h1 class="login-title">Fulala Admin</h1>
-    <p class="login-subtitle">Sign in to continue</p>
+    <h1 class="login-title">{$t.atLoginHeading}</h1>
+    <p class="login-subtitle">{$t.atLoginSubtitle}</p>
 
     <form on:submit={handleSubmit}>
       {#if error}
@@ -52,7 +54,7 @@
       {/if}
 
       <div class="field">
-        <label for="email">Email</label>
+        <label for="email">{$t.atLoginEmail}</label>
         <input
           type="email"
           id="email"
@@ -64,7 +66,7 @@
       </div>
 
       <div class="field">
-        <label for="password">Password</label>
+        <label for="password">{$t.atLoginPassword}</label>
         <input
           type="password"
           id="password"
@@ -76,7 +78,7 @@
       </div>
 
       <button type="submit" class="login-button" disabled={submitting}>
-        {submitting ? 'Signing in…' : 'Sign In'}
+        {submitting ? $t.atLoginSubmitting : $t.atLoginSubmit}
       </button>
     </form>
   </div>

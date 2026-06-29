@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { t } from '$lib/i18n/store';
+
   let theme: 'portrait' | 'valentine' = 'valentine';
   let scale = 25;
 
@@ -21,8 +23,8 @@
 <div class="preview-page">
   <header class="page-header">
     <div>
-      <h1>Live Preview</h1>
-      <p class="subtitle">All TV displays in one view — changes update in real-time</p>
+      <h1>{$t.atPreviewTitle}</h1>
+      <p class="subtitle">{$t.atPreviewSubtitle}</p>
     </div>
     <div class="controls">
       <div class="theme-toggle">
@@ -32,7 +34,7 @@
           class:active={theme === 'portrait'}
           on:click={() => theme = 'portrait'}
         >
-          Standard
+          {$t.atPreviewStandard}
         </button>
         <button
           type="button"
@@ -40,11 +42,11 @@
           class:active={theme === 'valentine'}
           on:click={() => theme = 'valentine'}
         >
-          Valentine
+          {$t.atPreviewValentine}
         </button>
       </div>
       <div class="scale-control">
-        <label for="scale-slider">Scale: {scale}%</label>
+        <label for="scale-slider">{$t.atPreviewScale}: {scale}%</label>
         <input
           id="scale-slider"
           type="range"
@@ -59,8 +61,8 @@
   <div class="panels" style="--scale: {scale / 100}">
     <div class="panel">
       <div class="panel-header">
-        <h3>Dumplings</h3>
-        <a href={currentRoutes.dumplings} target="_blank" rel="noopener" class="open-link" title="Open full screen">
+        <h3>{$t.atPreviewDumplings}</h3>
+        <a href={currentRoutes.dumplings} target="_blank" rel="noopener" class="open-link" title={$t.atPreviewOpenFullscreen}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
           </svg>
@@ -69,7 +71,7 @@
       <div class="iframe-wrap">
         <iframe
           src={currentRoutes.dumplings}
-          title="Dumplings TV"
+          title={$t.atPreviewFrameDumplings}
           sandbox="allow-scripts allow-same-origin"
         ></iframe>
       </div>
@@ -77,8 +79,8 @@
 
     <div class="panel">
       <div class="panel-header">
-        <h3>Noodles</h3>
-        <a href={currentRoutes.noodles} target="_blank" rel="noopener" class="open-link" title="Open full screen">
+        <h3>{$t.atPreviewNoodles}</h3>
+        <a href={currentRoutes.noodles} target="_blank" rel="noopener" class="open-link" title={$t.atPreviewOpenFullscreen}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
           </svg>
@@ -87,7 +89,7 @@
       <div class="iframe-wrap">
         <iframe
           src={currentRoutes.noodles}
-          title="Noodles TV"
+          title={$t.atPreviewFrameNoodles}
           sandbox="allow-scripts allow-same-origin"
         ></iframe>
       </div>
@@ -95,8 +97,8 @@
 
     <div class="panel">
       <div class="panel-header">
-        <h3>Info</h3>
-        <a href={currentRoutes.info} target="_blank" rel="noopener" class="open-link" title="Open full screen">
+        <h3>{$t.atPreviewInfo}</h3>
+        <a href={currentRoutes.info} target="_blank" rel="noopener" class="open-link" title={$t.atPreviewOpenFullscreen}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
           </svg>
@@ -105,7 +107,7 @@
       <div class="iframe-wrap">
         <iframe
           src={currentRoutes.info}
-          title="Info TV"
+          title={$t.atPreviewFrameInfo}
           sandbox="allow-scripts allow-same-origin"
         ></iframe>
       </div>

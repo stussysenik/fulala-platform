@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
+	import { t } from '$lib/i18n/store';
 	import { useQuery, useAdminMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
@@ -23,12 +24,18 @@
 	}
 
 	type Stage = 'new' | 'preparing' | 'ready' | 'served';
-	const columns: { key: Stage; title: string }[] = [
-		{ key: 'new', title: 'New' },
-		{ key: 'preparing', title: 'Preparing' },
-		{ key: 'ready', title: 'Ready' },
-		{ key: 'served', title: 'Served' }
+	const columns: { key: Stage }[] = [
+		{ key: 'new' },
+		{ key: 'preparing' },
+		{ key: 'ready' },
+		{ key: 'served' }
 	];
+	$: colTitle = {
+		new: $t.aoBoardColNew,
+		preparing: $t.aoBoardColPreparing,
+		ready: $t.aoBoardColReady,
+		served: $t.aoBoardColServed
+	} satisfies Record<Stage, string>;
 	function stageOf(o: { kdsStatus: string | null }): Stage {
 		return (o.kdsStatus as Stage) ?? 'new';
 	}
@@ -66,25 +73,25 @@
 	}
 </script>
 
-<svelte:head><title>Order Board · Fulala</title></svelte:head>
+<svelte:head><title>{$t.aoBoardDocTitle}</title></svelte:head>
 
 <div class="kds">
 	<header class="head">
-		<h1>Order Board</h1>
-		<p class="muted">{orders.length} active · live</p>
+		<h1>{$t.aoBoardTitle}</h1>
+		<p class="muted">{orders.length} {$t.aoBoardActive} · {$t.aoBoardLive}</p>
 	</header>
 
 	<div class="cols">
 		{#each columns as col (col.key)}
 			<section class="col">
-				<h2 class="col-title">{col.title} <span class="count">{byStage(col.key).length}</span></h2>
+				<h2 class="col-title">{colTitle[col.key]} <span class="count">{byStage(col.key).length}</span></h2>
 				<div class="tickets">
 					{#each byStage(col.key) as o (o._id)}
 						{@const age = mins(o.createdAt)}
 						<article class="ticket" class:warn={age >= 8 && col.key !== 'served'} class:late={age >= 15 && col.key !== 'served'}>
 							<div class="ticket-top">
 								<span class="num" class:special={o.channel === 'special'}>{orderNum(o)}</span>
-								<span class="table">{o.tableNumber ? `Stůl ${o.tableNumber}` : o.source}</span>
+								<span class="table">{o.tableNumber ? `${$t.aoTable} ${o.tableNumber}` : o.source}</span>
 								<span class="age">{age}m</span>
 							</div>
 							<ul class="lines">
@@ -97,13 +104,13 @@
 							</ul>
 							<div class="ticket-actions">
 								{#if col.key === 'new'}
-									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'preparing' }))}>Start</button>
+									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'preparing' }))}>{$t.aoBtnStart}</button>
 								{:else if col.key === 'preparing'}
-									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'ready' }))}>Ready</button>
+									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'ready' }))}>{$t.aoBtnReady}</button>
 								{:else if col.key === 'ready'}
-									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'served' }))}>Serve</button>
+									<button class="btn" disabled={busy} on:click={() => act(() => advance?.({ orderId: o._id, to: 'served' }))}>{$t.aoBtnServe}</button>
 								{:else}
-									<button class="btn btn-done" disabled={busy} on:click={() => act(() => complete?.({ orderId: o._id }))}>Complete</button>
+									<button class="btn btn-done" disabled={busy} on:click={() => act(() => complete?.({ orderId: o._id }))}>{$t.aoBtnComplete}</button>
 								{/if}
 							</div>
 							<div class="ticket-prov">

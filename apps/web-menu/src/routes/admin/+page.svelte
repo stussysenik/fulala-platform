@@ -1,5 +1,6 @@
 <script lang="ts">
   import { browser } from "$app/environment";
+  import { t } from "$lib/i18n/store";
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../convex/_generated/api";
   import {
@@ -48,8 +49,8 @@
 
 <div class="dashboard">
   <header class="page-header">
-    <h1>Dashboard</h1>
-    <p class="subtitle">Overview of your restaurant menu system</p>
+    <h1>{$t.aoDashboardTitle}</h1>
+    <p class="subtitle">{$t.aoDashboardSubtitle}</p>
   </header>
 
   {#if introduction}
@@ -62,20 +63,19 @@
         </h2>
         <p>
           {#if "inDays" in introduction && introduction.inDays}
-            Coming up in {introduction.inDays} day{introduction.inDays === 1 ? "" : "s"}
+            {$t.aoHolidayComingUp} {introduction.inDays} {introduction.inDays === 1 ? $t.aoDay : $t.aoDays}
             ({introduction.startsOn}).
           {:else}
-            Today!
+            {$t.aoHolidayToday}
           {/if}
-          Want the displays to celebrate? Adds the emoji to the TV header and a
-          subtle accent color while it lasts — nothing else changes.
+          {$t.aoHolidayPrompt}
         </p>
         <div class="holiday-actions">
           <button type="button" class="holiday-yes" on:click={() => decide(introduction.key, "enabled")}>
-            Celebrate on displays
+            {$t.aoHolidayCelebrate}
           </button>
           <button type="button" class="holiday-no" on:click={() => decide(introduction.key, "dismissed")}>
-            Not this one
+            {$t.aoHolidayDismiss}
           </button>
         </div>
       </div>
@@ -85,9 +85,9 @@
   {#if celebratingNow.length > 0}
     <p class="holiday-active-note">
       {#each celebratingNow as h (h.key)}
-        <span>{h.emoji} Celebrating {h.nameLocal ?? h.name} on the displays.</span>
+        <span>{h.emoji} {$t.aoCelebrating} {h.nameLocal ?? h.name} {$t.aoOnDisplays}</span>
         <button type="button" class="holiday-stop" on:click={() => decide(h.key, "dismissed")}>
-          Turn off
+          {$t.aoHolidayTurnOff}
         </button>
       {/each}
     </p>
@@ -95,12 +95,12 @@
 
   <section class="ordering-card">
     <div class="ordering-copy">
-      <h2>Self-ordering (/order)</h2>
+      <h2>{$t.aoOrderingTitle}</h2>
       <p>
         {#if $orderingEnabled === true}
-          Customers can place orders from their phones right now.
+          {$t.aoOrderingOnDesc}
         {:else}
-          The order page shows “Objednávky brzy / Ordering coming soon”.
+          {$t.aoOrderingOffDesc}
         {/if}
       </p>
     </div>
@@ -112,7 +112,7 @@
       aria-checked={$orderingEnabled === true}
       on:click={toggleOrdering}
     >
-      {$orderingEnabled === true ? "On" : "Off"}
+      {$orderingEnabled === true ? $t.aoOn : $t.aoOff}
     </button>
   </section>
 
@@ -128,7 +128,7 @@
       </div>
       <div class="stat-content">
         <span class="stat-value">{$menuStats?.totalItems ?? '...'}</span>
-        <span class="stat-label">Menu Items</span>
+        <span class="stat-label">{$t.aoStatMenuItems}</span>
       </div>
     </div>
 
@@ -141,7 +141,7 @@
       </div>
       <div class="stat-content">
         <span class="stat-value">{$menuStats?.availableItems ?? '...'}</span>
-        <span class="stat-label">Available</span>
+        <span class="stat-label">{$t.aoStatAvailable}</span>
       </div>
     </div>
 
@@ -155,7 +155,7 @@
       </div>
       <div class="stat-content">
         <span class="stat-value">{$menuStats?.unavailableItems ?? '...'}</span>
-        <span class="stat-label">Sold Out</span>
+        <span class="stat-label">{$t.aoStatSoldOut}</span>
       </div>
     </div>
 
@@ -168,13 +168,13 @@
       </div>
       <div class="stat-content">
         <span class="stat-value">{$menuStats?.changesLast24h ?? '...'}</span>
-        <span class="stat-label">Changes (24h)</span>
+        <span class="stat-label">{$t.aoStatChanges24h}</span>
       </div>
     </div>
   </div>
 
   <div class="quick-actions">
-    <h2>Quick Actions</h2>
+    <h2>{$t.aoQuickActions}</h2>
     <div class="actions-grid">
       <a href="/admin/menu" class="action-card">
         <div class="action-icon">
@@ -186,8 +186,8 @@
           </svg>
         </div>
         <div class="action-content">
-          <h3>Menu Items</h3>
-          <p>Add, edit, and manage menu items</p>
+          <h3>{$t.aoStatMenuItems}</h3>
+          <p>{$t.aoActionMenuDesc}</p>
         </div>
       </a>
 
@@ -201,8 +201,8 @@
           </svg>
         </div>
         <div class="action-content">
-          <h3>Schedule</h3>
-          <p>Set week number and date range</p>
+          <h3>{$t.aoActionScheduleTitle}</h3>
+          <p>{$t.aoActionScheduleDesc}</p>
         </div>
       </a>
 
@@ -214,8 +214,8 @@
           </svg>
         </div>
         <div class="action-content">
-          <h3>Customize Theme</h3>
-          <p>Edit colors, fonts, and display settings</p>
+          <h3>{$t.aoActionThemeTitle}</h3>
+          <p>{$t.aoActionThemeDesc}</p>
         </div>
       </a>
 
@@ -228,8 +228,8 @@
           </svg>
         </div>
         <div class="action-content">
-          <h3>Print Menu</h3>
-          <p>Preview and print A4 menu sheet</p>
+          <h3>{$t.aoActionPrintTitle}</h3>
+          <p>{$t.aoActionPrintDesc}</p>
         </div>
       </a>
 
@@ -242,8 +242,8 @@
           </svg>
         </div>
         <div class="action-content">
-          <h3>View Menu</h3>
-          <p>Open the customer-facing menu</p>
+          <h3>{$t.aoActionViewMenuTitle}</h3>
+          <p>{$t.aoActionViewMenuDesc}</p>
         </div>
       </a>
 
@@ -256,8 +256,8 @@
           </svg>
         </div>
         <div class="action-content">
-          <h3>View Analytics</h3>
-          <p>Display sessions and usage metrics</p>
+          <h3>{$t.aoActionAnalyticsTitle}</h3>
+          <p>{$t.aoActionAnalyticsDesc}</p>
         </div>
       </a>
     </div>

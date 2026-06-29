@@ -6,23 +6,24 @@
    */
   import { page } from "$app/stores";
   import SectionComposer from "$lib/components/admin/SectionComposer.svelte";
+  import { t } from "$lib/i18n/store";
 
   $: slug = $page.params.slug ?? "";
 </script>
 
 <svelte:head>
-  <title>Compose — {slug}</title>
+  <title>{$t.acComposeHeadTitle} — {slug}</title>
 </svelte:head>
 
 <div class="compose-route">
   <header class="page-header">
     <div>
-      <h1>Compose sections — <code>/{slug}</code></h1>
+      <h1>{$t.acComposeHeading} — <code>/{slug}</code></h1>
       <p class="subtitle">
-        Arrange sections, edit their settings, then publish. TVs only change on publish.
+        {$t.acComposeSubtitle}
       </p>
     </div>
-    <a class="back" href="/admin/displays">← Displays</a>
+    <a class="back" href="/admin/displays">{$t.acComposeBack}</a>
   </header>
 
   {#key slug}

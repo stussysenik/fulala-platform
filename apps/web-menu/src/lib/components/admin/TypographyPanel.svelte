@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from "svelte";
   import type { ThemeConfig } from "$lib/theme/defaults";
+  import { t } from "$lib/i18n/store";
 
   export let typography: ThemeConfig["typography"];
   export let fonts: ThemeConfig["fonts"];
@@ -10,9 +11,10 @@
     changeFonts: { key: keyof ThemeConfig["fonts"]; value: string };
   }>();
 
-  // Predefined font stacks
-  const fontOptions = [
-    { label: "System Default", value: "Helvetica Neue, Arial, sans-serif" },
+  // Predefined font stacks. "System Default" is translated; the rest are
+  // brand font-family names left as-is.
+  $: fontOptions = [
+    { label: $t.atTypSystemDefault, value: "Helvetica Neue, Arial, sans-serif" },
     { label: "Georgia (Serif)", value: "Georgia, serif" },
     { label: "Inter", value: "Inter, sans-serif" },
     { label: "Playfair Display", value: "Playfair Display, serif" },
@@ -25,12 +27,12 @@
   ];
 
   // Size presets
-  const sizeOptions = [
-    { label: "Extra Small", value: "0.75rem" },
-    { label: "Small", value: "0.875rem" },
-    { label: "Base", value: "1rem" },
-    { label: "Large", value: "1.125rem" },
-    { label: "Extra Large", value: "1.25rem" },
+  $: sizeOptions = [
+    { label: $t.atTypXS, value: "0.75rem" },
+    { label: $t.atTypS, value: "0.875rem" },
+    { label: $t.atTypBase, value: "1rem" },
+    { label: $t.atTypL, value: "1.125rem" },
+    { label: $t.atTypXL, value: "1.25rem" },
     { label: "2XL", value: "1.5rem" },
     { label: "3XL", value: "1.875rem" },
     { label: "4XL", value: "2.25rem" },
@@ -53,13 +55,13 @@
 </script>
 
 <div class="typography-panel">
-  <h3 class="panel-title">Typography</h3>
+  <h3 class="panel-title">{$t.atTypTitle}</h3>
 
   <div class="section">
-    <h4 class="section-title">Font Families</h4>
+    <h4 class="section-title">{$t.atTypFontFamilies}</h4>
     <div class="fields">
       <label class="field">
-        <span class="field-label">Headline Font</span>
+        <span class="field-label">{$t.atTypHeadlineFont}</span>
         <select value={fonts.headline} on:change={(e) => handleFontChange("headline", e)}>
           {#each fontOptions as option}
             <option value={option.value}>{option.label}</option>
@@ -69,7 +71,7 @@
       </label>
 
       <label class="field">
-        <span class="field-label">Body Font</span>
+        <span class="field-label">{$t.atTypBodyFont}</span>
         <select value={fonts.body} on:change={(e) => handleFontChange("body", e)}>
           {#each fontOptions as option}
             <option value={option.value}>{option.label}</option>
@@ -79,7 +81,7 @@
       </label>
 
       <label class="field">
-        <span class="field-label">Price Font</span>
+        <span class="field-label">{$t.atTypPriceFont}</span>
         <select value={fonts.price} on:change={(e) => handleFontChange("price", e)}>
           {#each fontOptions as option}
             <option value={option.value}>{option.label}</option>
@@ -91,10 +93,10 @@
   </div>
 
   <div class="section">
-    <h4 class="section-title">Font Sizes</h4>
+    <h4 class="section-title">{$t.atTypFontSizes}</h4>
     <div class="fields">
       <label class="field">
-        <span class="field-label">Headline Size</span>
+        <span class="field-label">{$t.atTypHeadlineSize}</span>
         <select value={typography.headlineSize} on:change={(e) => handleSizeChange("headlineSize", e)}>
           {#each sizeOptions as option}
             <option value={option.value}>{option.label} ({option.value})</option>
@@ -103,7 +105,7 @@
       </label>
 
       <label class="field">
-        <span class="field-label">Subheadline Size</span>
+        <span class="field-label">{$t.atTypSubheadlineSize}</span>
         <select value={typography.subheadlineSize} on:change={(e) => handleSizeChange("subheadlineSize", e)}>
           {#each sizeOptions as option}
             <option value={option.value}>{option.label} ({option.value})</option>
@@ -112,7 +114,7 @@
       </label>
 
       <label class="field">
-        <span class="field-label">Body Size</span>
+        <span class="field-label">{$t.atTypBodySize}</span>
         <select value={typography.bodySize} on:change={(e) => handleSizeChange("bodySize", e)}>
           {#each sizeOptions as option}
             <option value={option.value}>{option.label} ({option.value})</option>
@@ -121,7 +123,7 @@
       </label>
 
       <label class="field">
-        <span class="field-label">Price Size</span>
+        <span class="field-label">{$t.atTypPriceSize}</span>
         <select value={typography.priceSize} on:change={(e) => handleSizeChange("priceSize", e)}>
           {#each sizeOptions as option}
             <option value={option.value}>{option.label} ({option.value})</option>
@@ -130,7 +132,7 @@
       </label>
 
       <label class="field">
-        <span class="field-label">Allergen/Small Text Size</span>
+        <span class="field-label">{$t.atTypAllergenSize}</span>
         <select value={typography.allergenSize} on:change={(e) => handleSizeChange("allergenSize", e)}>
           {#each sizeOptions.slice(0, 4) as option}
             <option value={option.value}>{option.label} ({option.value})</option>
@@ -141,9 +143,9 @@
   </div>
 
   <div class="section">
-    <h4 class="section-title">Line Spacing</h4>
+    <h4 class="section-title">{$t.atTypLineSpacing}</h4>
     <label class="field">
-      <span class="field-label">Line Height: {typography.lineSpacing}</span>
+      <span class="field-label">{$t.atTypLineHeight} {typography.lineSpacing}</span>
       <input
         type="range"
         min="1"
@@ -153,9 +155,9 @@
         on:input={handleLineSpacingChange}
       />
       <div class="range-labels">
-        <span>Tight (1.0)</span>
-        <span>Optimal (1.5)</span>
-        <span>Loose (2.0)</span>
+        <span>{$t.atTypTight}</span>
+        <span>{$t.atTypOptimal}</span>
+        <span>{$t.atTypLoose}</span>
       </div>
     </label>
   </div>

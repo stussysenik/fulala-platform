@@ -20,6 +20,7 @@
   import type { Id } from "../../../../convex/_generated/dataModel";
   import ImagePicker from "./ImagePicker.svelte";
   import { menuItemReadiness, readinessSummary } from "$lib/domain/menuItem";
+  import { t } from "$lib/i18n/store";
 
   export let categoryName: string;
   export let uploadImage:
@@ -144,14 +145,14 @@
 
 <div class="items">
   <div class="items-head">
-    <span class="eyebrow">Items</span>
-    <span class="live-note">edits go live to the menu</span>
+    <span class="eyebrow">{$t.atSieItems}</span>
+    <span class="live-note">{$t.atSieLiveNote}</span>
   </div>
 
   {#if category === undefined}
-    <p class="muted">Loading items…</p>
+    <p class="muted">{$t.atSieLoading}</p>
   {:else if !category}
-    <p class="muted">No category matches “{categoryName}”.</p>
+    <p class="muted">{$t.atSieNoCategory} „{categoryName}".</p>
   {:else}
     <ul class="rows">
       {#each items as item (item._id)}
@@ -160,13 +161,13 @@
             <button
               type="button"
               class="thumb"
-              title="Change photo"
+              title={$t.atSieChangePhoto}
               on:click={() => (imageOpen = imageOpen === item._id ? null : item._id)}
             >
               {#if item.imageUrl}
                 <img src={item.imageUrl} alt={item.nameLocal || item.name} />
               {:else}
-                <span class="thumb-empty">photo</span>
+                <span class="thumb-empty">{$t.atSiePhoto}</span>
               {/if}
             </button>
 
@@ -174,8 +175,8 @@
               class="name-input"
               type="text"
               value={item.nameLocal ?? ""}
-              placeholder="Název (CZ)"
-              aria-label="Name (CZ)"
+              placeholder={$t.atSieNamePlaceholder}
+              aria-label={$t.atSieNamePlaceholder}
               on:input={(e) => patch(item._id, "nameLocal", e.currentTarget.value)}
             />
 
@@ -185,7 +186,7 @@
                 type="number"
                 min="0"
                 value={item.price}
-                aria-label="Price"
+                aria-label={$t.atSiePriceAria}
                 on:input={(e) => priceInput(item._id, e.currentTarget.value)}
               />
               <span class="price-unit">Kč</span>
@@ -197,7 +198,7 @@
               class:avail-on={item.isAvailable}
               role="switch"
               aria-checked={item.isAvailable}
-              title={item.isAvailable ? "Available" : "Sold out"}
+              title={item.isAvailable ? $t.atSieAvailable : $t.atSieSoldOut}
               on:click={() => toggleAvailable(item._id, item.isAvailable)}
             >
               <span class="avail-knob"></span>
@@ -207,7 +208,7 @@
               type="button"
               class="expand"
               class:expand-open={expanded === item._id}
-              aria-label="More fields"
+              aria-label={$t.atSieMoreFields}
               on:click={() => (expanded = expanded === item._id ? null : item._id)}
             >
               ›
@@ -216,7 +217,7 @@
 
           {#if !menuItemReadiness(item).ready}
             <p class="draft-flag" data-testid="item-draft-flag">
-              Draft · hidden from screens — {readinessSummary(item)}
+              {$t.atSieDraftHidden} {readinessSummary(item)}
             </p>
           {/if}
 
@@ -234,7 +235,7 @@
           {#if expanded === item._id}
             <div class="more">
               <label class="more-field">
-                <span>Name (EN)</span>
+                <span>{$t.atSieNameEn}</span>
                 <input
                   type="text"
                   value={item.name ?? ""}
@@ -251,7 +252,7 @@
                 />
               </label>
               <label class="more-field">
-                <span>Quantity</span>
+                <span>{$t.atSieQuantity}</span>
                 <input
                   type="text"
                   value={item.quantity ?? ""}
@@ -260,7 +261,7 @@
                 />
               </label>
               <label class="more-field">
-                <span>Allergens</span>
+                <span>{$t.atSieAllergens}</span>
                 <input
                   type="text"
                   value={item.allergenCodes?.join(", ") ?? ""}
@@ -275,7 +276,7 @@
     </ul>
 
     <button type="button" class="add-item" disabled={adding} on:click={addItem}>
-      {adding ? "Adding…" : "+ Add item"}
+      {adding ? $t.atSieAdding : $t.atSieAddItem}
     </button>
   {/if}
 </div>

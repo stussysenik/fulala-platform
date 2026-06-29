@@ -5,6 +5,7 @@
   import OptionGroupsEditor from './OptionGroupsEditor.svelte';
   import type { OptionGroupConfig } from '$lib/domain/optionValidation';
   import { displayName, secondaryName, menuItemReadiness, readinessSummary } from '$lib/domain/menuItem';
+  import { t } from '$lib/i18n/store';
 
   export let item: any = null;
   export let categories: any[] = [];
@@ -114,49 +115,49 @@
        this item is allowed onto the screens at all. Introduce, don't assume. -->
   <div class="screen-preview" data-ready={readiness.ready} data-testid="editor-screen-preview">
     <div class="screen-preview-text">
-      <span class="screen-preview-label">On screen as</span>
-      <span class="screen-preview-title">{screenTitle || '— add a name —'}</span>
+      <span class="screen-preview-label">{$t.atMieOnScreenAs}</span>
+      <span class="screen-preview-title">{screenTitle || $t.atMieAddName}</span>
       {#if screenSecondary}<span class="screen-preview-secondary">{screenSecondary}</span>{/if}
     </div>
     {#if readiness.ready}
-      <span class="screen-pill ready">Ready · shows on screens</span>
+      <span class="screen-pill ready">{$t.atMieReady}</span>
     {:else}
-      <span class="screen-pill draft">Draft · hidden — {readinessSummary(preview)}</span>
+      <span class="screen-pill draft">{$t.atMieDraftHidden} {readinessSummary(preview)}</span>
     {/if}
   </div>
 
   <div class="field">
-    <label for="ed-local">Name (Czech) — shown as the title</label>
-    <input id="ed-local" type="text" bind:value={nameLocal} placeholder="e.g. Vepřové knedlíčky" />
+    <label for="ed-local">{$t.atMieNameCzech}</label>
+    <input id="ed-local" type="text" bind:value={nameLocal} placeholder={$t.atMieNameCzechPlaceholder} />
   </div>
 
   <div class="form-row">
     <div class="field">
-      <label for="ed-name">Name (English) — secondary line</label>
+      <label for="ed-name">{$t.atMieNameEnglish}</label>
       <input id="ed-name" type="text" bind:value={name} />
     </div>
     <div class="field">
-      <label for="ed-chinese">Chinese</label>
+      <label for="ed-chinese">{$t.atMieChinese}</label>
       <input id="ed-chinese" type="text" bind:value={nameChinese} placeholder="中文名" />
     </div>
   </div>
 
   <div class="field">
-    <label for="ed-desc">Description</label>
+    <label for="ed-desc">{$t.atMieDescription}</label>
     <input id="ed-desc" type="text" bind:value={description} />
   </div>
 
   <div class="form-row">
     <div class="field">
-      <label for="ed-price">Price (CZK)</label>
+      <label for="ed-price">{$t.atMiePrice}</label>
       <input id="ed-price" type="number" bind:value={price} min="0" required />
     </div>
     <div class="field">
-      <label for="ed-qty">Quantity</label>
-      <input id="ed-qty" type="text" bind:value={quantity} placeholder="e.g. 3ks" />
+      <label for="ed-qty">{$t.atMieQuantity}</label>
+      <input id="ed-qty" type="text" bind:value={quantity} placeholder={$t.atMieQtyPlaceholder} />
     </div>
     <div class="field">
-      <label for="ed-sort">Sort Order</label>
+      <label for="ed-sort">{$t.atMieSortOrder}</label>
       <input id="ed-sort" type="number" bind:value={sortOrder} min="1" />
     </div>
   </div>
@@ -166,7 +167,7 @@
   <OptionGroupsEditor {optionGroups} {item} on:change={handleOptionGroupsChange} />
 
   <div class="field">
-    <label for="ed-cat">Category</label>
+    <label for="ed-cat">{$t.atMieCategory}</label>
     <select id="ed-cat" bind:value={categoryId}>
       {#each categories as cat}
         <option value={cat._id}>{cat.displayName}</option>
@@ -175,15 +176,15 @@
   </div>
 
   <div class="field">
-    <label for="ed-allergens">Allergen Codes (comma-separated)</label>
+    <label for="ed-allergens">{$t.atMieAllergens}</label>
     <input id="ed-allergens" type="text" bind:value={allergenCodesStr} placeholder="1a, 2, 6, 11" />
   </div>
 
   <div class="checkboxes">
-    <label class="checkbox"><input type="checkbox" bind:checked={isFeatured} /> Featured</label>
-    <label class="checkbox"><input type="checkbox" bind:checked={isSweet} /> Sweet</label>
-    <label class="checkbox"><input type="checkbox" bind:checked={isGlutenFree} /> Gluten-Free</label>
-    <label class="checkbox"><input type="checkbox" bind:checked={isAvailable} /> Available</label>
+    <label class="checkbox"><input type="checkbox" bind:checked={isFeatured} /> {$t.atMieFeatured}</label>
+    <label class="checkbox"><input type="checkbox" bind:checked={isSweet} /> {$t.atMieSweet}</label>
+    <label class="checkbox"><input type="checkbox" bind:checked={isGlutenFree} /> {$t.atMieGlutenFree}</label>
+    <label class="checkbox"><input type="checkbox" bind:checked={isAvailable} /> {$t.atMieAvailable}</label>
   </div>
 
   <ImagePicker
@@ -194,8 +195,8 @@
   />
 
   <div class="actions">
-    <button type="button" class="btn-secondary" on:click={cancel}>Cancel</button>
-    <button type="submit" class="btn-primary">Save</button>
+    <button type="button" class="btn-secondary" on:click={cancel}>{$t.atMieCancel}</button>
+    <button type="submit" class="btn-primary">{$t.atMieSave}</button>
   </div>
 </form>
 

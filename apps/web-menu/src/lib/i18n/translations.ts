@@ -6,12 +6,15 @@ import { menu } from "./strings/menu";
 import { order } from "./strings/order";
 import { tv } from "./strings/tv";
 import { admin } from "./strings/admin";
+import { adminOps } from "./strings/adminOps";
+import { adminConfig } from "./strings/adminConfig";
+import { adminTools } from "./strings/adminTools";
 
 export type Lang = "en" | "cs";
 
 export const translations = {
-  en: { ...common.en, ...menu.en, ...order.en, ...tv.en, ...admin.en },
-  cs: { ...common.cs, ...menu.cs, ...order.cs, ...tv.cs, ...admin.cs },
+  en: { ...common.en, ...menu.en, ...order.en, ...tv.en, ...admin.en, ...adminOps.en, ...adminConfig.en, ...adminTools.en },
+  cs: { ...common.cs, ...menu.cs, ...order.cs, ...tv.cs, ...admin.cs, ...adminOps.cs, ...adminConfig.cs, ...adminTools.cs },
 } as const;
 
 // The key set is inferred from the composed English dictionary. Keep cs + en

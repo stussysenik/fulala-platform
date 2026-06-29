@@ -26,6 +26,8 @@
   import { useQuery, useMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
   import type { Id } from "../../../../convex/_generated/dataModel";
+  import { t } from "$lib/i18n/store";
+  import { get } from "svelte/store";
   import { SECTION_REGISTRY } from "../sections/registry";
   import SectionItemsEditor from "./SectionItemsEditor.svelte";
   import {
@@ -266,9 +268,9 @@
     try {
       await saveDraftMutation?.({ slug, config: draft });
       savedSnapshot = JSON.stringify(draft);
-      statusMessage = "Draft saved.";
+      statusMessage = get(t).atScDraftSavedMsg;
     } catch (e) {
-      statusMessage = `Save failed: ${e instanceof Error ? e.message : e}`;
+      statusMessage = `${get(t).atScSaveFailed} ${e instanceof Error ? e.message : e}`;
     } finally {
       busy = false;
     }
@@ -304,9 +306,9 @@
       savedSnapshot = JSON.stringify(draft);
       const result = await publishMutation?.({ slug, note: publishNote.trim() || undefined });
       publishNote = "";
-      statusMessage = `Published as version ${result?.version}.`;
+      statusMessage = `${get(t).atScPublishedAs} ${result?.version}.`;
     } catch (e) {
-      statusMessage = `Publish failed: ${e instanceof Error ? e.message : e}`;
+      statusMessage = `${get(t).atScPublishFailed} ${e instanceof Error ? e.message : e}`;
     } finally {
       busy = false;
     }
@@ -315,7 +317,7 @@
   async function restore(versionId: Id<"displayVersions">, version: number) {
     if (
       !confirm(
-        `Restore version ${version}? It is re-published immediately as a new version and becomes what the TV shows.`,
+        `${get(t).atScRestoreConfirm1} ${version}${get(t).atScRestoreConfirm2}`,
       )
     )
       return;
@@ -328,9 +330,9 @@
         draft = structuredClone(row.settings);
         savedSnapshot = JSON.stringify(row.settings);
       }
-      statusMessage = `Restored — live as version ${result?.version}.`;
+      statusMessage = `${get(t).atScRestoredMsg} ${result?.version}.`;
     } catch (e) {
-      statusMessage = `Restore failed: ${e instanceof Error ? e.message : e}`;
+      statusMessage = `${get(t).atScRestoreFailed} ${e instanceof Error ? e.message : e}`;
     } finally {
       busy = false;
     }
@@ -367,7 +369,7 @@
 
 <div class="composer">
   {#if !initialized}
-    <div class="ghost" aria-label="Loading" aria-busy="true">
+    <div class="ghost" aria-label={$t.atScLoading} aria-busy="true">
       {#each [0, 1, 2] as i (i)}
         <div class="ghost-card" style:--ghost-delay={`${i * 120}ms`}></div>
       {/each}
@@ -379,14 +381,14 @@
         role="tab"
         aria-selected={mobileView === "edit"}
         class:tab-active={mobileView === "edit"}
-        on:click={() => (mobileView = "edit")}>Edit</button
+        on:click={() => (mobileView = "edit")}>{$t.atScEdit}</button
       >
       <button
         type="button"
         role="tab"
         aria-selected={mobileView === "preview"}
         class:tab-active={mobileView === "preview"}
-        on:click={() => (mobileView = "preview")}>Preview</button
+        on:click={() => (mobileView = "preview")}>{$t.atScPreview}</button
       >
     </div>
 
@@ -404,7 +406,7 @@
         {#each photoWarnings as warning (warning.sectionId)}
           <div class="photo-warning">
             <strong>{warning.categoryName}</strong> · {warning.missing.length}
-            item{warning.missing.length === 1 ? "" : "s"} without a photo — {warning.missing.join(", ")}
+            {warning.missing.length === 1 ? $t.atScItem : $t.atScItems} {$t.atScWithoutPhoto} {warning.missing.join(", ")}
           </div>
         {/each}
 
@@ -433,8 +435,8 @@
                     class="grip"
                     draggable="true"
                     aria-roledescription="sortable section"
-                    aria-label={`Reorder ${spec?.label ?? section.type} — Arrow Up/Down to move`}
-                    title="Drag to reorder (or Arrow Up/Down)"
+                    aria-label={`${$t.atScReorder} ${spec?.label ?? section.type} ${$t.atScReorderMove}`}
+                    title={$t.atScDragReorder}
                     on:dragstart={(e) => handleDragStart(index, e)}
                     on:dragend={handleDragEnd}
                     on:keydown={(e) => handleKeyReorder(index, e)}>⠿</button
@@ -452,20 +454,20 @@
                     <button
                       type="button"
                       class="ghost-icon"
-                      title={section.visible ? "Hide on TV" : "Hidden"}
+                      title={section.visible ? $t.atScHideOnTv : $t.atScHidden}
                       aria-pressed={!section.visible}
                       on:click={() => toggleVisible(section)}>{section.visible ? "●" : "○"}</button
                     >
                     <button
                       type="button"
                       class="ghost-icon"
-                      title="Duplicate"
+                      title={$t.atScDuplicate}
                       on:click={() => duplicateSection(index)}>⧉</button
                     >
                     <button
                       type="button"
                       class="ghost-icon danger"
-                      title="Remove"
+                      title={$t.atScRemove}
                       on:click={() => removeSection(index)}>✕</button
                     >
                   </div>
@@ -475,11 +477,11 @@
                   <div class="card-body" transition:slide={{ duration: 180, easing: cubicOut }}>
                     {#if spec}
                       <div class="type-row">
-                        <span class="micro-label">Block type</span>
+                        <span class="micro-label">{$t.atScBlockType}</span>
                         <select
                           class="type-select"
                           value={section.type}
-                          aria-label="Section type"
+                          aria-label={$t.atScSectionType}
                           on:change={(e) => swapType(section, e.currentTarget.value)}
                         >
                           {#each SECTION_TYPES as type}
@@ -557,38 +559,38 @@
         </div>
 
         <div class="add-row">
-          <select bind:value={addType} aria-label="Block to add">
+          <select bind:value={addType} aria-label={$t.atScBlockToAdd}>
             {#each SECTION_TYPES as type}
               <option value={type}>{SECTION_TYPE_SPECS[type].label}</option>
             {/each}
           </select>
-          <button type="button" class="add-btn" on:click={addSection}>+ Add block</button>
+          <button type="button" class="add-btn" on:click={addSection}>{$t.atScAddBlock}</button>
         </div>
 
         <!-- ===== Publish bar ===== -->
         <div class="toolbar">
           <div class="save-state">
             {#if errors.length > 0 && dirty}
-              <span class="badge badge-warn">fix errors to save</span>
+              <span class="badge badge-warn">{$t.atScFixErrors}</span>
             {:else if dirty}
-              <span class="badge">Saving…</span>
+              <span class="badge">{$t.atScSaving}</span>
             {:else if autosaveState === "saved"}
-              <span class="badge badge-ok">Draft saved</span>
+              <span class="badge badge-ok">{$t.atScDraftSaved}</span>
             {:else}
-              <span class="badge badge-muted">Up to date</span>
+              <span class="badge badge-muted">{$t.atScUpToDate}</span>
             {/if}
           </div>
           <input
             type="text"
             class="note-input"
-            placeholder="Publish note (optional)"
+            placeholder={$t.atScPublishNote}
             bind:value={publishNote}
           />
           <button
             type="button"
             class="publish-btn"
             disabled={busy || errors.length > 0}
-            on:click={publish}>Publish to TV</button
+            on:click={publish}>{$t.atScPublishToTv}</button
           >
         </div>
         {#if statusMessage}
@@ -597,9 +599,9 @@
 
         <!-- ===== History ===== -->
         <section class="history">
-          <h2 class="section-label">Publish history</h2>
+          <h2 class="section-label">{$t.atScPublishHistory}</h2>
           {#if versions.length === 0}
-            <p class="history-empty">Nothing published yet — the TV renders its built-in default.</p>
+            <p class="history-empty">{$t.atScNothingPublished}</p>
           {:else}
             <ul class="history-list">
               {#each versions as row (row._id)}
@@ -612,10 +614,10 @@
                       type="button"
                       class="restore-btn"
                       disabled={busy}
-                      on:click={() => restore(row._id, row.version)}>Restore</button
+                      on:click={() => restore(row._id, row.version)}>{$t.atScRestore}</button
                     >
                   {:else}
-                    <span class="live-badge">live</span>
+                    <span class="live-badge">{$t.atScLive}</span>
                   {/if}
                 </li>
               {/each}
@@ -627,8 +629,8 @@
       <!-- ===== Right: fitted, always-visible preview ===== -->
       <div class="preview-pane">
         <div class="preview-head">
-          <h2 class="section-label">Preview</h2>
-          <span class="preview-hint">live data · click a block to edit</span>
+          <h2 class="section-label">{$t.atScPreview}</h2>
+          <span class="preview-hint">{$t.atScPreviewHint}</span>
         </div>
         <div class="preview-frame">
           <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
@@ -649,7 +651,7 @@
                   class:canvas-selected={selectedId === section.id}
                   role="button"
                   tabindex="0"
-                  aria-label={`Select ${SECTION_TYPE_SPECS[section.type]?.label ?? section.type}`}
+                  aria-label={`${$t.atScSelect} ${SECTION_TYPE_SPECS[section.type]?.label ?? section.type}`}
                   on:click|stopPropagation={() => select(section.id)}
                   on:keydown={(e) => e.key === "Enter" && select(section.id)}
                 >
