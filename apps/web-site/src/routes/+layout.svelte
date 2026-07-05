@@ -7,8 +7,10 @@
   import Navigation from '$lib/components/Navigation.svelte';
   import IdleHelper from '$lib/components/IdleHelper.svelte';
   import { onMount } from 'svelte';
+  import { afterNavigate } from '$app/navigation';
   import { dev } from '$app/environment';
   import { getT } from '$lib/i18n/store.svelte';
+  import { initAnalytics, capturePageview } from '$lib/analytics/posthog';
 
   // Setup Convex client
   setupConvex(PUBLIC_CONVEX_URL);
@@ -22,6 +24,13 @@
     if (dev) {
       import('$lib/debug/overlap-detector').then(({ init }) => init());
     }
+  });
+
+  // PostHog: init (idempotent, no-ops without a key) + capture every page view.
+  // afterNavigate also fires on initial load, so this covers the first view too.
+  afterNavigate(() => {
+    initAnalytics();
+    capturePageview();
   });
 </script>
 

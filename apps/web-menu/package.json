@@ -59,6 +59,7 @@
     "bits-ui": "^2.15.7",
     "class-variance-authority": "^0.7.1",
     "convex": "^1.10.0",
+    "posthog-js": "^1.396.3",
     "qrcode": "^1.5.4",
     "sass": "^1.97.3",
     "stripe": "^22.3.0"

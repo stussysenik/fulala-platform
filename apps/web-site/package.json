@@ -38,6 +38,7 @@
 		"clsx": "^2.1.1",
 		"convex": "^1.31.5",
 		"convex-svelte": "^0.0.12",
+		"posthog-js": "^1.396.3",
 		"svelte-motion": "^0.12.2",
 		"tailwind-variants": "^3.2.2"
 	}
