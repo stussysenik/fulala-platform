@@ -45,6 +45,7 @@
 	/* Image sizing */
 	--tv-image-size: 180px;
 	--tv-image-radius: 12px;
+	--tv-bento-photo-size: 260px;
 
 	/* Price tier sizing (multi-quantity dumplings) */
 	--tv-tier-price-size: 32px;

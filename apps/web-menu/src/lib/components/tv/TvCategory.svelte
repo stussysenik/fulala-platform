@@ -17,6 +17,7 @@
 	// scales the whole stack to fit. In that mode we also show a section title.
 	export let fill: boolean = true;
 	export let showTitle: boolean = false;
+	export let layout: 'list' | 'bento' = 'list';
 
 	// Show both languages for category title
 	$: titleCS = category.displayNameLocal || category.displayName;
@@ -34,9 +35,9 @@
 				{#if titleEN}<span class="cat-en">{titleEN}</span>{/if}
 			</header>
 		{/if}
-		<div class="tv-items" class:no-fill={!fill}>
+		<div class="tv-items" class:no-fill={!fill} class:bento={layout === 'bento'}>
 			{#each availableItems as item (item._id)}
-				<TvMenuItem {item} {showImages} {showChinese} {showAllergens} />
+				<TvMenuItem {item} {showImages} {showChinese} {showAllergens} {layout} />
 			{/each}
 		</div>
 	</section>
@@ -68,6 +69,13 @@
 		min-height: auto;
 		justify-content: flex-start;
 		gap: var(--tv-item-gap, 20px);
+	}
+	.tv-items.bento {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		grid-auto-rows: 1fr;
+		gap: var(--tv-section-gap, 36px);
+		justify-content: unset;
 	}
 
 	.tv-category-title {

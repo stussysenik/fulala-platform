@@ -64,7 +64,7 @@ export function useQuery<Query extends FunctionReference<"query">>(
       // the bad query stays `undefined` (callers fall back to defaults) and
       // the rest of the page keeps its live data.
       (error) => {
-        console.error(`Convex query failed: ${query}`, error);
+        console.error('Convex query failed:', query, error);
         set(undefined as FunctionReturnType<Query>);
       },
     );

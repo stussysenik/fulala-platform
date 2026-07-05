@@ -29,6 +29,7 @@
 		showImages: pageSettings.showImages ?? true,
 		showChinese: pageSettings.showChinese ?? true,
 		showAllergens: pageSettings.showAllergens ?? true,
+		layout: (pageSettings.layout as 'list' | 'bento') ?? 'list',
 	};
 </script>
 

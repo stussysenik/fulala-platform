@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "convex": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "convex@latest",
+        "mcp",
+        "start",
+        "--project-dir",
+        "/data/fulala-platform/apps/web-menu"
+      ]
+    }
+  },
+  "permissions": {
+    "allow": [
+      "mcp__convex__*"
+    ]
+  }
+}

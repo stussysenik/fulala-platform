@@ -421,6 +421,7 @@ export interface PageSettings {
   showChinese?: boolean; // hide/show Chinese characters (default: show)
   showAllergens?: boolean; // hide/show allergen badges (default: show)
   isActive?: boolean; // display master switch: false = standby screen (default: on)
+  layout?: 'list' | 'bento'; // item layout mode (default: list)
 }
 
 const PAGE_SETTINGS_KEY = "page-settings";
@@ -448,6 +449,7 @@ export const updatePageSetting = mutation({
       showChinese: v.optional(v.boolean()),
       showAllergens: v.optional(v.boolean()),
       isActive: v.optional(v.boolean()),
+      layout: v.optional(v.union(v.literal('list'), v.literal('bento'))),
     }),
   },
   handler: async (ctx, args) => {

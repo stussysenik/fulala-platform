@@ -30,6 +30,7 @@
 	$: overrides = {
 		showImages: pageSettings.showImages ?? true,
 		showChinese: pageSettings.showChinese ?? true,
+		layout: (pageSettings.layout as 'list' | 'bento') ?? 'list',
 	};
 </script>
 

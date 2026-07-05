@@ -12,9 +12,10 @@
 	export let showImages: boolean = true;
 	export let showChinese: boolean = true;
 	export let showAllergens: boolean = true;
+	export let layout: 'list' | 'bento' = 'list';
 </script>
 
-<article class="tv-item" data-available={item.isAvailable}>
+<article class="tv-item" class:bento={layout === 'bento'} data-available={item.isAvailable}>
 	{#if showImages && item.imageUrl}
 		<ItemPhoto src={item.imageUrl} alt={item.name} />
 	{/if}
@@ -73,6 +74,23 @@
 
 	.tv-item:last-child {
 		border-bottom: none;
+	}
+
+	.tv-item.bento {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+		padding: var(--tv-item-padding, 16px);
+		border: 1px solid var(--color-border, #E8E8E4);
+		border-bottom: 1px solid var(--color-border, #E8E8E4);
+		border-radius: 12px;
+		background: var(--color-bg, #fff);
+	}
+	.tv-item.bento :global(.item-photo) {
+		width: 100%;
+		max-height: var(--tv-bento-photo-size, 260px);
+		object-fit: cover;
+		border-radius: 8px;
 	}
 
 	.tv-item[data-available="false"] {
