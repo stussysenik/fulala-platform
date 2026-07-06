@@ -4,5 +4,12 @@
   "env": {
     "PUBLIC_CONVEX_URL": "https://jovial-perch-285.convex.cloud",
     "PUBLIC_LIVE_MENU_URL": "https://menu.fulala.cz"
-  }
+  },
+  "redirects": [
+    {
+      "source": "/menu",
+      "destination": "https://menu.fulala.cz",
+      "statusCode": 301
+    }
+  ]
 }

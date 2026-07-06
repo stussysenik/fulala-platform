@@ -7,6 +7,6 @@
       "main": true
     }
   },
-  "installCommand": "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install",
-  "buildCommand": "npm run build"
+  "installCommand": "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install",
+  "buildCommand": "pnpm run build"
 }
