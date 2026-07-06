@@ -113,6 +113,32 @@ Convex deployment is the single source of truth. Key surfaces:
   generate/rotate/deactivate, printable QR sheet), `/admin/board` (live KDS:
   New → Preparing → Ready → Served with aging cues).
 
+## Admin / staff login
+
+Go to **`/admin/login`** and sign in with **email + password**. Four roles
+(owner / manager / waiter / kitchen); higher roles include the lower ones' access.
+
+| Email | Password | Role |
+| --- | --- | --- |
+| `owner@fulala.test` | `owner1234` | owner (full access) |
+| `manager@fulala.test` | `manager1234` | manager |
+| `waiter@fulala.test` | `waiter1234` | waiter |
+| `kitchen@fulala.test` | `kitchen1234` | kitchen |
+
+That's the whole login — no separate password. (Backend: real `adminUsers` with
+PBKDF2, the old single shared password is gone.)
+
+> **Where these work:** dev `fleet-corgi-5` today. On prod `cheery-setter-27` the
+> `adminUsers` table starts empty, so right after the deploy, create the accounts
+> once (owner first bootstraps the rest):
+> ```bash
+> # from apps/web-menu, pointed at prod
+> CONVEX_DEPLOYMENT=prod:cheery-setter-27 npx convex run auth:seedAdmin \
+>   '{"email":"owner@fulala.cz","password":"<strong-password>","name":"Owner"}'
+> # then, with the returned owner token: auth:createUser for manager/waiter/kitchen
+> ```
+> For production use real `@fulala.cz` emails + strong passwords, not the test set.
+
 ## Layout
 
 ```

@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "sveltekit",
   "env": {
-    "PUBLIC_CONVEX_URL": "https://jovial-perch-285.convex.cloud",
+    "PUBLIC_CONVEX_URL": "https://cheery-setter-27.convex.cloud",
+    "PUBLIC_CONVEX_SITE_URL": "https://cheery-setter-27.convex.site",
     "PUBLIC_LIVE_MENU_URL": "https://menu.fulala.cz"
   },
   "redirects": [

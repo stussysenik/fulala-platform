@@ -10,9 +10,8 @@ dist/
 .turbo/
 .output/
 
-# convex generated
-**/convex/_generated/
-
+# convex generated — COMMITTED on purpose: Vercel needs it to resolve the Convex
+# api on a fresh clone (Convex's own tooling recommends committing it for deploys).
 # env — never commit secrets
 .env
 .env.*
@@ -37,3 +36,4 @@ backups/
 
 # local override for global git hooks (never commit)
 .skip-global-hooks
+.vercel
