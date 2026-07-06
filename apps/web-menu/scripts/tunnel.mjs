@@ -17,7 +17,9 @@ import { spawn } from 'node:child_process';
 
 const PORT = process.argv[2] || '5173';
 const TARGET = `http://localhost:${PORT}`;
-const URL_RE = /(https:\/\/[a-z0-9-]+\.trycloudflare\.com)/i;
+// Exclude api.trycloudflare.com (the control-plane host that appears in ToS and
+// error lines) so a failed request can't be mistaken for a live tunnel URL.
+const URL_RE = /(https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com)/i;
 
 let announced = false;
 
