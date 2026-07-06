@@ -46,8 +46,14 @@ Order is the cutover order; each step is revertible.
 > **THE ONE LOGIC:** git-connect the single repo `github.com/stussysenik/fulala-platform`
 > to the two EXISTING projects. No new project, no `vercel` CLI deploy, no domain move.
 > Deploys come from `git push` to `main`. (See `docs/DEPLOYMENTS.md §0`.)
-- [ ] 3.0 **[op]** Ensure `main` includes the green-build fix `0e0b86e` (commit `_generated`
-      + prod DB) before setting production branch = `main` (fast-forward `main` ← `feat/platform-ordering`).
+- [x] 3.0 Ensure `main` includes the green-build fix before production branch = `main`.
+      _(DONE 2026-07-06: `main` fast-forwarded to `feat/platform-ordering` and pushed;
+      `main == feat`. Nothing customer-visible — no Vercel project git-watches this repo yet.)_
+
+> **REMAINING = operator dashboard only (Claude cannot click these):** 6.3 env → 3.1/3.2
+> re-point → 3.3 verify READY → 6.5 Stripe → 4.x verify live. Backend (6.1) + owner (6.4)
+> + code/docs on `main` are DONE. The flip is atomic (build+verify on `*.vercel.app` first),
+> so customers see zero downtime.
 - [ ] 3.1 **[op]** `fulala-live-menu` → **git-connect** repo `fulala-platform`, Root Dir
       `apps/web-menu`, production branch `main`.
 - [ ] 3.2 **[op]** `fulala-public` → **git-connect** repo `fulala-platform`, Root Dir
@@ -72,11 +78,15 @@ Order is the cutover order; each step is revertible.
 - [ ] 5.3 Update `README`/consolidation tracker + memory to record the new hosting topology.
 
 ## 6. Centralize on the ONE prod backend `cheery-setter-27` (do BEFORE section 3 re-point)
-- [ ] 6.1 Deploy the monorepo Convex functions to prod `cheery-setter-27`
-      (`CONVEX_DEPLOYMENT=prod:cheery-setter-27 npx convex deploy` from `apps/web-menu`).
-      Schema is additive over the existing real menu data (adds ordering + CMS +
-      `adminUsers`/`adminSessions`). ⚠️ This replaces the function set the OLD live
-      site calls → run it inside the maintenance window, paired with section 3.
+- [x] 6.1 Deploy the monorepo Convex functions to the live backend `cheery-setter-27`.
+      _(DONE 2026-07-06. ⚠️ CORRECTION: `cheery-setter-27` is the **DEV deployment of
+      project `live-menu-fulala`**, not prod of `fulala-platform-menu`; a bare
+      `convex deploy` / `--prod` hits EMPTY decoys (`wonderful-corgi-915` /
+      `tremendous-herring-890`). Reach it ONLY via its deploy key: `export
+      CONVEX_DEPLOY_KEY=$(grep '^CONVEX_DEPLOYMENT_KEY=' .env.local|cut -d= -f2-);
+      unset CONVEX_DEPLOYMENT; npx convex deploy -y`. Additive — `auth`/`orders`/CMS
+      added, menu still 28, `auth:login` present, no data touched. See `docs/DEPLOYMENTS.md`
+      correction banner.)_
 - [ ] 6.2 Migrate web-site CMS data into `cheery-setter-27` by **copy** (snapshot first;
       export the old `:3214`/`fulala-platform-site` with blobs; append CMS tables only;
       never overwrite the canonical menu data). Per `docs/WS4-cutover-runbook.md`.
@@ -84,10 +94,11 @@ Order is the cutover order; each step is revertible.
       `PUBLIC_CONVEX_URL` = `https://cheery-setter-27.convex.cloud` (+ `.site`).
       web-site project: `PUBLIC_CONVEX_URL` = same. **Never** dev `fleet-corgi-5` or
       decoy `tremendous-herring-890`.
-- [ ] 6.4 Seed the owner admin on prod so email+password login works:
-      `CONVEX_DEPLOYMENT=prod:cheery-setter-27 npx convex run auth:seedAdmin '{...}'`,
-      then `auth:createUser` (owner token) for manager/waiter/kitchen. Real `@fulala.cz`
-      emails + strong passwords (not the `@fulala.test` set).
+- [x] 6.4 Seed the owner admin on the live backend so email+password login works.
+      _(DONE 2026-07-06: `auth:seedAdmin` → `owner@fulala.cz` on `cheery-setter-27`;
+      `auth:login` returns a token (verified end-to-end). Password is a generated
+      temp — change on first login. manager/waiter/kitchen deferred by user ("roles
+      later"); create via `auth:createUser` with the owner token when ready.)_
 - [ ] 6.5 Create the **prod** Stripe webhook → `https://cheery-setter-27.convex.site/stripe/webhook`
       (`payment_intent.succeeded`), set its own `STRIPE_WEBHOOK_SECRET` on prod. Gate
       before live card payments (menu browse + order UI work without it).
