@@ -41,12 +41,28 @@ immutable URLs + instant rollback." See `design.md`.
   cutover is verified on `*.vercel.app` before the live domains are trusted, and the
   re-point is instantly revertible.
 
+- **One centralized prod backend, correctly pinned** — both live frontends point at the
+  **single** canonical Convex prod deployment **`cheery-setter-27`** (project renamed to
+  `fulala-platform`), which already holds the real menu data and receives the
+  consolidated CMS tables. This closes the recurring error where env was mistakenly set
+  to dev `fleet-corgi-5` or the empty decoy `tremendous-herring-890`. `apps/web-site`
+  owns no backend — it reads the same deployment via web-menu's canonical `api`.
+- **Accurate naming** — rename the Convex project `fulala-platform-menu` → `fulala-platform`
+  and give the two live Vercel projects platform-accurate names (retiring the legacy
+  `fulala-live-menu` / `fulala-public` split and the throwaway `web-menu` / `web-site`
+  projects), so the topology reads as one platform, not four fragments.
+
 ## Capabilities
 
 ### New
 - `deployment-hosting`: live domains served from the monorepo via re-pointed existing
-  Vercel projects; pnpm-workspace build; `fulala.cz/menu` → `menu.fulala.cz` 301;
-  old repos archived; behavior-preserving, revertible cutover.
+  Vercel projects, **git-connected** to the single repo (deploys from `git push`, never
+  ad-hoc `vercel` CLI — and the git-less CLI-orphan `web-menu`/`web-site` projects are
+  deleted); **one** prod Convex backend (`cheery-setter-27`) for both frontends;
+  pnpm-workspace build; `fulala.cz/menu` → `menu.fulala.cz` 301; accurate project
+  naming; old repos archived; behavior-preserving, revertible cutover. Localhost reads
+  the one project's **dev** deployment (`fleet-corgi-5`) loaded with a copy of real prod
+  data, so localhost reflects production without ever writing to it.
 
 ## Out of scope (explicitly deferred — separate changes, in order)
 

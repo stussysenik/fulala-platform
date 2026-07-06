@@ -23,9 +23,9 @@ Order is the cutover order; each step is revertible.
       _hard-requires `VITE_CONVEX_URL` — the re-pointed project MUST have it set or the build_
       _fails. The old repo used the same validator, so it likely already does. Also_
       _`AnalyticsTracker.svelte` reads only `VITE_CONVEX_URL` (no `PUBLIC_` fallback)._
-      _• **web-site `vercel.json` hardcodes `PUBLIC_CONVEX_URL=jovial-perch-285.convex.cloud`** —_
-      _confirm this is the canonical backend's **prod** deployment (not a stale pointer to_
-      _web-site's de-owned backend) before re-point, else `fulala.cz` loads wrong data._
+      _• **web-site `vercel.json` was WRONG** (`jovial-perch-285`, then briefly the empty decoy_
+      _`tremendous-herring-890`). CORRECTED 2026-07-06 → `cheery-setter-27` (the ONE canonical_
+      _prod, the same DB `menu.fulala.cz` already uses). See section 6._
       _• web-site reads `PUBLIC_CONVEX_URL` + `PUBLIC_LIVE_MENU_URL`; both present in its project.)_
 
 ## 2. Build wiring + `/menu` redirect (code, land on `main`)
@@ -43,11 +43,19 @@ Order is the cutover order; each step is revertible.
       _301 behavior confirmed post-deploy on `*.vercel.app` in task 4.2.)_
 
 ## 3. Re-point Vercel projects + redeploy
-- [ ] 3.1 **[op]** `fulala-live-menu` → connect repo `fulala-platform`, Root Dir
+> **THE ONE LOGIC:** git-connect the single repo `github.com/stussysenik/fulala-platform`
+> to the two EXISTING projects. No new project, no `vercel` CLI deploy, no domain move.
+> Deploys come from `git push` to `main`. (See `docs/DEPLOYMENTS.md §0`.)
+- [ ] 3.0 **[op]** Ensure `main` includes the green-build fix `0e0b86e` (commit `_generated`
+      + prod DB) before setting production branch = `main` (fast-forward `main` ← `feat/platform-ordering`).
+- [ ] 3.1 **[op]** `fulala-live-menu` → **git-connect** repo `fulala-platform`, Root Dir
       `apps/web-menu`, production branch `main`.
-- [ ] 3.2 **[op]** `fulala-public` → connect repo `fulala-platform`, Root Dir
+- [ ] 3.2 **[op]** `fulala-public` → **git-connect** repo `fulala-platform`, Root Dir
       `apps/web-site`, production branch `main`.
 - [ ] 3.3 Trigger a production deploy of both from `main`; confirm `READY`.
+- [ ] 3.4 **[op]** Delete the two git-less CLI-orphan projects `web-menu` / `web-site`
+      (`*-seven.vercel.app`, "Connect Git Repository", no domain, prod URL 404). They are
+      the "random deploy" artifacts; nothing to keep.
 
 ## 4. Verify seamless BEFORE trusting live domains
 - [ ] 4.1 Smoke-test both apps on their `*.vercel.app` / branch-alias URLs: home, admin,
@@ -63,6 +71,52 @@ Order is the cutover order; each step is revertible.
 - [ ] 5.2 **[op]** GitHub-archive `stussysenik/fulala.cz` (read-only, not deleted).
 - [ ] 5.3 Update `README`/consolidation tracker + memory to record the new hosting topology.
 
+## 6. Centralize on the ONE prod backend `cheery-setter-27` (do BEFORE section 3 re-point)
+- [ ] 6.1 Deploy the monorepo Convex functions to prod `cheery-setter-27`
+      (`CONVEX_DEPLOYMENT=prod:cheery-setter-27 npx convex deploy` from `apps/web-menu`).
+      Schema is additive over the existing real menu data (adds ordering + CMS +
+      `adminUsers`/`adminSessions`). ⚠️ This replaces the function set the OLD live
+      site calls → run it inside the maintenance window, paired with section 3.
+- [ ] 6.2 Migrate web-site CMS data into `cheery-setter-27` by **copy** (snapshot first;
+      export the old `:3214`/`fulala-platform-site` with blobs; append CMS tables only;
+      never overwrite the canonical menu data). Per `docs/WS4-cutover-runbook.md`.
+- [ ] 6.3 Set Vercel prod env — web-menu project: `VITE_CONVEX_URL` **and**
+      `PUBLIC_CONVEX_URL` = `https://cheery-setter-27.convex.cloud` (+ `.site`).
+      web-site project: `PUBLIC_CONVEX_URL` = same. **Never** dev `fleet-corgi-5` or
+      decoy `tremendous-herring-890`.
+- [ ] 6.4 Seed the owner admin on prod so email+password login works:
+      `CONVEX_DEPLOYMENT=prod:cheery-setter-27 npx convex run auth:seedAdmin '{...}'`,
+      then `auth:createUser` (owner token) for manager/waiter/kitchen. Real `@fulala.cz`
+      emails + strong passwords (not the `@fulala.test` set).
+- [ ] 6.5 Create the **prod** Stripe webhook → `https://cheery-setter-27.convex.site/stripe/webhook`
+      (`payment_intent.succeeded`), set its own `STRIPE_WEBHOOK_SECRET` on prod. Gate
+      before live card payments (menu browse + order UI work without it).
+
+## 7. Rename for accuracy (the topology is ONE platform, not four fragments)
+- [ ] 7.1 **[op]** Rename Convex project `fulala-platform-menu` → `fulala-platform`
+      (deployment URLs are unchanged — `cheery-setter-27`/`fleet-corgi-5` slugs are stable).
+- [ ] 7.2 **[op]** Give the two live Vercel projects platform-accurate names; delete or
+      fold the throwaway `web-menu` / `web-site` projects into the canonical pair.
+- [ ] 7.3 Update `README` topology + memory ([[convex-cloud-dev]], [[vercel-deployment-topology]])
+      to the renamed, one-backend reality.
+
+## 8. Localhost reflects production (dev-data mirror) — fixes "localhost ≠ prod"
+The env pointers are already fixed: every app's localhost → `fleet-corgi-5` (the one
+project's dev), and `apps/web-site/.env.local` no longer points at the retired
+`local:3214` / `fulala-platform-site`. What remains is the **data**: `fleet-corgi-5`
+holds ~11 seed items while prod holds the 28 real ones, so localhost looks fake.
+- [x] 8.1 Redirect every localhost env to the one dev deployment `fleet-corgi-5`; delete
+      web-site's dead `convex/_generated`. _(Done this session — web-site owns no backend.)_
+- [ ] 8.2 Mirror prod → dev so localhost shows the real menu/content, WITHOUT writing to prod:
+      export `cheery-setter-27` (or reuse `backups/cheery-setter-27_LIVE_*.zip`) →
+      `CONVEX_DEPLOYMENT=dev:fleet-corgi-5 npx convex import --replace <snapshot>.zip`
+      (from `apps/web-menu`). Local writes then only ever touch `fleet-corgi-5`.
+- [ ] 8.3 Verify localhost (both apps) renders the real 28-item menu + real gallery/story
+      after the mirror; confirm prod `cheery-setter-27` is untouched (row counts unchanged).
+
 ## Dependencies / parallelism
-- 1 gates everything. 2.1 and 2.2 are parallelizable. 3 depends on 2 landing on `main`.
+- 1 gates everything. 2.1 and 2.2 are parallelizable.
+- **6 (centralize on `cheery-setter-27`) precedes 3** — the prod functions + env must be
+  right before the domains re-point; 6.1 pairs with section 3 inside one maintenance window.
 - 5 depends on 4 passing. 3.1 and 3.2 are independent operator actions.
+- 7 (rename) runs after 4 is green (last, cosmetic-but-important; no behavior change).
