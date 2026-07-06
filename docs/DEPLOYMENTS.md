@@ -5,6 +5,22 @@
 > not the deployment. When they disagree, **this file wins** for "what is running now."
 > If you ever think you're looking at a second backend, you're looking at drift — delete it.
 
+## 🔑 Ground-truth correction (2026-07-06) — read before anything below
+
+A `convex deploy --dry-run` proved the Convex ownership/type in this doc was wrong.
+**Corrected reality:** `cheery-setter-27` is the **DEV deployment of project
+`live-menu-fulala`** (`senik:live-menu-fulala:dev/senik`), *not* the production of
+`fulala-platform-menu`. It nonetheless holds the real 28-item menu and serves
+`menu.fulala.cz`. **Neither** project's `production` slot has the real data —
+`tremendous-herring-890` (prod of `fulala-platform-menu`) and `wonderful-corgi-915`
+(prod of `live-menu-fulala`) are both **empty**. Consequently `npx convex deploy` and
+`--prod` aim at empty deployments; the live backend is reachable **only via its deploy
+key** `dev:cheery-setter-27|…` (root `.env.local` `CONVEX_DEPLOYMENT_KEY`; CLI env var
+`CONVEX_DEPLOY_KEY`). The consolidated `auth`/`orders`/CMS functions were deployed there
+(additive) on 2026-07-06. Where this doc below says "`cheery-setter-27` = prod of
+`fulala-platform-menu`," substitute the above. Open follow-up: re-home the data onto a
+real production deployment.
+
 ## 0. The one logic (no alternatives)
 
 **One repo → git-connected to Vercel → one backend. Each live domain is served by re-pointing

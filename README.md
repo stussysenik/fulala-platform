@@ -38,6 +38,27 @@ split is *drift to eliminate, never the design*. Chosen path: **B — repoint
 web-site at `fleet-corgi-5` and rewrite its routes to call the canonical API
 directly** (no permanent shim/translation layer).
 
+> ### 🔑 Deployment topology — ground truth (verified 2026-07-06)
+> A `convex deploy --dry-run` finally exposed the wiring that caused months of churn.
+> The names are misleading; **this is what is actually true:**
+>
+> | Convex deployment | Real identity | Holds | Reach it by |
+> |---|---|---|---|
+> | **`cheery-setter-27`** | **DEV** of project **`live-menu-fulala`** (`dev/senik`) | the REAL 28-item menu; **serves `menu.fulala.cz`** | its **deploy key** only — `dev:cheery-setter-27\|…` in root `.env.local` as `CONVEX_DEPLOYMENT_KEY` (CLI env var = `CONVEX_DEPLOY_KEY`) |
+> | `wonderful-corgi-915` | **PROD** of `live-menu-fulala` | empty (0 items) | a bare `npx convex deploy` mis-lands here / at the decoy |
+> | `tremendous-herring-890` | **PROD** of `fulala-platform-menu` | empty seed **decoy** | `--prod` + dashboard "Production" resolve here — **never trust them** |
+> | `fleet-corgi-5` | **DEV** of `fulala-platform-menu` | local-dev mirror (28 after mirror) | `.env.local` `CONVEX_DEPLOYMENT=dev:fleet-corgi-5` |
+>
+> **The trap:** *no project's `production` slot points at the real data* — it lives on a
+> per-developer **dev** deployment (`cheery-setter-27`), so `convex deploy` and `--prod`
+> both aim at empty deployments. The only deterministic way onto the live backend is its
+> deploy key.
+>
+> **Done 2026-07-06:** consolidated monorepo functions (`auth`/`orders`/CMS, **additive**)
+> deployed to `cheery-setter-27` via the deploy key — `auth:login` present, menu still 28,
+> no data touched. **Follow-up (separate change):** re-home this data onto a true
+> *production* deployment so live traffic isn't served off a dev deployment.
+
 **Where each app points today**
 - `apps/web-menu` → `dev:fleet-corgi-5` (canonical, cloud dev)
 - `apps/web-site` → `local:local-senik-fulala_platform_site` (old `:3214`, intact & recoverable)
