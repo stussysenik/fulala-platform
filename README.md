@@ -58,6 +58,31 @@ directly** (no permanent shim/translation layer).
 > deployed to `cheery-setter-27` via the deploy key — `auth:login` present, menu still 28,
 > no data touched. **Follow-up (separate change):** re-home this data onto a true
 > *production* deployment so live traffic isn't served off a dev deployment.
+>
+> ### ⚠️ Canonical cutover = [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) — read it, not the old runbook
+> The plan is to **re-point the two EXISTING Vercel projects** — `fulala-live-menu`
+> (`apps/web-menu` → `menu.fulala.cz`) and `fulala-public` (`apps/web-site` → `fulala.cz`)
+> — at this monorepo, prod branch **`main`**, backend **`cheery-setter-27`**. **Never a new
+> Vercel project; never `vercel … deploy` from the CLI.** That new-project / CLI-deploy
+> reflex is what spawned the orphan projects and the empty-decoy confusion in the first
+> place — [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) §0 lists it as a dead option.
+>
+> **Any text further down that says "new isolated project `fulala-platform`", "`vercel
+> deploy --prod`", or "never touch live `fulala-public`/`fulala-live-menu`" is the OLD,
+> SUPERSEDED plan (decision D10, pre-discovery) — do not follow it.**
+>
+> **The remaining last mile is 5 Vercel/Stripe dashboard steps** (no more engineering):
+> 1. **Env** — both projects → Production: `PUBLIC_CONVEX_URL` = `VITE_CONVEX_URL` =
+>    `https://cheery-setter-27.convex.cloud`; `PUBLIC_CONVEX_SITE_URL` =
+>    `https://cheery-setter-27.convex.site`.
+> 2. **Re-point** — each project → Settings → Git → connect `stussysenik/fulala-platform`,
+>    prod branch `main`, Root Directory `apps/web-menu` / `apps/web-site` respectively.
+> 3. **Deploy & smoke** — both build from `main` → wait READY → open each `*.vercel.app`:
+>    menu loads, `owner@fulala.cz` logs in, `/tv-*` renders. Only then do domains matter.
+> 4. **Stripe** (before card payments) — add prod webhook
+>    `https://cheery-setter-27.convex.site/stripe/webhook` (`payment_intent.succeeded`) +
+>    `CONVEX_DEPLOY_KEY=… npx convex env set STRIPE_WEBHOOK_SECRET whsec_…`.
+> 5. **Confirm live** — `menu.fulala.cz` serves the new app; `fulala.cz/menu` `301`s to it.
 
 **Where each app points today**
 - `apps/web-menu` → `dev:fleet-corgi-5` (canonical, cloud dev)
@@ -111,9 +136,10 @@ Full commands, in order, with guards: **`docs/WS4-cutover-runbook.md`**.
 3. **Migrate** web-site CMS data into `fleet-corgi-5` by copy (snapshot first;
    export `:3214` with blobs; append CMS tables only; never overwrite canonical).
 4. **Verify** both apps on the one backend (localhost, clean console both surfaces).
-5. **Deploy** (WS5): `npx convex deploy` → Convex **prod**; new isolated Vercel
-   project `fulala-platform` (team `senik`). **Never** touch live
-   `fulala-public`/`fulala-live-menu` or `cheery-setter-27`/`jovial-perch-285`.
+5. **Deploy** — **re-point the existing** `fulala-live-menu` + `fulala-public` Vercel
+   projects at this monorepo (branch `main`, backend `cheery-setter-27`), per the
+   canonical 5-step last mile above and [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md).
+   *(This supersedes the earlier "new isolated project / `convex deploy`" wording.)*
 6. **Decommission** old `fulala-platform-site` (`:3214`) — *keep until verified*.
 
 ### Open items
@@ -254,30 +280,24 @@ pnpm check          # svelte-check / typecheck
 pnpm test           # per-app test suites
 ```
 
-## Production deploy (Convex Cloud + Vercel) — runbook
+## Production deploy — canonical: [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md)
 
-Approved (decision **D10**) to a **new, isolated** target. This never touches the
-live `fulala-public` / `fulala-live-menu` projects or their old Convex
-deployments. Human-in-the-loop step — review before running:
+> **Superseded:** the earlier D10 runbook here created a *new isolated* Vercel project
+> and CLI-deployed Convex. Ground-truth discovery (2026-07-06) proved that is the wrong
+> reflex — the real backend is `cheery-setter-27` and the live domains are already owned
+> by two existing Vercel projects. **The one true plan is in [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md).**
 
-```bash
-cd apps/web-menu
+**In one breath:** one repo → git-connect the **two existing** Vercel projects
+(`fulala-live-menu` → `apps/web-menu`, `fulala-public` → `apps/web-site`) → prod branch
+`main` → backend `cheery-setter-27`. Deploys come from `git push origin main`, **never**
+from ad-hoc `vercel` CLI. The operator's remaining work is the **5 dashboard steps** in the
+consolidation tracker above (env → re-point → deploy & smoke → Stripe → confirm domains).
 
-# 1. Deploy backend functions to the project's Convex CLOUD (prod) deployment.
-#    Prints the prod CONVEX_URL — copy it for step 3.
-npx convex deploy
-
-# 2. Seed cloud data (menu import + seating), pointed at the prod deployment:
-#    CONVEX_DEPLOYMENT=prod:<name> npx convex import backups/prod-menu.zip --replace-all
-#    CONVEX_DEPLOYMENT=prod:<name> npx convex run tables:seedSeating
-#    CONVEX_DEPLOYMENT=prod:<name> npx convex run qrCodes:bulkGenerate
-
-# 3. New Vercel project (team senik), with prod env wired:
-vercel link --project fulala-platform        # creates it if absent
-vercel env add PUBLIC_CONVEX_URL production   # paste the URL from step 1
-vercel env add ADMIN_PASSWORD production      # set a STRONG password (see below)
-vercel deploy --prod
-```
+**Backend functions** are already live on `cheery-setter-27` (deployed **additively** via its
+deploy key — CLI env var `CONVEX_DEPLOY_KEY`, value in root `.env.local`
+`CONVEX_DEPLOYMENT_KEY`). Never point a prod env var at the empty decoys
+`tremendous-herring-890` / `wonderful-corgi-915`, and only ever write to `cheery-setter-27`
+**additively** (the 28-item menu is real production data).
 
 **Before public exposure** (pre-launch hardening, currently open):
 - `ADMIN_PASSWORD` is a single shared password hashed with SHA-256 (finding F4).
@@ -288,8 +308,11 @@ vercel deploy --prod
 
 ## Guardrails
 
-- Production target is **new and isolated**; never write to / redeploy the live
-  `fulala-public` or `fulala-live-menu` projects or `cheery-setter-27` /
-  `jovial-perch-285`.
+- **`cheery-setter-27` is the real backend — write to it only *additively*** (via its
+  deploy key). Never overwrite the 28-item menu; never point a prod env var at the empty
+  decoys `tremendous-herring-890` / `wonderful-corgi-915`.
+- **Deploy = `git push origin main`** into the two existing Vercel projects. Never spin up
+  a new Vercel/Convex project to "start clean" — that reflex is the documented root cause
+  of the sprawl ([`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) §1b, §3).
 - `.env*` and `backups/` are gitignored — never commit secrets or prod data dumps.
 - Localhost must be **owner-validated** before each public deploy.

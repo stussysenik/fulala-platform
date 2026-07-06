@@ -1,5 +1,14 @@
 # WS4 Cutover Runbook — repoint `web-site` to the canonical backend
 
+> ### ⚠️ Partially superseded (2026-07-06) — read [`DEPLOYMENTS.md`](DEPLOYMENTS.md) first
+> This runbook predates the ground-truth discovery. Two things it says are now **inverted**:
+> **(1)** `cheery-setter-27` is **not** "a live deployment to never touch" — it **is** the real
+> backend and the cutover *target* (write to it **additively**, via its deploy key).
+> **(2)** Step 5's "**new** prod deployment / new Vercel project" is the wrong reflex — the
+> plan is to **re-point the two existing Vercel projects** at the monorepo (branch `main`).
+> The web-site→canonical-`api` code half below is still valid; for deploy/prod steps,
+> [`DEPLOYMENTS.md`](DEPLOYMENTS.md) is canonical. `jovial-perch-285` is a stale name — ignore it.
+
 > **Status.** The *code* half of WS4 is landed (commit `cdfd10d`): `web-site` no
 > longer owns a backend — it consumes `apps/web-menu`'s canonical Convex `api`
 > directly and its duplicate commerce surfaces are retired. What remains below is
