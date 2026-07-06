@@ -10,6 +10,9 @@
 	export let nameLocal: string | undefined = undefined;
 	export let nameChinese: string | undefined = undefined;
 	export let showChinese: boolean = true;
+	// Signature-ingredient emoji, rendered as a fixed leading badge so it stays
+	// out of the name text (never wraps mid-string on the rotated signage).
+	export let emoji: string | undefined = undefined;
 
 	// Czech-first display: nameLocal is primary when present; the English
 	// name drops to the secondary line unless it would duplicate the primary.
@@ -17,7 +20,10 @@
 	$: secondaryName = nameLocal && nameLocal !== name ? name : '';
 </script>
 
-<h3 class="tv-item-name">{primaryName}</h3>
+<div class="tv-name-line">
+	{#if emoji}<span class="tv-item-emoji" aria-hidden="true">{emoji}</span>{/if}
+	<h3 class="tv-item-name">{primaryName}</h3>
+</div>
 {#if showChinese && nameChinese}
 	<span class="tv-item-chinese">{nameChinese}</span>
 {/if}
@@ -26,7 +32,21 @@
 {/if}
 
 <style>
+	.tv-name-line {
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+	}
+
+	.tv-item-emoji {
+		flex-shrink: 0;
+		font-size: var(--tv-item-name-size, 40px);
+		line-height: 1.25;
+	}
+
 	.tv-item-name {
+		flex: 1;
+		min-width: 0;
 		font-family: var(--font-body, 'Inter', sans-serif);
 		font-size: var(--tv-item-name-size, 40px);
 		font-weight: 600;

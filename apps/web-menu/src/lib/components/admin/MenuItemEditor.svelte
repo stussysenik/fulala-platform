@@ -16,6 +16,7 @@
   let name = item?.name ?? '';
   let nameLocal = item?.nameLocal ?? '';
   let nameChinese = item?.nameChinese ?? '';
+  let signatureEmoji = item?.signatureEmoji ?? '';
   let description = item?.description ?? '';
   let price = item?.price ?? 0;
   let categoryId = item?.categoryId ?? '';
@@ -85,6 +86,7 @@
       name,
       nameLocal: nameLocal || undefined,
       nameChinese: nameChinese || undefined,
+      signatureEmoji: signatureEmoji.trim() || undefined,
       description: description || undefined,
       price: Number(price),
       categoryId,
@@ -126,9 +128,15 @@
     {/if}
   </div>
 
-  <div class="field">
-    <label for="ed-local">{$t.atMieNameCzech}</label>
-    <input id="ed-local" type="text" bind:value={nameLocal} placeholder={$t.atMieNameCzechPlaceholder} />
+  <div class="form-row">
+    <div class="field">
+      <label for="ed-local">{$t.atMieNameCzech}</label>
+      <input id="ed-local" type="text" bind:value={nameLocal} placeholder={$t.atMieNameCzechPlaceholder} />
+    </div>
+    <div class="field field-emoji">
+      <label for="ed-emoji">{$t.atMieSignatureEmoji}</label>
+      <input id="ed-emoji" type="text" bind:value={signatureEmoji} placeholder={$t.atMieSignatureEmojiPlaceholder} maxlength="8" />
+    </div>
   </div>
 
   <div class="form-row">
@@ -279,6 +287,11 @@
   .form-row .field {
     flex: 1;
     min-width: 120px;
+  }
+
+  .form-row .field-emoji {
+    flex: 0 0 auto;
+    max-width: 9rem;
   }
 
   .field {

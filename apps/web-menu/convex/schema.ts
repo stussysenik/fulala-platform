@@ -81,6 +81,12 @@ export default defineSchema({
     nameLocal: v.optional(v.string()),              // Czech name
     nameChinese: v.optional(v.string()),            // Chinese characters
 
+    // Fulala: signature-ingredient emoji (🐖 / 🐂 / 🦐 / 🍆 …) — a deliberate,
+    // per-item badge rendered beside the name. Kept OUT of nameLocal so it never
+    // lands mid-string on the rotated portrait signage. Populated from the old
+    // in-name emojis by convex/migrations.ts:extractSignatureEmoji.
+    signatureEmoji: v.optional(v.string()),
+
     // Fulala: EU allergen system
     allergenNumbers: v.optional(v.array(v.number())), // EU allergen numbers [1, 6, 11]
     allergenCodes: v.optional(v.array(v.string())),   // Display codes ["1a", "2", "6"]

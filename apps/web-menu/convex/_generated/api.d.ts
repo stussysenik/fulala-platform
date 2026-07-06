@@ -22,6 +22,7 @@ import type * as layouts from "../layouts.js";
 import type * as lib_ids from "../lib/ids.js";
 import type * as media from "../media.js";
 import type * as menu from "../menu.js";
+import type * as migrations from "../migrations.js";
 import type * as orderAnalytics from "../orderAnalytics.js";
 import type * as orderLedger from "../orderLedger.js";
 import type * as orders from "../orders.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ids": typeof lib_ids;
   media: typeof media;
   menu: typeof menu;
+  migrations: typeof migrations;
   orderAnalytics: typeof orderAnalytics;
   orderLedger: typeof orderLedger;
   orders: typeof orders;

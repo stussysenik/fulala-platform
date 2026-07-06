@@ -27,6 +27,7 @@
 					name={item.name}
 					nameLocal={item.nameLocal}
 					nameChinese={item.nameChinese}
+					emoji={item.signatureEmoji}
 					{showChinese}
 				/>
 			</div>

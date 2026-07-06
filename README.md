@@ -83,6 +83,11 @@ directly** (no permanent shim/translation layer).
 >    `https://cheery-setter-27.convex.site/stripe/webhook` (`payment_intent.succeeded`) +
 >    `CONVEX_DEPLOY_KEY=… npx convex env set STRIPE_WEBHOOK_SECRET whsec_…`.
 > 5. **Confirm live** — `menu.fulala.cz` serves the new app; `fulala.cz/menu` `301`s to it.
+>
+> **One-time data migration at cutover** (run once the new code is live so names + badge
+> flip together): `CONVEX_DEPLOY_KEY=… npx convex run migrations:extractSignatureEmoji`
+> against `cheery-setter-27` — lifts the hand-typed protein emojis out of the Czech names
+> into the structured `signatureEmoji` field (idempotent; already run on dev `fleet-corgi-5`).
 
 **Where each app points today**
 - `apps/web-menu` → `dev:fleet-corgi-5` (canonical, cloud dev)

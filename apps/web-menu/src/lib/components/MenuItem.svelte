@@ -96,6 +96,7 @@
 			<div class="item-name-block">
 				<h3 class="item-name">
 					<span class="name-primary">{primaryName}</span>
+						{#if item.signatureEmoji}<span class="name-emoji" aria-hidden="true">{item.signatureEmoji}</span>{/if}
 					{#if isRecentlyModified}
 						<ChangeIndicator />
 					{/if}
@@ -249,6 +250,12 @@
 	.name-primary {
 		flex-shrink: 1;
 		min-width: 0;
+	}
+
+	.name-emoji {
+		flex-shrink: 0;
+		font-size: 0.95em;
+		line-height: 1;
 	}
 
 	.name-chinese {
