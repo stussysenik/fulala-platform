@@ -16,56 +16,73 @@ before and after to prove the fix, not just "looks right."
       (`cheery-setter-27`), so this regression was invisible to CI.
 
 ## 1. Autofit mechanism (D1)
-- [ ] 1.1 Add a Svelte action (e.g. `src/lib/actions/autofit.ts`) that measures an
+- [x] 1.1 Add a Svelte action (e.g. `src/lib/actions/autofit.ts`) that measures an
       element's `scrollHeight` vs `clientHeight` via `ResizeObserver`, and sets
       `--tv-fit-scale` on it to `min(1, clientHeight / scrollHeight)`.
-- [ ] 1.2 Wire the action onto `TvCategory.svelte`'s `.tv-items` container.
-- [ ] 1.3 Rewrite `--tv-image-size`, `--tv-price-size`, `--tv-tag-size`,
+- [x] 1.2 Wire the action onto `TvCategory.svelte`'s `.tv-items` container.
+- [x] 1.3 Rewrite `--tv-image-size`, `--tv-price-size`, `--tv-tag-size`,
       `--tv-quantity-size`, `--tv-tier-*-size`, `--tv-allergen-size` (in
       `tv-portrait.css` and/or component defaults) as `calc(<base> *
       var(--tv-fit-scale, 1))`.
-- [ ] 1.4 Clamp: fit-scale never pushes computed font-size below the 24px legibility
+      Discovered mid-implementation: Chrome resolves a custom property's own
+      `var()` refs at its *declaration* site, not per-consumer, so redefining
+      these as `:root` tokens never re-resolves `--tv-fit-scale` once it's
+      overridden lower in the tree (verified empirically). Applied the
+      `calc(base * var(--tv-fit-scale, 1))` at each consumer's own
+      font-size/width declaration instead (PriceTag, BilingualName,
+      TvMenuItem, ItemPhoto); tokens in `tv-portrait.css` stay plain values.
+      Documented in `tv-design-system.md`'s Token File section.
+- [x] 1.4 Clamp: fit-scale never pushes computed font-size below the 24px legibility
       floor (`MIN_FONT_SIZE` in the Playwright suite) — verify the clamp math against
       each token's base size.
-- [ ] 1.5 Verify live: `/tv-noodles` 6 items render with no clip, `.tv-items`
+      Each consumer wraps in `max(24px, calc(...))`; image size scales but is
+      left unfloored (the shared `ItemPhoto` atom is also used by
+      CategoryPhotoGrid at smaller fixed sizes — a hard floor there would
+      break that unrelated usage).
+- [x] 1.5 Verify live: `/tv-noodles` 6 items render with no clip, `.tv-items`
       `scrollHeight <= clientHeight` (re-run the 0.1 measurement script, expect ~0
       overflow). `/tv-dumplings` unaffected (fit-scale stays 1, unchanged from today).
+      Verified via chrome-devtools against live `cheery-setter-27` data (dev's
+      `VITE_CONVEX_URL` already points at prod, read-only): noodles 119px →
+      0px overflow (fit-scale ≈0.924). Dumplings turned out to also have the
+      pre-existing 19px overflow the proposal called "negligible" — autofit
+      closes that too (fit-scale ≈0.983, near-imperceptible shrink).
 
 ## 2. De-hardcode the budget docs (D2)
-- [ ] 2.1 Update `tv-design-system.md` "Page-Specific Constraints" to state the budget
+- [x] 2.1 Update `tv-design-system.md` "Page-Specific Constraints" to state the budget
       is now enforced by autofit (1.x), not a frozen per-page number; keep the current
       counts as informational only, explicitly labeled as a snapshot.
-- [ ] 2.2 Update the "Design Gate Checklist" item 3/4 (fixed 6/5-item assumptions) to
+- [x] 2.2 Update the "Design Gate Checklist" item 3/4 (fixed 6/5-item assumptions) to
       reference the autofit gate instead of a magic number.
 
 ## 3. Close the test drift (D3)
-- [ ] 3.1 Replace the hardcoded `tv-dumplings: shows 6 menu items` /
+- [x] 3.1 Replace the hardcoded `tv-dumplings: shows 6 menu items` /
       `tv-noodles: shows 5 menu items` assertions with a query against the same
       category data the page reads (or a `data-item-count` the page exposes), so the
       test always compares rendered `.tv-item` count to *actual* current count.
-- [ ] 3.2 Strengthen `content does not overflow viewport` to also assert the measured
+- [x] 3.2 Strengthen `content does not overflow viewport` to also assert the measured
       `--tv-fit-scale` stayed `>= <floor ratio>` (i.e. it degraded gracefully, not that
       it merely didn't overflow because it silently clipped past the check's tolerance).
-- [ ] 3.3 Note (do not implement) the residual gap: these tests still run against dev
+- [x] 3.3 Note (do not implement) the residual gap: these tests still run against dev
       seed data, not live `cheery-setter-27` — file as a follow-up once
       `match-localhost-to-live-menu-parity` tooling can keep dev item counts synced.
 
 ## 4. tv-info grid audit (D4)
-- [ ] 4.1 Read `info-cards`, `extras-list`, `category-photo-grid` section components;
+- [x] 4.1 Read `info-cards`, `extras-list`, `category-photo-grid` section components;
       list every hardcoded px value or component-local size default not sourced from a
       shared `--tv-*` token in `tv-portrait.css`.
-- [ ] 4.2 Fix drift found in 4.1 — route through the shared token set.
-- [ ] 4.3 Run the same overflow measurement (0.1-style script) against `/tv-info`.
+- [x] 4.2 Fix drift found in 4.1 — route through the shared token set.
+- [x] 4.3 Run the same overflow measurement (0.1-style script) against `/tv-info`.
 
 ## 5. Verification tooling (D5)
-- [ ] 5.1 Add a `?grid=1`-gated debug overlay (rulers for page padding, header/footer
+- [x] 5.1 Add a `?grid=1`-gated debug overlay (rulers for page padding, header/footer
       bounds, per-item bands) to the `(tv-portrait)` layout — dev/admin only, never on
       by default.
-- [ ] 5.2 Visual pass: open all three pages with `?grid=1`, confirm they share one
+- [x] 5.2 Visual pass: open all three pages with `?grid=1`, confirm they share one
       rhythm (same page padding, same header/footer heights).
 
 ## 6. Ship + verify on real hardware
-- [ ] 6.1 `pnpm build` + `pnpm test` (Playwright `TV Portrait` project) green.
+- [x] 6.1 `pnpm build` + `pnpm test` (Playwright `TV Portrait` project) green.
 - [ ] 6.2 Deploy, verify `menu.fulala.cz/tv-noodles`, `/tv-dumplings`, `/tv-info` (and
       the `fulala.cz/menu/tv-*` redirects) with the chrome-devtools measurement script —
       zero overflow on all three.

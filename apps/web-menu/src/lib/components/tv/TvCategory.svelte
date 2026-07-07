@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TvMenuItem from './TvMenuItem.svelte';
+	import { autofit } from '$lib/actions/autofit';
 	import type { Doc } from '../../../../convex/_generated/dataModel';
 
 	export let category: Doc<'categories'>;
@@ -19,8 +20,8 @@
 </script>
 
 {#if category.isActive}
-	<section class="tv-category">
-		<div class="tv-items">
+	<section class="tv-category" data-item-count={availableItems.length}>
+		<div class="tv-items" use:autofit>
 			{#each availableItems as item (item._id)}
 				<TvMenuItem {item} {showImages} {showChinese} {showAllergens} />
 			{/each}

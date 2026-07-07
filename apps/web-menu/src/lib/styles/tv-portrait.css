@@ -7,6 +7,18 @@
  */
 
 :root {
+	/* Autofit: TvCategory's `use:autofit` measures each category's rendered
+	   item list against its available box and sets this on its .tv-items
+	   ancestor (1 = fits, no shrink). Consuming components multiply their own
+	   base size by this and floor the result at their own legibility limit —
+	   see src/lib/actions/autofit.ts and tv-design-system.md.
+	   (A token here can't just be redefined as `calc(base * var(--tv-fit-scale))`:
+	   Chrome resolves a custom property's var() references at its declaration
+	   site, so a value only ever declared at :root keeps root's --tv-fit-scale
+	   forever, even where --tv-fit-scale is overridden lower in the tree. The
+	   multiplication has to happen in the regular property that consumes it.) */
+	--tv-fit-scale: 1;
+
 	/* Typography scale — nothing below 24px (3m legibility floor) */
 	--tv-title-size: 56px;
 	--tv-subtitle-size: 32px;
@@ -45,6 +57,13 @@
 	/* Image sizing */
 	--tv-image-size: 180px;
 	--tv-image-radius: 12px;
+
+	/* category-photo-grid's fixed photo sizes (tv-info drinks grid, etc.) —
+	   not part of the item-list autofit chain, kept as plain tokens so
+	   CategoryPhotoGrid can source them instead of a local hardcoded map. */
+	--tv-photo-grid-size-s: 96px;
+	--tv-photo-grid-size-m: 120px;
+	--tv-photo-grid-size-l: 168px;
 
 	/* Price tier sizing (multi-quantity dumplings) */
 	--tv-tier-price-size: 32px;

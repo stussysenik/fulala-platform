@@ -19,6 +19,10 @@ const TV_ROUTES = [
 const MIN_FONT_SIZE = 24; // px — 3m legibility floor
 const MIN_IMAGE_SIZE = 120; // px
 const MIN_CONTRAST_RATIO = 4.5; // WCAG AA
+// Sanity bound on --tv-fit-scale itself: catches the autofit mechanism
+// collapsing content toward zero size (which would make the overflow test
+// below pass trivially — nothing overflows if nothing has any size).
+const MIN_FIT_SCALE = 0.3;
 
 // Helper: compute WCAG relative luminance
 function luminanceJS(): string {
@@ -73,6 +77,20 @@ for (const route of TV_ROUTES) {
 		});
 
 		expect(overflow.overflows, `Overflow detected: ${overflow.detail}`).toBe(false);
+
+		// Autofit gate: content fits because it genuinely fits, not because
+		// --tv-fit-scale collapsed toward zero (which would "pass" the check
+		// above by shrinking everything to nothing).
+		const fitScales = await page.evaluate(() =>
+			Array.from(document.querySelectorAll<HTMLElement>('.tv-items')).map((el) =>
+				parseFloat(getComputedStyle(el).getPropertyValue('--tv-fit-scale')) || 1,
+			),
+		);
+		for (const scale of fitScales) {
+			expect(scale, `--tv-fit-scale ${scale} degraded past the sanity floor`).toBeGreaterThanOrEqual(
+				MIN_FIT_SCALE,
+			);
+		}
 	});
 }
 
@@ -250,21 +268,20 @@ test('tv-info: has customer info section', async ({ page }) => {
 });
 
 // --- Item Counts ---
+//
+// Assert against the category's own current item count (exposed via
+// `data-item-count` on `.tv-category`), not a number frozen at test-authoring
+// time — a menu edit that changes item count must re-verify the render, not
+// silently keep passing or failing against stale seed data.
 
-test('tv-dumplings: shows 6 menu items', async ({ page }) => {
-	await page.goto('/tv-dumplings');
-	await page.waitForSelector('.tv-item', { timeout: 10000 });
-	await page.waitForTimeout(2000);
+for (const route of ['/tv-dumplings', '/tv-noodles']) {
+	test(`${route}: renders every item the category currently has`, async ({ page }) => {
+		await page.goto(route);
+		await page.waitForSelector('.tv-item', { timeout: 10000 });
+		await page.waitForTimeout(2000);
 
-	const count = await page.locator('.tv-item').count();
-	expect(count).toBe(6);
-});
-
-test('tv-noodles: shows 5 menu items', async ({ page }) => {
-	await page.goto('/tv-noodles');
-	await page.waitForSelector('.tv-item', { timeout: 10000 });
-	await page.waitForTimeout(2000);
-
-	const count = await page.locator('.tv-item').count();
-	expect(count).toBe(5);
-});
+		const expectedCount = await page.locator('.tv-category').getAttribute('data-item-count');
+		const renderedCount = await page.locator('.tv-item').count();
+		expect(renderedCount).toBe(Number(expectedCount));
+	});
+}

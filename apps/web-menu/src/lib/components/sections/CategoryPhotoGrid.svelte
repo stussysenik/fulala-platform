@@ -31,7 +31,14 @@
 	/** Cap the number of items shown (0 = no limit). */
 	export let maxItems: number = 0;
 
-	const PHOTO_SIZES = { s: '96px', m: '120px', l: '168px' } as const;
+	// Sourced from tv-portrait.css's shared --tv-photo-grid-size-* tokens, not
+	// a locally hardcoded map — keeps this section on the same rhythm as the
+	// other TV pages per the design system's token convention.
+	const PHOTO_SIZES = {
+		s: 'var(--tv-photo-grid-size-s, 96px)',
+		m: 'var(--tv-photo-grid-size-m, 120px)',
+		l: 'var(--tv-photo-grid-size-l, 168px)'
+	} as const;
 
 	const category = browser
 		? useQuery(api.menu.getCategoryWithItems, { name: categoryName })

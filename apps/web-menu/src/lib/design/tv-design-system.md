@@ -47,13 +47,22 @@ Content area:                ~1626px
 
 ## Page-Specific Constraints
 
-### /tv-dumplings (6 items — most constrained)
+**Fit is enforced by autofit, not by these numbers.** Every `menu-category`
+section (`TvCategory` → `.tv-items`, wired via `src/lib/actions/autofit.ts`)
+measures its own rendered content against its available box on every render
+and shrinks its `--tv-*-size` / `--tv-image-size` tokens (floored at 24px
+text / never below what `max()` allows) until it fits, or stops shrinking at
+the floor if it genuinely can't. Adding an item no longer requires
+hand-recomputing a budget — the counts below are a snapshot from
+2026-07-06, kept only as a human sanity-check of what "normal" looks like.
+
+### /tv-dumplings (6 items as of 2026-07-06 — snapshot, not a limit)
 - Category header: ~110px
 - Per-item budget: ~252px
 - Image: 120x120px
 - Must fit: primary name, Chinese, English, price, quantity, allergen badges, tags
 
-### /tv-noodles (5 items)
+### /tv-noodles (6 items as of 2026-07-06 — snapshot, not a limit)
 - Category header: ~110px
 - Per-item budget: ~303px
 - Image: 120x120px
@@ -72,6 +81,15 @@ Naming convention: `--tv-{element}-{property}`.
 
 **Never hardcode px values in TV components.** Always use a CSS custom property.
 
+**Autofit tokens are applied at the point of use, not redefined in `:root`.**
+`--tv-fit-scale` is set on a category's `.tv-items` element by the `autofit`
+action; each consuming component multiplies its own base token by it inline
+(e.g. `max(24px, calc(var(--tv-price-size, 48px) * var(--tv-fit-scale, 1)))`).
+Redefining a token itself as a scaled value in `:root` does not work — Chrome
+resolves a custom property's `var()` references at its declaration site, so a
+value declared only at `:root` keeps root's `--tv-fit-scale` (`1`) forever,
+even where `--tv-fit-scale` is overridden lower in the tree.
+
 ## Color Palette
 
 | Role | Value | Usage |
@@ -89,8 +107,10 @@ Run before every TV deploy:
 
 1. [ ] No font size below 24px in any TV route
 2. [ ] All `px` values in TV components use CSS custom properties from `tv-portrait.css`
-3. [ ] tv-dumplings: 6 items fit without overflow at 1920x1080
-4. [ ] tv-noodles: 5 items + tags fit without overflow at 1920x1080
+3. [ ] tv-dumplings: whatever the category's *current* item count is fits without overflow
+      at 1920x1080 (autofit gate — `tests/tv-portrait.spec.ts`, not a fixed "6")
+4. [ ] tv-noodles: whatever the category's *current* item count is fits without overflow
+      at 1920x1080, including tags (autofit gate — not a fixed "5")
 5. [ ] tv-info: all text readable — no section below 26px
 6. [ ] Food images >= 120px
 7. [ ] `bun run test` passes (including `tests/tv-portrait.spec.ts`)
@@ -104,6 +124,7 @@ Run before every TV deploy:
 | TvPortraitFooter | `src/lib/components/tv/TvPortraitFooter.svelte` | All TV pages (via layout) |
 | TvCategory | `src/lib/components/tv/TvCategory.svelte` | tv-dumplings, tv-noodles |
 | TvMenuItem | `src/lib/components/tv/TvMenuItem.svelte` | TvCategory |
+| autofit (action) | `src/lib/actions/autofit.ts` | TvCategory's `.tv-items` |
 | Layout | `src/routes/(tv-portrait)/+layout.svelte` | All TV pages (rotation wrapper + header/footer) |
 
 ## Dev Setup
@@ -157,7 +178,9 @@ Not implemented — documenting for future reference.
 
 1. Create `src/routes/(tv-portrait)/tv-{name}/+page.svelte`
 2. Filter data from `api.menu.getFullMenu` by category name
-3. Use `TvCategory` component (or compose from `TvMenuItem`)
-4. Verify it fits within the 1626px content budget
+3. Use `TvCategory` component (or compose from `TvMenuItem`) — autofit is
+   wired onto `.tv-items` automatically, no per-page budget math needed
+4. Verify it fits at 1920x1080 (the ~1626px content area is a rough guide;
+   autofit shrinks to actually fit, down to the 24px floor)
 5. Run the design gate checklist
 6. Add to Playwright tests in `tests/tv-portrait.spec.ts`

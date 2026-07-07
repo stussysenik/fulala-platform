@@ -70,7 +70,7 @@
 		padding: var(--tv-item-padding, 16px) 0;
 		border-bottom: 1px solid var(--color-border, #E8E8E4);
 		position: relative;
-		flex-shrink: var(--tv-item-shrink, 0);
+		flex-shrink: 0;
 	}
 
 	.tv-item:last-child {
@@ -122,7 +122,7 @@
 	.tv-allergen-codes :global(.allergen-badge) {
 		min-width: var(--tv-allergen-badge-size, 36px);
 		height: var(--tv-allergen-badge-size, 36px);
-		font-size: var(--tv-allergen-size, 24px);
+		font-size: max(24px, calc(var(--tv-allergen-size, 24px) * var(--tv-fit-scale, 1)));
 		border-width: 2px;
 	}
 
@@ -130,7 +130,7 @@
 		display: inline-block;
 		padding: 6px 16px;
 		border-radius: 16px;
-		font-size: var(--tv-tag-size, 24px);
+		font-size: max(24px, calc(var(--tv-tag-size, 24px) * var(--tv-fit-scale, 1)));
 		font-family: var(--font-body, 'Inter', sans-serif);
 		font-weight: 600;
 		letter-spacing: 0.03em;

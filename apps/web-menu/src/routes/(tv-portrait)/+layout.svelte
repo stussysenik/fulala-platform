@@ -27,6 +27,12 @@
 		activeHolidays(new Date()).find((h) => ($holidayPrefsQuery ?? {})[h.key] === 'enabled') ??
 		null;
 
+	// Debug grid overlay: `?grid=1` draws rulers over the shared page-padding,
+	// header/footer, and item-band bounds so all three (tv-portrait) pages
+	// can be checked by eye against the same rhythm. Dev-build only — never
+	// available on the production signage URL, query param or not.
+	$: gridDebug = import.meta.env.DEV && $page.url.searchParams.get('grid') === '1';
+
 	onMount(() => {
 		const updateTime = () => {
 			const now = new Date();
@@ -61,6 +67,7 @@
 <div class="tv-rotation-wrapper">
 	<div
 		class="tv-portrait-page"
+		class:tv-grid-debug={gridDebug}
 		style:--color-accent={holiday?.accentColor || undefined}
 	>
 		{#if displayActive}
@@ -153,5 +160,24 @@
 		font-weight: 700;
 		color: var(--color-text-muted, #6B6B6B);
 		letter-spacing: 0.06em;
+	}
+
+	/* ?grid=1 debug overlay: rulers for the page-padding edge, header/footer
+	   bounds, and per-item bands — see the `gridDebug` reactive above. */
+	.tv-grid-debug {
+		outline: 2px dashed magenta;
+		outline-offset: -1px;
+	}
+
+	.tv-grid-debug :global(header.tv-header),
+	.tv-grid-debug :global(footer.tv-footer) {
+		outline: 2px dashed cyan;
+		outline-offset: -1px;
+	}
+
+	.tv-grid-debug :global(.tv-item),
+	.tv-grid-debug :global(.tv-info-section) {
+		outline: 1px dashed yellow;
+		outline-offset: -1px;
 	}
 </style>
