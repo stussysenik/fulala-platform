@@ -12,10 +12,12 @@ dist/
 
 # convex generated — COMMITTED on purpose: Vercel needs it to resolve the Convex
 # api on a fresh clone (Convex's own tooling recommends committing it for deploys).
-# env — never commit secrets
+# env — plaintext .env* stays out; .env.local is committed ENCRYPTED via git-crypt
+# (see .gitattributes). Never un-ignore a file that git-crypt doesn't cover.
 .env
 .env.*
 !.env.example
+!.env.local
 
 # test / tooling artifacts
 playwright-report/

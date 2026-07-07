@@ -9,6 +9,8 @@ build/
 .env
 .env.local
 .env.*.local
+# committed ENCRYPTED via root git-crypt (.gitattributes)
+!.env.local
 
 # Nix
 .direnv/

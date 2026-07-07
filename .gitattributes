@@ -1,0 +1,4 @@
+# Transparently encrypt env secrets with git-crypt before they hit the repo.
+# Pattern has no leading slash, so it matches .env.local at root AND in apps/*.
+# Unlock on a new clone with:  git-crypt unlock <keyfile>
+.env.local filter=git-crypt diff=git-crypt

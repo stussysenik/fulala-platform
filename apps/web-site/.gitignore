@@ -17,6 +17,8 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.test
+# committed ENCRYPTED via root git-crypt (.gitattributes)
+!.env.local
 
 # Vite
 vite.config.js.timestamp-*
