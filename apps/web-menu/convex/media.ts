@@ -1,10 +1,14 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // Generate an upload URL for file upload
 export const generateUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    token: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -12,12 +16,14 @@ export const generateUploadUrl = mutation({
 // Save uploaded file metadata
 export const saveFile = mutation({
   args: {
+    token: v.optional(v.string()),
     storageId: v.id("_storage"),
     filename: v.string(),
     contentType: v.string(),
     alt: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     return await ctx.db.insert("media", {
       storageId: args.storageId,
       filename: args.filename,
@@ -72,8 +78,9 @@ export const getUrl = query({
 
 // Delete a media file
 export const remove = mutation({
-  args: { id: v.id("media") },
+  args: { token: v.optional(v.string()), id: v.id("media") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const media = await ctx.db.get(args.id);
     if (media) {
       await ctx.storage.delete(media.storageId);
@@ -85,12 +92,14 @@ export const remove = mutation({
 // Update media metadata
 export const update = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("media"),
     filename: v.optional(v.string()),
     alt: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const cleanUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );

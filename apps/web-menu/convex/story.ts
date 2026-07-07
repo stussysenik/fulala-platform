@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // Get all story content sorted by section and order
 export const list = query({
@@ -34,6 +35,7 @@ export const get = query({
 // Create story content
 export const create = mutation({
   args: {
+    token: v.optional(v.string()),
     section: v.string(),
     title: v.string(),
     content: v.string(),
@@ -41,13 +43,16 @@ export const create = mutation({
     sortOrder: v.number(),
   },
   handler: async (ctx, args) => {
-    return await ctx.db.insert("storyContent", args);
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, ...data } = args;
+    return await ctx.db.insert("storyContent", data);
   },
 });
 
 // Update story content
 export const update = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("storyContent"),
     section: v.optional(v.string()),
     title: v.optional(v.string()),
@@ -56,7 +61,8 @@ export const update = mutation({
     sortOrder: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const cleanUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
@@ -66,8 +72,9 @@ export const update = mutation({
 
 // Delete story content
 export const remove = mutation({
-  args: { id: v.id("storyContent") },
+  args: { token: v.optional(v.string()), id: v.id("storyContent") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     return await ctx.db.delete(args.id);
   },
 });

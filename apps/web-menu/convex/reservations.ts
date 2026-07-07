@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // List reservations with filters
 export const list = query({
@@ -173,6 +174,7 @@ export const create = mutation({
 // Update reservation
 export const update = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("reservations"),
     guestName: v.optional(v.string()),
     phone: v.optional(v.string()),
@@ -186,7 +188,8 @@ export const update = mutation({
     tableId: v.optional(v.id("tables")),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const filteredUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
@@ -201,6 +204,7 @@ export const update = mutation({
 // Update reservation status
 export const updateStatus = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("reservations"),
     status: v.union(
       v.literal("pending"),
@@ -212,6 +216,7 @@ export const updateStatus = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const now = Date.now();
     const updates: {
       status: typeof args.status;
@@ -249,10 +254,12 @@ export const updateStatus = mutation({
 // Assign table to reservation
 export const assignTable = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("reservations"),
     tableId: v.id("tables"),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const reservation = await ctx.db.get(args.id);
     if (!reservation) throw new Error("Reservation not found");
 
@@ -285,25 +292,49 @@ export const assignTable = mutation({
   },
 });
 
-// Cancel reservation
+// Shared cancellation effect: free the held table (if any) and mark cancelled.
+// Both the admin cancel and the customer self-cancel funnel through here so the
+// two paths can never drift.
+async function applyCancellation(
+  ctx: { db: any },
+  reservation: { _id: any; tableId?: any },
+) {
+  if (reservation.tableId) {
+    const table = await ctx.db.get(reservation.tableId);
+    if (table && table.status === "reserved") {
+      await ctx.db.patch(reservation.tableId, { status: "available" });
+    }
+  }
+  await ctx.db.patch(reservation._id, {
+    status: "cancelled",
+    updatedAt: Date.now(),
+  });
+}
+
+// Cancel reservation — staff action (manager+).
 export const cancel = mutation({
-  args: { id: v.id("reservations") },
+  args: { token: v.optional(v.string()), id: v.id("reservations") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const reservation = await ctx.db.get(args.id);
     if (!reservation) throw new Error("Reservation not found");
+    await applyCancellation(ctx, reservation);
+  },
+});
 
-    // Free up the table if assigned
-    if (reservation.tableId) {
-      const table = await ctx.db.get(reservation.tableId);
-      if (table && table.status === "reserved") {
-        await ctx.db.patch(reservation.tableId, { status: "available" });
-      }
+// Customer self-cancel — public, but the caller must supply the phone the
+// booking was made under. That's the same ownership proof the "look up my
+// reservations by phone" flow already relies on, so a guest can cancel their
+// own booking but not someone else's by guessing its id. A mismatch returns the
+// same "not found" as a missing booking, never confirming a booking exists.
+export const cancelByCustomer = mutation({
+  args: { id: v.id("reservations"), phone: v.string() },
+  handler: async (ctx, args) => {
+    const reservation = await ctx.db.get(args.id);
+    if (!reservation || reservation.phone !== args.phone) {
+      throw new Error("Reservation not found");
     }
-
-    await ctx.db.patch(args.id, {
-      status: "cancelled",
-      updatedAt: Date.now(),
-    });
+    await applyCancellation(ctx, reservation);
   },
 });
 

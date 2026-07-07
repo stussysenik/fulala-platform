@@ -69,19 +69,25 @@ function toSelections(modifiers: SelectedModifiers | undefined): OptionSelection
   return selections;
 }
 
-// Authoritative option check — the same domain function the modifier sheet
-// runs client-side. Throws a readable error so the UI can surface it.
-async function assertValidSelections(
-  ctx: { db: any },
-  menuItemId: string,
-  selectedModifiers: SelectedModifiers | undefined,
-  context: string,
-) {
-  const menuItem = await ctx.db.get(menuItemId);
+// The money-integrity boundary. Turns an untrusted client order line into the
+// authoritative stored line: (1) the same option validation the modifier sheet
+// runs client-side, and (2) — critically — it OVERWRITES unitPrice with the
+// current DB price of the referenced menu item. The client never names its own
+// price; a line claiming `unitPrice: 1` for a 189 CZK dish is repriced to 189
+// before it ever reaches orderTotals or the Stripe PaymentIntent. The menu item
+// is fetched once and drives both checks.
+async function priceAndValidateLine<
+  T extends {
+    menuItemId: string;
+    selectedModifiers?: SelectedModifiers;
+    unitPrice: number;
+  },
+>(ctx: { db: any }, item: T, context: string): Promise<T> {
+  const menuItem = await ctx.db.get(item.menuItemId);
   if (!menuItem) throw new Error(`${context}: menu item not found`);
   const issues = validateSelections(
     legacyToOptionGroups(menuItem),
-    toSelections(selectedModifiers),
+    toSelections(item.selectedModifiers),
   );
   if (issues.length > 0) {
     throw new Error(
@@ -90,6 +96,8 @@ async function assertValidSelections(
         .join("; ")}`,
     );
   }
+  // Authoritative price — the client-supplied unitPrice is discarded.
+  return { ...item, unitPrice: menuItem.price };
 }
 
 // Get order by session ID
@@ -200,14 +208,24 @@ export const addItemToOrder = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    // Truth at the boundary: an order line with options the kitchen can't
-    // honor never gets stored.
-    await assertValidSelections(
-      ctx,
-      args.item.menuItemId,
-      args.item.selectedModifiers,
-      "addItemToOrder",
-    );
+    // Truth at the boundary: validate options AND reprice from the DB, so an
+    // order line the kitchen can't honor — or one carrying a spoofed price —
+    // never gets stored.
+    const item = await priceAndValidateLine(ctx, args.item, "addItemToOrder");
+
+    // Authoritative table binding: a client-supplied tableId is honored only
+    // after confirming it's a real, active table, and the kitchen-facing
+    // tableNumber is then derived from that table's DB label — never the
+    // client's free-text value, which the kitchen would otherwise trust for
+    // delivery. A bogus/inactive tableId is rejected outright.
+    let boundTableNumber = args.tableNumber;
+    if (args.tableId) {
+      const table = await ctx.db.get(args.tableId);
+      if (!table || !table.isActive) {
+        throw new Error("addItemToOrder: unknown or inactive table");
+      }
+      boundTableNumber = table.label;
+    }
 
     // Find or create active order for this session
     const orders = await ctx.db
@@ -219,16 +237,16 @@ export const addItemToOrder = mutation({
 
     if (!order) {
       // Create new order, binding the table/source it originated from.
-      const totals = orderTotals([args.item]);
+      const totals = orderTotals([item]);
       const orderId = await ctx.db.insert("customerOrders", {
         sessionId: args.sessionId,
         status: "active",
-        items: [args.item],
+        items: [item],
         subtotal: totals.subtotal,
         tax: totals.tax,
         total: totals.total,
         tableId: args.tableId,
-        tableNumber: args.tableNumber,
+        tableNumber: boundTableNumber,
         source: args.source ?? (args.tableId ? "qr" : "online"),
         createdAt: Date.now(),
       });
@@ -236,20 +254,20 @@ export const addItemToOrder = mutation({
         orderId,
         action: "created",
         summary: "Order started",
-        payload: { tableNumber: args.tableNumber ?? null },
+        payload: { tableNumber: boundTableNumber ?? null },
       });
       await appendLedgerEvent(ctx, {
         orderId,
         action: "item_added",
-        summary: itemAddedSummary(args.item),
-        payload: { name: args.item.name, quantity: args.item.quantity },
+        summary: itemAddedSummary(item),
+        payload: { name: item.name, quantity: item.quantity },
       });
       return orderId;
     }
 
     // Add to existing order. Late-bind the table if the first item predated the
     // scan (guest browsed /order, then scanned) — never overwrite an existing bind.
-    const newItems = [...order.items, args.item];
+    const newItems = [...order.items, item];
     const { subtotal, tax, total } = orderTotals(newItems);
 
     await ctx.db.patch(order._id, {
@@ -258,7 +276,7 @@ export const addItemToOrder = mutation({
       tax,
       total,
       tableId: order.tableId ?? args.tableId,
-      tableNumber: order.tableNumber ?? args.tableNumber,
+      tableNumber: order.tableNumber ?? boundTableNumber,
       source: order.source ?? args.source,
       updatedAt: Date.now(),
     });
@@ -266,8 +284,8 @@ export const addItemToOrder = mutation({
     await appendLedgerEvent(ctx, {
       orderId: order._id,
       action: "item_added",
-      summary: itemAddedSummary(args.item),
-      payload: { name: args.item.name, quantity: args.item.quantity },
+      summary: itemAddedSummary(item),
+      payload: { name: item.name, quantity: item.quantity },
     });
 
     return order._id;
@@ -380,6 +398,12 @@ export const updateTableNumber = mutation({
     const order = orders.find((o) => o.status === "active");
     if (!order) throw new Error("No active order found");
 
+    // A scanned order is locked to the table it was opened from — its
+    // tableNumber is the DB label bound in addItemToOrder and can't be
+    // re-pointed by editing the field. No-op (not an error) so the checkout
+    // flow, which calls this whenever a table number is set, still succeeds.
+    if (order.tableId) return;
+
     await ctx.db.patch(order._id, {
       tableNumber: args.tableNumber,
       updatedAt: Date.now(),
@@ -432,19 +456,17 @@ export const submitOrder = mutation({
     const order = orders.find((o) => o.status === "active");
     if (!order) throw new Error("No active order found");
 
-    const items = args.items ?? order.items;
-    if (items.length === 0) throw new Error("Cannot submit empty order");
+    const rawItems = args.items ?? order.items;
+    if (rawItems.length === 0) throw new Error("Cannot submit empty order");
 
-    // Re-validate every line at submission: option configs may have changed
-    // (or required groups been added) since the item went into the cart.
-    for (const item of items) {
-      await assertValidSelections(
-        ctx,
-        item.menuItemId,
-        item.selectedModifiers,
-        "submitOrder",
-      );
-    }
+    // Re-validate AND re-price every line at submission: option configs may have
+    // changed (or required groups been added) since the item went into the cart,
+    // and the client-sent totals are never trusted — each unitPrice is re-derived
+    // from the current DB price. `items` is the authoritative order of record and
+    // the sole basis for orderTotals → the Stripe charge amount.
+    const items = await Promise.all(
+      rawItems.map((raw) => priceAndValidateLine(ctx, raw, "submitOrder")),
+    );
 
     // Authoritative lifecycle guard: active → submitted only. `order.status` is
     // `active` by construction here, but routing every write through the shared

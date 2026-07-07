@@ -191,7 +191,7 @@
     if (!confirm(t.manageCancelConfirm)) return;
     cancellingId = id;
     try {
-      await client.mutation(api.reservations.cancel, { id: id as any });
+      await client.mutation(api.reservations.cancelByCustomer, { id: id as any, phone: lookupPhone.trim() });
       cancelSuccess = t.manageCancelled;
       await handleLookup();
     } catch {

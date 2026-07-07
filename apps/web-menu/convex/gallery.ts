@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { requireRole, MANAGER_PLUS } from "./auth";
 
 // List gallery items
 export const list = query({
@@ -85,6 +86,7 @@ export const getCategories = query({
 // Create gallery item
 export const create = mutation({
   args: {
+    token: v.optional(v.string()),
     mediaId: v.id("media"),
     category: v.string(),
     title: v.optional(v.string()),
@@ -92,6 +94,7 @@ export const create = mutation({
     isFeatured: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     // Get max sort order
     const items = await ctx.db.query("galleryItems").withIndex("by_sort").collect();
     const maxSort = items.length > 0 ? Math.max(...items.map((i) => i.sortOrder)) : 0;
@@ -111,6 +114,7 @@ export const create = mutation({
 // Update gallery item
 export const update = mutation({
   args: {
+    token: v.optional(v.string()),
     id: v.id("galleryItems"),
     category: v.optional(v.string()),
     title: v.optional(v.string()),
@@ -118,7 +122,8 @@ export const update = mutation({
     isFeatured: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const { token: _token, id, ...updates } = args;
     const filteredUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, v]) => v !== undefined)
     );
@@ -128,8 +133,9 @@ export const update = mutation({
 
 // Toggle featured status
 export const toggleFeatured = mutation({
-  args: { id: v.id("galleryItems") },
+  args: { token: v.optional(v.string()), id: v.id("galleryItems") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const item = await ctx.db.get(args.id);
     if (!item) throw new Error("Gallery item not found");
 
@@ -140,6 +146,7 @@ export const toggleFeatured = mutation({
 // Reorder gallery items
 export const reorder = mutation({
   args: {
+    token: v.optional(v.string()),
     items: v.array(
       v.object({
         id: v.id("galleryItems"),
@@ -148,6 +155,7 @@ export const reorder = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     for (const item of args.items) {
       await ctx.db.patch(item.id, { sortOrder: item.sortOrder });
     }
@@ -156,8 +164,9 @@ export const reorder = mutation({
 
 // Delete gallery item
 export const remove = mutation({
-  args: { id: v.id("galleryItems") },
+  args: { token: v.optional(v.string()), id: v.id("galleryItems") },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     await ctx.db.delete(args.id);
   },
 });
@@ -165,10 +174,12 @@ export const remove = mutation({
 // Bulk create gallery items from media
 export const bulkCreate = mutation({
   args: {
+    token: v.optional(v.string()),
     mediaIds: v.array(v.id("media")),
     category: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const items = await ctx.db.query("galleryItems").withIndex("by_sort").collect();
     let sortOrder = items.length > 0 ? Math.max(...items.map((i) => i.sortOrder)) : 0;
 

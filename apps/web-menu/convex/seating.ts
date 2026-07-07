@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { pragueDayKey } from "./lib/ids";
+import { requireRole, WAITER_PLUS } from "./auth";
 
 /**
  * Open (or resume) a table-scoped session from a scanned QR token.
@@ -76,10 +77,16 @@ export const openSessionFromScan = mutation({
   },
 });
 
-/** Close a session on settle; frees the table. */
+/** Close a session on settle; frees the table. Staff-only (waiter+): closing a
+ * session frees a table, so it must never be callable by an anonymous client. */
 export const closeSession = mutation({
-  args: { sessionId: v.id("tableSessions"), partySize: v.optional(v.number()) },
-  handler: async (ctx, { sessionId, partySize }) => {
+  args: {
+    token: v.optional(v.string()),
+    sessionId: v.id("tableSessions"),
+    partySize: v.optional(v.number()),
+  },
+  handler: async (ctx, { token, sessionId, partySize }) => {
+    await requireRole(ctx, token, WAITER_PLUS);
     const session = await ctx.db.get(sessionId);
     if (!session || session.status === "closed") return;
     const now = Date.now();

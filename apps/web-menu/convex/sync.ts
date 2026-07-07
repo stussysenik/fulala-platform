@@ -1,4 +1,4 @@
-import { action, mutation, query, internalMutation } from "./_generated/server";
+import { query, internalMutation, internalAction } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 
@@ -36,8 +36,10 @@ export const updateSyncState = internalMutation({
   },
 });
 
-// Batch upsert categories from external source
-export const syncCategories = mutation({
+// Batch upsert categories from external source. Internal-only: bulk price/menu
+// writes must never be reachable from the browser client SDK — an operator runs
+// this via `npx convex run` (admin-authenticated) or it's invoked server-side.
+export const syncCategories = internalMutation({
   args: {
     categories: v.array(
       v.object({
@@ -87,8 +89,9 @@ export const syncCategories = mutation({
   },
 });
 
-// Batch upsert menu items from external source
-export const syncMenuItems = mutation({
+// Batch upsert menu items from external source. Internal-only (see syncCategories):
+// this writes menuItems.price, the value order totals + the Stripe charge trust.
+export const syncMenuItems = internalMutation({
   args: {
     items: v.array(
       v.object({
@@ -197,8 +200,9 @@ export const syncMenuItems = mutation({
 type SyncResults = { created: number; updated: number; unchanged: number };
 type ItemSyncResults = SyncResults & { errors: string[] };
 
-// Google Sheets sync action
-export const syncFromGoogleSheets = action({
+// Google Sheets sync. Internal-only: triggers a full menu/price overwrite, so it
+// must not be callable from the browser — run via `npx convex run` or a cron.
+export const syncFromGoogleSheets = internalAction({
   args: {
     spreadsheetId: v.string(),
     apiKey: v.optional(v.string()),
