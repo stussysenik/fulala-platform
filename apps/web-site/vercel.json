@@ -8,8 +8,8 @@
   },
   "redirects": [
     {
-      "source": "/menu",
-      "destination": "https://menu.fulala.cz",
+      "source": "/menu/:path*",
+      "destination": "https://menu.fulala.cz/:path*",
       "statusCode": 301
     }
   ]
