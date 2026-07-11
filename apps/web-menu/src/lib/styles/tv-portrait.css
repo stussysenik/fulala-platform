@@ -57,6 +57,7 @@
 	/* Image sizing */
 	--tv-image-size: 180px;
 	--tv-image-radius: 12px;
+	--tv-bento-photo-size: 260px;
 
 	/* category-photo-grid's fixed photo sizes (tv-info drinks grid, etc.) —
 	   not part of the item-list autofit chain, kept as plain tokens so

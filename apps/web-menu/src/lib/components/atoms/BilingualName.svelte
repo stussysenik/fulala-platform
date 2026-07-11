@@ -52,10 +52,9 @@
 		font-weight: 600;
 		color: var(--color-text, #2C2C2C);
 		line-height: 1.25;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
+		/* No line-clamp: the locked page must show the full name. Overflow is
+		   handled by scaling the whole composition to fit (autofit), never by
+		   truncating an item's text. */
 	}
 
 	.tv-item-chinese {

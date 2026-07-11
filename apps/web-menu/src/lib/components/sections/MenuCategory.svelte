@@ -21,6 +21,7 @@
 	export let showImages: boolean = true;
 	export let showChinese: boolean = true;
 	export let showAllergens: boolean = true;
+	export let layout: 'list' | 'bento' = 'list';
 
 	const category = browser
 		? useQuery(api.menu.getCategoryWithItems, { name: categoryName })
@@ -38,5 +39,6 @@
 		{showImages}
 		{showChinese}
 		{showAllergens}
+		{layout}
 	/>
 {/if}

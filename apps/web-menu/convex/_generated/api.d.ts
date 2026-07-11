@@ -11,7 +11,9 @@
 import type * as analytics from "../analytics.js";
 import type * as archive from "../archive.js";
 import type * as auth from "../auth.js";
+import type * as canvasDocs from "../canvasDocs.js";
 import type * as crons from "../crons.js";
+import type * as displayChannels from "../displayChannels.js";
 import type * as displaySections from "../displaySections.js";
 import type * as events from "../events.js";
 import type * as exchangeRates from "../exchangeRates.js";
@@ -30,6 +32,7 @@ import type * as paymentState from "../paymentState.js";
 import type * as payments from "../payments.js";
 import type * as qrCodes from "../qrCodes.js";
 import type * as reservations from "../reservations.js";
+import type * as screenRegistry from "../screenRegistry.js";
 import type * as seating from "../seating.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
@@ -47,7 +50,9 @@ declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
   archive: typeof archive;
   auth: typeof auth;
+  canvasDocs: typeof canvasDocs;
   crons: typeof crons;
+  displayChannels: typeof displayChannels;
   displaySections: typeof displaySections;
   events: typeof events;
   exchangeRates: typeof exchangeRates;
@@ -66,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   payments: typeof payments;
   qrCodes: typeof qrCodes;
   reservations: typeof reservations;
+  screenRegistry: typeof screenRegistry;
   seating: typeof seating;
   seed: typeof seed;
   settings: typeof settings;
