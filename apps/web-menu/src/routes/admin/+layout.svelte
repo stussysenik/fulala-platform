@@ -35,6 +35,7 @@
       label: $t.adminNavConfigure,
       items: [
         { href: "/admin/layout", label: $t.adminNavLayout, icon: "layout", roles: MANAGER },
+        { href: "/admin/canvas", label: $t.adminNavCanvas, icon: "layout", roles: MANAGER },
         { href: "/admin/theme", label: $t.adminNavTheme, icon: "palette", roles: MANAGER },
         { href: "/admin/schedule", label: $t.adminNavSchedule, icon: "calendar", roles: MANAGER },
         { href: "/admin/events", label: $t.adminNavEvents, icon: "star", roles: MANAGER },
@@ -44,6 +45,7 @@
       label: $t.adminNavTools,
       items: [
         { href: "/admin/preview", label: $t.adminNavLivePreview, icon: "monitor", roles: MANAGER },
+        { href: "/admin/states", label: $t.adminNavStates, icon: "chart", roles: MANAGER },
         { href: "/admin/print", label: $t.adminNavPrintMenu, icon: "print", roles: MANAGER },
         { href: "/admin/analytics", label: $t.adminNavAnalytics, icon: "chart", roles: MANAGER },
       ],
