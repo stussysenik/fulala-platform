@@ -1,5 +1,16 @@
 # Tasks
 
+> **Port status (landed on `main` 2026-07-11).** Divergences from the plan below:
+> - **1.1 is N/A.** Main's `lib/convex/index.ts` already logs safely inside the
+>   `onUpdate` error handler (`console.error(\`Convex query failed: ${query}\`,
+>   error)` — reaches `set(undefined)`, never crashes). No change needed.
+> - **3.1 / 3.2 done in the port:** the `layout` override is threaded through all
+>   three literal TV pages (`tv-noodles` / `tv-dumplings` / `tv-info`) AND the new
+>   `[slug]` dynamic route, so the admin Bento toggle affects every screen.
+> - **4.1** the admin Bento pill now lives on the screen-registry-driven cards
+>   (MANAGED_PAGES was replaced), writing `layout` via `updatePageSetting`.
+> - Runtime checks (1.2, 2.5, 4.2, 4.3, 5.2, 5.3) still pending a dev exercise.
+>
 > Status legend: `[x]` implemented + verified. `[ ]` not started.
 > Items marked **(needs convex dev)** require `npx convex dev` running against
 > `befitting-woodpecker-912` to verify the live read/write path.

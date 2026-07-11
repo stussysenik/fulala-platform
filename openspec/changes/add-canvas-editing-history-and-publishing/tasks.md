@@ -1,5 +1,25 @@
 # Tasks
 
+> **Port status (landed on `main` 2026-07-11, port-forward from
+> `feat/canvas-menu-builder`).** What changed vs the branch's plan below:
+> - **5.1 landed differently.** Main's `(tv-portrait)/+layout.svelte` rotation
+>   wrapper (webOS `keepAwake`, `?grid=1` overlay, signage-hardening CSS) is kept
+>   byte-identical; a live design renders full-bleed via a new
+>   `components/tv/TvLiveCanvas.svelte` guard component — NOT the branch's
+>   `LockedMenuPage` wrapper (CanvasRenderer emits a fixed 1080×1920 `CanvasFrame`
+>   that already equals the wrapper size on the real TV). TvLiveCanvas also scopes
+>   the `getFullMenu` subscription to canvas-driven screens only (free-tier burn
+>   mitigation) — screens without a live design never open it.
+> - **Auth.** Every write in `canvasDocs` / `displayChannels` / `screenRegistry`
+>   gained `requireRole(ctx, token, MANAGER_PLUS)` (the branch predated main's
+>   four-role model); queries incl. `getLiveDocs` stay open. Admin callers use
+>   `useAdminMutation` to attach the token.
+> - **6.1.** The two pre-existing `properties.test.ts` / `getPath` cast errors
+>   are now fixed (cast `CanvasNode` through `unknown` before `Record`).
+> - **Deferred:** 3.3 DocStore contract test; `activateAt` scheduler cron;
+>   moving canvas docs out of the single `siteSettings` row before the 1MB limit;
+>   page-internal i18n for the canvas admin pages.
+>
 > Status legend: `[x]` implemented + type-clean. Items marked **(needs deploy)**
 > are code-complete but their runtime scenarios can only be verified after the
 > new Convex functions are pushed with `npx convex dev`.

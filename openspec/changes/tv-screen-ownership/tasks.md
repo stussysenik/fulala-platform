@@ -1,5 +1,18 @@
 # Tasks
 
+> **Port status (landed on `main` 2026-07-11).** Divergences from the plan below:
+> - **1.7** `seedScreenRegistry` is left ungated (no token) — an idempotent
+>   bootstrap matching main's `auth.seedAdmin` convention; run via
+>   `npx convex run screenRegistry:seedScreenRegistry` on `befitting-woodpecker-912`.
+> - **2.3 / 2.4 NOT done — deliberate.** The literal `tv-noodles` / `tv-dumplings`
+>   / `tv-info` route directories are KEPT; the `[slug]` route is purely additive
+>   and SvelteKit gives literal routes priority. Deleting them is optional future
+>   cleanup, not required for the feature.
+> - **3.x** the displays writes (`registerScreen`, `updateScreenMeta`,
+>   `archiveScreen`, `updatePageSetting`, `saveDraft`) go through
+>   `useAdminMutation` so the MANAGER_PLUS `requireRole` guards authorize them.
+> - Runtime checks (1.8, 3.5, 4.5, 5.x) still pending a dev-deployment exercise.
+>
 > Status legend: `[x]` done + verified. `[ ]` not started.
 > **(needs convex dev)** = requires `npx convex dev` running against
 > `befitting-woodpecker-912` to verify.
