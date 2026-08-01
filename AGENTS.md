@@ -1,3 +1,15 @@
+# Agents
+
+Read [`CLAUDE.md`](CLAUDE.md) first — it is the law for every agent working in this repo,
+whichever harness you are running in.
+
+Then, in order:
+
+1. [`docs/CANON.md`](docs/CANON.md) — what Fulala is and the channel model.
+2. [`docs/DECISIONS.md`](docs/DECISIONS.md) — what is settled, what is open.
+3. [`docs/FACTORY.md`](docs/FACTORY.md) — roles, records, gates, sittings.
+4. [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) — before touching any deploy or env var.
+
 <!-- convex-ai-start -->
 
 This project uses [Convex](https://convex.dev) as its backend.
