@@ -14,7 +14,8 @@
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import PriceDisplay from '$lib/components/PriceDisplay.svelte';
 	import LanguageToggle from '$lib/components/LanguageToggle.svelte';
-	import { t } from '$lib/i18n/store';
+	import { t, lang } from '$lib/i18n/store';
+	import { capacityErrorFrom, itemLabel } from '$lib/domain/capacity';
 	import type { Id } from '../../../convex/_generated/dataModel';
 
 	import {
@@ -118,6 +119,8 @@
 	let selectedItem: Doc<'menuItems'> | null = null;
 	let showModifierSelector = false;
 	let showCart = false;
+	// Items the server refused as sold out on the last submit, named for the cart.
+	let soldOut: string[] = [];
 	let showReceipt = false;
 	// After submit the guest lands on the live status tracker (Milestone D); the
 	// printable receipt is reachable from there, not the default surface.
@@ -203,6 +206,7 @@
 	async function handleCheckout() {
 		if ($cartItemCount === 0) return;
 
+		soldOut = [];
 		$isSubmitting = true;
 
 		try {
@@ -249,7 +253,15 @@
 			showStatus = true;
 		} catch (error) {
 			console.error('Failed to submit order:', error);
-			alert($t.orderSubmitError);
+			// A capacity refusal names its items — show them on the cart, where the
+			// guest can drop the line, instead of a modal that says nothing.
+			const refusal = capacityErrorFrom(error);
+			if (refusal) {
+				soldOut = refusal.items.map((item) => itemLabel(item, $lang));
+				showCart = true;
+			} else {
+				alert($t.orderSubmitError);
+			}
 		} finally {
 			$isSubmitting = false;
 		}
@@ -376,7 +388,7 @@
 	{/if}
 
 	<!-- Cart panel -->
-	<OrderCart isOpen={showCart} on:close={toggleCart} on:checkout={handleCheckout} />
+	<OrderCart isOpen={showCart} {soldOut} on:close={toggleCart} on:checkout={handleCheckout} />
 
 	<!-- Live order status (Milestone D) — keyed to the session so a fresh order
 	     remounts on a new getLatestForSession subscription. -->

@@ -16,6 +16,8 @@ export const order = {
     orderCancel: "Cancel",
     orderConfirm: "Confirm",
     orderSubmitError: "Failed to submit order. Please try again.",
+    orderUnavailableTitle: "Sold out just now:",
+    orderUnavailableHelp: "Remove it from your order and send the rest.",
 
     // cart
     orderCartTitle: "Your Order",
@@ -99,6 +101,8 @@ export const order = {
     orderCancel: "Zrušit",
     orderConfirm: "Potvrdit",
     orderSubmitError: "Objednávku se nepodařilo odeslat. Zkuste to prosím znovu.",
+    orderUnavailableTitle: "Právě došlo:",
+    orderUnavailableHelp: "Odeberte položku z objednávky a zbytek odešlete.",
 
     // cart
     orderCartTitle: "Vaše objednávka",

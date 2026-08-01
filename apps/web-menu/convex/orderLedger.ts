@@ -17,6 +17,11 @@ import {
  * Concurrent appends contend on the single `ledgerHead` row, so Convex OCC
  * serializes them and the chain stays strictly linear. Call this from the
  * order-lifecycle mutations (create / add item / submit / kitchen / complete).
+ *
+ * Every payload is stamped with the order's `orderType` here rather than at the
+ * twelve call sites, so history can be read per channel without joining back to
+ * a mutable order row. A payload that already names a type wins — `created`
+ * writes the type it just validated, before the row is readable.
  */
 export async function appendLedgerEvent(
   ctx: MutationCtx,
@@ -24,9 +29,14 @@ export async function appendLedgerEvent(
     orderId: Id<"customerOrders">;
     action: LedgerAction;
     summary: string;
-    payload: unknown;
+    payload: Record<string, unknown>;
   },
 ): Promise<void> {
+  const order = await ctx.db.get(event.orderId);
+  const payload =
+    "orderType" in event.payload
+      ? event.payload
+      : { ...event.payload, orderType: order?.orderType ?? "dine_in" };
   const head = await ctx.db.query("ledgerHead").unique();
   const prevHash = head?.hash ?? GENESIS_HASH;
   const seq = (head?.seq ?? 0) + 1;
@@ -35,7 +45,7 @@ export async function appendLedgerEvent(
     orderId: event.orderId as string,
     action: event.action,
     summary: event.summary,
-    payload: event.payload,
+    payload,
     prevHash,
     at: Date.now(),
   };

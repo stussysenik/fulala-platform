@@ -3,6 +3,7 @@
   import { t } from "$lib/i18n/store";
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../convex/_generated/api";
+  import CommandBoard from "$lib/components/board/CommandBoard.svelte";
   import {
     activeHolidays,
     upcomingHolidays,
@@ -52,6 +53,12 @@
     <h1>{$t.aoDashboardTitle}</h1>
     <p class="subtitle">{$t.aoDashboardSubtitle}</p>
   </header>
+
+  <!-- The command center is the product: what is happening now sits above the
+       tools that feed it. -->
+  {#if browser}
+    <CommandBoard />
+  {/if}
 
   {#if introduction}
     <section class="holiday-card" style:--holiday-accent={introduction.accentColor ?? "#E83636"}>

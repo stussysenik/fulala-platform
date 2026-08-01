@@ -15,6 +15,9 @@
 	import { t } from '$lib/i18n/store';
 
 	export let isOpen: boolean = false;
+	/** Items the kitchen switched off since they went in the cart, already named
+	 *  in the guest's language. Empty is the normal case. */
+	export let soldOut: string[] = [];
 
 	// Split the bill between friends: whole-crown shares, remainder visibly
 	// on the first people. Person chips over arithmetic — show, don't explain.
@@ -153,6 +156,13 @@
 				</div>
 
 				<footer class="cart-footer">
+					{#if soldOut.length > 0}
+						<p class="sold-out" role="alert">
+							<strong>{$t.orderUnavailableTitle}</strong>
+							{soldOut.join(', ')}
+							<span class="sold-out-help">{$t.orderUnavailableHelp}</span>
+						</p>
+					{/if}
 					<button class="checkout-btn" on:click={handleCheckout}>
 						Proceed to Checkout
 					</button>
@@ -497,6 +507,22 @@
 	.cart-footer {
 		padding: var(--space-4, 1rem);
 		border-top: 1px solid var(--color-border, #e5e5e5);
+	}
+
+	.sold-out {
+		margin: 0 0 var(--space-3, 0.75rem);
+		padding: var(--space-3, 0.75rem);
+		border-radius: var(--radius-md, 8px);
+		background: color-mix(in srgb, var(--color-accent, #c45a3b) 12%, transparent);
+		color: var(--color-accent, #c45a3b);
+		font-size: var(--text-sm, 0.875rem);
+		line-height: 1.4;
+	}
+
+	.sold-out-help {
+		display: block;
+		margin-top: var(--space-1, 0.25rem);
+		color: var(--color-text-muted, #6b6b6b);
 	}
 
 	.checkout-btn {

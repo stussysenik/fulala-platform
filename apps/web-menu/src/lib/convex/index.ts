@@ -76,6 +76,20 @@ export function useQuery<Query extends FunctionReference<"query">>(
   });
 }
 
+// Admin query hook — the reading counterpart of useAdminMutation. A guarded
+// query (requireRole) needs the session token in its args, and the token is
+// part of the subscription key, so it is read once when the subscription opens
+// rather than per update.
+export function useAdminQuery<Query extends FunctionReference<"query">>(
+  query: Query,
+  ...args: OptionalRestArgs<Query>
+): Readable<FunctionReturnType<Query> | undefined> {
+  return useQuery(query, {
+    ...args[0],
+    token: getToken(),
+  } as OptionalRestArgs<Query>[0]);
+}
+
 // Mutation hook
 export function useMutation<Mutation extends FunctionReference<"mutation">>(
   mutation: Mutation,

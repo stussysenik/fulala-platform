@@ -234,10 +234,15 @@ export default defineSchema({
     dailyNumber: v.optional(v.number()),
     dayKey: v.optional(v.string()),
     channel: v.optional(v.union(v.literal("main"), v.literal("special"))),
-    // Pay-at-table (Phase 4, Stripe). `paymentStatus` is the lifecycle; the
-    // Stripe PaymentIntent id is the audit handle. All optional — an unpaid /
-    // cash order simply never carries these. The webhook is the source of truth
-    // for "paid" (never trust the client), and stamps a ledger "paid" event.
+    // Pay-at-table (Phase 4, Stripe). The Stripe PaymentIntent id is the audit
+    // handle. All optional — an unpaid / cash order simply never carries these.
+    // The webhook is the source of truth for "paid" (never trust the client),
+    // and stamps a ledger "paid" event.
+    //
+    // LEGACY: `paymentStatus` is no longer written and no read path consults it
+    // — status is folded from `orderPayments` (`convex/lib/payments.ts`). It
+    // survives only so `migrations:backfillOrderPayments` can mine pre-tender
+    // orders into rows; it is dropped once prod has been backfilled.
     paymentStatus: v.optional(
       v.union(
         v.literal("unpaid"),
@@ -258,12 +263,59 @@ export default defineSchema({
     amountPaid: v.optional(v.number()), // minor units (haléř) as Stripe reports
     paidAt: v.optional(v.number()),
     refundedAt: v.optional(v.number()),
+    // ── Order type spine (CANON §"four order types") ──────────────────────
+    // HOW THE ORDER ENTERS. Independent of tender (how it is paid), which lives
+    // in `orderPayments`. Required: `migrations:backfillOrderTypes` ran on
+    // 2026-08-01 (16/16 patched, 0 missing), so every order carries all three.
+    orderType: v.union(
+      v.literal("dine_in"),
+      v.literal("preorder"),
+      v.literal("delivery"),
+      v.literal("retail")
+    ),
+    // Where it is eaten. A flag, never a fifth order type (D13).
+    fulfilment: v.union(v.literal("eat_in"), v.literal("takeaway")),
+    // When it must be READY. dine_in = now, preorder = its slot, delivery =
+    // slot minus travel, retail = collection. The board sorts by this (D15).
+    dueAt: v.number(),
+    // Who to reach for an order not tied to a table.
+    contact: v.optional(v.object({
+      name: v.string(),
+      phone: v.optional(v.string()),
+      email: v.optional(v.string()),
+    })),
+    // Delivery only.
+    address: v.optional(v.object({
+      line1: v.string(),
+      city: v.string(),
+      postcode: v.string(),
+      note: v.optional(v.string()),
+    })),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
     .index("by_session", ["sessionId"])
     .index("by_status", ["status", "createdAt"])
-    .index("by_day", ["dayKey", "dailyNumber"]),
+    .index("by_day", ["dayKey", "dailyNumber"])
+    .index("by_due", ["dueAt"])
+    .index("by_type_due", ["orderType", "dueAt"]),
+
+  // Tenders (CANON §"three tenders"). One row per settlement event against an
+  // order; `paymentStatus` is DERIVED from the fold of these rows, never stored
+  // as truth. `reference` is the rail's own id (Stripe PaymentIntent, Qerko
+  // payment id, or a staff-issued cash receipt id) and is the idempotency key:
+  // a duplicate webhook delivery finds the row already there and writes nothing.
+  orderPayments: defineTable({
+    orderId: v.id("customerOrders"),
+    tender: v.union(v.literal("stripe"), v.literal("qerko"), v.literal("cash")),
+    // Minor units (haléř). Negative for a refund — the fold sums signed amounts.
+    amount: v.number(),
+    reference: v.string(),
+    actor: v.string(), // staff user id, "webhook", or "guest"
+    at: v.number(),
+  })
+    .index("by_order", ["orderId"])
+    .index("by_reference", ["reference"]),
 
   // Atomic per-day order-number counters. One doc per (dayKey, channel); `next`
   // is the number the NEXT submit will claim. Concurrent submits patch the SAME
@@ -600,4 +652,15 @@ export default defineSchema({
     .index("by_token", ["token"])
     .index("by_user", ["userId"])
     .index("by_expires", ["expiresAt"]),
+
+  // Failed-login streak per email. The escalating lockout windows are computed by
+  // src/lib/domain/loginThrottle.ts; a successful login deletes the row.
+  loginAttempts: defineTable({
+    email: v.string(),
+    failures: v.number(),
+    lockedUntil: v.number(),
+    lastFailureAt: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_last_failure", ["lastFailureAt"]),
 });

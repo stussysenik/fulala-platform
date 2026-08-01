@@ -1,4 +1,5 @@
 import { query, mutation } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { requireRole, MANAGER_PLUS } from "./auth";
 
@@ -408,6 +409,55 @@ export const updateOrderingEnabled = mutation({
       await ctx.db.insert("siteSettings", {
         key: "ordering-enabled",
         value: args.enabled,
+        updatedAt: Date.now(),
+      });
+    }
+  },
+});
+
+/**
+ * How long before an order is DUE the kitchen may start it. This is the rule
+ * that makes preorder possible: a 19:00 order appears on the board at 18:15,
+ * not at 11:00 when it was placed. `dine_in` is due now, so it is never held.
+ */
+export const DEFAULT_PREP_LEAD_MINUTES = 45;
+
+/**
+ * The prep lead window, from settings, falling back to the shipped default.
+ * The kitchen board holds preorders with it and the command center cuts its
+ * urgency bands from it — one read so the two surfaces cannot disagree.
+ */
+export async function prepLeadMinutes(ctx: QueryCtx): Promise<number> {
+  const setting = await ctx.db
+    .query("siteSettings")
+    .withIndex("by_key", (q) => q.eq("key", "prep-lead-minutes"))
+    .first();
+  const value = setting?.value;
+  return typeof value === "number" && value > 0 ? value : DEFAULT_PREP_LEAD_MINUTES;
+}
+
+export const getPrepLeadMinutes = query({
+  args: {},
+  handler: async (ctx) => prepLeadMinutes(ctx),
+});
+
+export const updatePrepLeadMinutes = mutation({
+  args: { token: v.optional(v.string()), minutes: v.number() },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    if (!Number.isFinite(args.minutes) || args.minutes <= 0) {
+      throw new Error("Prep lead time must be a positive number of minutes");
+    }
+    const existing = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "prep-lead-minutes"))
+      .first();
+    if (existing) {
+      await ctx.db.patch(existing._id, { value: args.minutes, updatedAt: Date.now() });
+    } else {
+      await ctx.db.insert("siteSettings", {
+        key: "prep-lead-minutes",
+        value: args.minutes,
         updatedAt: Date.now(),
       });
     }

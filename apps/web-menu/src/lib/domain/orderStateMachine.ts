@@ -25,6 +25,8 @@
  * into one flat status for the rules to run against.
  */
 
+import type { OrderType } from './orderType';
+
 export type OrderStatus =
 	| 'active'
 	| 'submitted'
@@ -79,6 +81,63 @@ export function assertTransition(from: OrderStatus, to: OrderStatus): void {
 
 export function isTerminal(status: OrderStatus): boolean {
 	return ALLOWED_TRANSITIONS[status].length === 0;
+}
+
+/**
+ * States an order type never occupies. There is still ONE lifecycle — a type
+ * may skip a state, never invent one (CANON law 5). `retail` is stock-limited,
+ * not prep-limited: a pack of frozen dumplings is picked off a shelf, so it is
+ * `ready` the instant it is submitted and never passes through `preparing`.
+ */
+export const SKIPPED_STATES: Record<OrderType, readonly OrderStatus[]> = {
+	dine_in: [],
+	preorder: [],
+	delivery: [],
+	retail: ['preparing'],
+};
+
+/** The next legal status for a type, skipping over any state it never occupies. */
+export function nextStatus(
+	orderType: OrderType,
+	from: OrderStatus
+): OrderStatus | null {
+	const skipped = SKIPPED_STATES[orderType];
+	let candidate = ALLOWED_TRANSITIONS[from]?.find((s) => s !== 'cancelled') ?? null;
+	// Walk forward past every skipped state so `submitted → ready` is one move
+	// for retail, and the intermediate is unreachable rather than merely unused.
+	while (candidate && skipped.includes(candidate)) {
+		candidate = ALLOWED_TRANSITIONS[candidate]?.find((s) => s !== 'cancelled') ?? null;
+	}
+	return candidate;
+}
+
+export function canTransitionForType(
+	orderType: OrderType,
+	from: OrderStatus,
+	to: OrderStatus
+): boolean {
+	if (SKIPPED_STATES[orderType].includes(to)) return false;
+	if (to === 'cancelled') return canTransition(from, to);
+	return nextStatus(orderType, from) === to;
+}
+
+/** Throws when a move is illegal for this order type — the mutation's gate. */
+export function assertTransitionForType(
+	orderType: OrderType,
+	from: OrderStatus,
+	to: OrderStatus
+): void {
+	if (SKIPPED_STATES[orderType].includes(to)) {
+		throw new Error(
+			`Illegal order transition: ${orderType} orders never enter "${to}".`
+		);
+	}
+	if (!canTransitionForType(orderType, from, to)) {
+		throw new Error(
+			`Illegal order transition: ${from} → ${to} for ${orderType}. ` +
+				`Next from ${from}: ${nextStatus(orderType, from) ?? '(none — terminal status)'}`
+		);
+	}
 }
 
 /** Cancellations must carry a reason note; other moves don't. */

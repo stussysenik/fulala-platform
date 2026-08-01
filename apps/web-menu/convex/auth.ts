@@ -1,10 +1,26 @@
 import { v } from "convex/values";
-import { mutation, query, type QueryCtx } from "./_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import {
+  ATTEMPT_TTL_MS,
+  lockoutRemaining,
+  recordFailure,
+} from "../src/lib/domain/loginThrottle";
 
 // ─── Role model (launch-four-role-ordering) ──────────────────────────────────
-// Four staff roles. `customer` is an anonymous session principal, NOT a role.
-export const ROLES = ["owner", "manager", "waiter", "kitchen"] as const;
-export type Role = (typeof ROLES)[number];
+// Defined once, in the pure core, so the board's `legalActions` and these guards
+// read the same tiers — a role that cannot cancel on screen cannot cancel here.
+// Re-exported under the names every Convex file already imports.
+import {
+  ROLES,
+  MANAGER_PLUS,
+  WAITER_PLUS,
+  KITCHEN_PLUS,
+  OWNER_ONLY,
+  type Role,
+} from "../src/lib/domain/staffActions";
+export { ROLES, MANAGER_PLUS, WAITER_PLUS, KITCHEN_PLUS, OWNER_ONLY };
+export type { Role };
 
 export const roleValidator = v.union(
   v.literal("owner"),
@@ -12,13 +28,6 @@ export const roleValidator = v.union(
   v.literal("waiter"),
   v.literal("kitchen")
 );
-
-// Capability tiers from the permission matrix (design.md D2). A tier lists every
-// role allowed to perform actions at that level — passed straight to requireRole.
-export const MANAGER_PLUS = ["owner", "manager"] as const; // menu/tables/QR/displays, take/refund
-export const WAITER_PLUS = ["owner", "manager", "waiter"] as const; // order entry, cancel, complete
-export const KITCHEN_PLUS = ["owner", "manager", "waiter", "kitchen"] as const; // KDS board
-export const OWNER_ONLY = ["owner"] as const; // user/role management
 
 // Resolve an adminSessions token → its active user, or null. The single place that
 // turns the opaque token into an identity; shared by every guard below.
@@ -147,6 +156,24 @@ function generateToken(): string {
     .join("");
 }
 
+const INVALID_CREDENTIALS = "Invalid email or password";
+
+/** Record the failure against this email and return the error to throw. */
+async function failedLogin(
+  ctx: MutationCtx,
+  email: string,
+  existing: Doc<"loginAttempts"> | null,
+  now: number
+): Promise<Error> {
+  const next = recordFailure(existing, now);
+  if (existing) {
+    await ctx.db.patch(existing._id, next);
+  } else {
+    await ctx.db.insert("loginAttempts", { email, ...next });
+  }
+  return new Error(INVALID_CREDENTIALS);
+}
+
 // Login
 export const login = mutation({
   args: {
@@ -156,25 +183,41 @@ export const login = mutation({
     ipAddress: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    // Find user by email
-    const user = await ctx.db
-      .query("adminUsers")
-      .withIndex("by_email", (q) => q.eq("email", args.email.toLowerCase()))
+    const email = args.email.toLowerCase();
+    const now = Date.now();
+
+    // Throttle before touching the password: guessing must cost more than one round trip.
+    const attempts = await ctx.db
+      .query("loginAttempts")
+      .withIndex("by_email", (q) => q.eq("email", email))
       .first();
 
-    if (!user) {
-      throw new Error("Invalid email or password");
+    const waitMs = lockoutRemaining(attempts, now);
+    if (waitMs > 0) {
+      throw new Error(
+        `Too many failed attempts. Try again in ${Math.ceil(waitMs / 1000)} seconds.`
+      );
     }
 
-    if (!user.isActive) {
-      throw new Error("Account is disabled");
+    const user = await ctx.db
+      .query("adminUsers")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .first();
+
+    // A disabled account answers exactly like a missing one — otherwise the error
+    // tells an attacker which emails are real.
+    if (!user || !user.isActive) {
+      throw await failedLogin(ctx, email, attempts, now);
     }
 
     // Verify password
     const isValid = await verifyPassword(args.password, user.passwordHash);
     if (!isValid) {
-      throw new Error("Invalid email or password");
+      throw await failedLogin(ctx, email, attempts, now);
     }
+
+    // Correct password — the streak is over.
+    if (attempts) await ctx.db.delete(attempts._id);
 
     // Transparently upgrade a legacy (pre-F4) hash to PBKDF2 now that we hold
     // the plaintext and know it's correct — no separate migration needed.
@@ -186,7 +229,6 @@ export const login = mutation({
 
     // Create session
     const token = generateToken();
-    const now = Date.now();
     const expiresAt = now + 7 * 24 * 60 * 60 * 1000; // 7 days
 
     await ctx.db.insert("adminSessions", {
@@ -454,7 +496,17 @@ export const cleanupSessions = mutation({
       await ctx.db.delete(session._id);
     }
 
-    return { deleted: expired.length };
+    // Aged-out failure streaks no longer throttle anyone — drop the rows too.
+    const stale = await ctx.db
+      .query("loginAttempts")
+      .withIndex("by_last_failure", (q) => q.lt("lastFailureAt", now - ATTEMPT_TTL_MS))
+      .collect();
+
+    for (const row of stale) {
+      await ctx.db.delete(row._id);
+    }
+
+    return { deleted: expired.length, staleLoginAttempts: stale.length };
   },
 });
 

@@ -11,6 +11,7 @@
     "backup:prod": "CONVEX_DEPLOYMENT=prod:cheery-setter-27 convex export --path backups/prod-$(date +%F-%H%M).zip",
     "build": "npm run validate:env && vite build",
     "preview": "vite preview",
+    "lint": "oxlint convex src",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "test": "playwright test",

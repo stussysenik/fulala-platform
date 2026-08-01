@@ -14,7 +14,9 @@
 
     /* These compiler options are required by Convex */
     "target": "ESNext",
-    "lib": ["ES2021", "dom"],
+    /* ES2023 for `toSorted`/`findLast`: the pure core in `src/lib/domain` is
+     * shared with the browser and is type-checked as part of this project. */
+    "lib": ["ES2023", "dom"],
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
     "isolatedModules": true,

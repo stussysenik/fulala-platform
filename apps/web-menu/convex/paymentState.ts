@@ -1,8 +1,42 @@
 import { internalMutation, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { paidSummary, refundedSummary } from "../src/lib/domain/ledger";
 import { appendLedgerEvent } from "./orderLedger";
 import { requireRole, MANAGER_PLUS } from "./auth";
+import { isDuplicateReference, type Tender } from "../src/lib/domain/orderPayments";
+import { paymentStatusOf } from "./lib/payments";
+
+/**
+ * Append one settlement row, deduped on the rail's own reference.
+ *
+ * This is the record of what actually happened at the till, and the only record
+ * of it: `paymentStatus` is a fold over these rows (`paymentStatusOf`) computed
+ * at read time, so the order document carries no payment flag to drift from the
+ * money. Convex has no unique constraint, so the gate is a `by_reference` read
+ * — a redelivered Stripe `payment_intent.succeeded` finds its own row and
+ * writes nothing. Returns false when it deduped.
+ */
+async function recordPayment(
+  ctx: MutationCtx,
+  row: {
+    orderId: Id<"customerOrders">;
+    tender: Tender;
+    amount: number; // minor units; negative for a refund
+    reference: string;
+    actor: string;
+    at: number;
+  }
+): Promise<boolean> {
+  const existing = await ctx.db
+    .query("orderPayments")
+    .withIndex("by_reference", (q) => q.eq("reference", row.reference))
+    .collect();
+  if (isDuplicateReference(existing, row.reference)) return false;
+  await ctx.db.insert("orderPayments", row);
+  return true;
+}
 
 /**
  * Payment state transitions. The Stripe paths (`markProcessing`, `markPaid`)
@@ -14,19 +48,20 @@ import { requireRole, MANAGER_PLUS } from "./auth";
  * which has no PaymentIntent to verify.
  */
 
-/** Mark an order as having an in-flight PaymentIntent (client is paying). */
+/**
+ * Record the in-flight PaymentIntent against the order (the client is paying).
+ * The intent id is the audit handle and nothing more — no money has settled, so
+ * there is no row to write and the derived status stays `unpaid` until the
+ * webhook lands.
+ */
 export const markProcessing = internalMutation({
   args: { orderId: v.id("customerOrders"), paymentIntentId: v.string() },
   handler: async (ctx, { orderId, paymentIntentId }) => {
     const order = await ctx.db.get(orderId);
     if (!order) throw new Error("Order not found");
-    // Never downgrade an already-paid order.
-    if (order.paymentStatus === "paid") return;
-    await ctx.db.patch(orderId, {
-      paymentStatus: "processing",
-      paymentIntentId,
-      updatedAt: Date.now(),
-    });
+    // A settled order is not re-attached to a new intent.
+    if ((await paymentStatusOf(ctx, order)) === "paid") return;
+    await ctx.db.patch(orderId, { paymentIntentId, updatedAt: Date.now() });
   },
 });
 
@@ -44,16 +79,23 @@ export const markPaid = internalMutation({
   handler: async (ctx, { orderId, paymentIntentId, amount }) => {
     const order = await ctx.db.get(orderId);
     if (!order) throw new Error("Order not found");
-    if (order.paymentStatus === "paid") return; // already settled — idempotent
+    if ((await paymentStatusOf(ctx, order)) === "paid") return; // idempotent
 
     const now = Date.now();
     await ctx.db.patch(orderId, {
-      paymentStatus: "paid",
       paymentMethod: "card",
       paymentIntentId,
       amountPaid: amount,
       paidAt: now,
       updatedAt: now,
+    });
+    await recordPayment(ctx, {
+      orderId,
+      tender: "stripe",
+      amount,
+      reference: paymentIntentId,
+      actor: "webhook",
+      at: now,
     });
     await appendLedgerEvent(ctx, {
       orderId,
@@ -77,19 +119,29 @@ export const markCashPaid = mutation({
     await requireRole(ctx, token, MANAGER_PLUS);
     const order = await ctx.db.get(orderId);
     if (!order) throw new Error("Order not found");
-    if (order.paymentStatus === "paid") return; // already settled — idempotent
-    if (order.paymentStatus === "refunded")
+    const settled = await paymentStatusOf(ctx, order);
+    if (settled === "paid") return; // already settled — idempotent
+    if (settled === "refunded")
       throw new Error("Order was refunded — cannot mark paid");
 
     const now = Date.now();
     const amount = Math.round(order.total * 100); // minor units, parity with card
     await ctx.db.patch(orderId, {
-      paymentStatus: "paid",
       paymentMethod: "cash",
       payContext: "counter",
       amountPaid: amount,
       paidAt: now,
       updatedAt: now,
+    });
+    // Cash has no rail reference, so the order id is the reference: one counter
+    // settlement per order, and a double-tap on the till dedupes to one row.
+    await recordPayment(ctx, {
+      orderId,
+      tender: "cash",
+      amount,
+      reference: `cash:${orderId}`,
+      actor: "counter",
+      at: now,
     });
     await appendLedgerEvent(ctx, {
       orderId,
@@ -117,13 +169,22 @@ export const markRefunded = internalMutation({
   handler: async (ctx, { orderId, amount, reason, refundId }) => {
     const order = await ctx.db.get(orderId);
     if (!order) throw new Error("Order not found");
-    if (order.paymentStatus === "refunded") return; // already refunded — idempotent
+    if ((await paymentStatusOf(ctx, order)) === "refunded") return; // idempotent
 
     const now = Date.now();
     await ctx.db.patch(orderId, {
-      paymentStatus: "refunded",
       refundedAt: now,
       updatedAt: now,
+    });
+    // Money going back is a signed row against the same order — the fold reads
+    // the sign and reports `refunded`, so nothing has to remember a flag.
+    await recordPayment(ctx, {
+      orderId,
+      tender: order.paymentMethod === "cash" ? "cash" : "stripe",
+      amount: -Math.abs(amount),
+      reference: refundId ?? `refund:${orderId}`,
+      actor: refundId ? "webhook" : "counter",
+      at: now,
     });
     await appendLedgerEvent(ctx, {
       orderId,

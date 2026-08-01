@@ -13,12 +13,18 @@ import {
   cancelledSummary,
 } from "../src/lib/domain/ledger";
 import {
-  assertTransition,
+  assertTransitionForType,
   projectStatus,
 } from "../src/lib/domain/orderStateMachine";
+import { validateOrderShape, DEFAULT_FULFILMENT } from "../src/lib/domain/orderType";
+import { urgencyOf, URGENCY_RANK, promisedAt } from "../src/lib/domain/urgency";
+import { summariseDay } from "../src/lib/domain/board";
 import { pragueDayKey } from "./lib/ids";
 import { appendLedgerEvent } from "./orderLedger";
-import { requireRole, WAITER_PLUS, MANAGER_PLUS } from "./auth";
+import { withPaymentStatus, paymentStatusOf } from "./lib/payments";
+import { assertCapacity } from "./lib/capacity";
+import { prepLeadMinutes } from "./settings";
+import { requireRole, MANAGER_PLUS, WAITER_PLUS } from "./auth";
 
 // Single source of truth for order money (VAT-inclusive 12%), shared verbatim with
 // the cart UI via ACTIVE_VAT_CONFIG so server-stored and client-shown totals agree.
@@ -114,10 +120,14 @@ export const getOrder = query({
   },
 });
 
-// Single order by id — for the printable kitchen ticket (Milestone D).
+// Single order by id — for the printable kitchen ticket (Milestone D), and the
+// order the refund action reads before it touches Stripe.
 export const getOrderById = query({
   args: { orderId: v.id("customerOrders") },
-  handler: async (ctx, args) => ctx.db.get(args.orderId),
+  handler: async (ctx, args) => {
+    const order = await ctx.db.get(args.orderId);
+    return order ? await withPaymentStatus(ctx, order) : null;
+  },
 });
 
 // The guest's most recent order for this session, in ANY state — backs the live
@@ -131,7 +141,8 @@ export const getLatestForSession = query({
       .withIndex("by_session", (q) => q.eq("sessionId", args.sessionId))
       .collect();
     if (orders.length === 0) return null;
-    return orders.sort((a, b) => b.createdAt - a.createdAt)[0];
+    const latest = orders.sort((a, b) => b.createdAt - a.createdAt)[0];
+    return await withPaymentStatus(ctx, latest);
   },
 });
 
@@ -157,22 +168,145 @@ export const getAllOrders = query({
     // Sort by creation date, newest first
     orders.sort((a, b) => b.createdAt - a.createdAt);
 
-    if (args.limit) {
-      return orders.slice(0, args.limit);
-    }
-
-    return orders;
+    const page = args.limit ? orders.slice(0, args.limit) : orders;
+    return await Promise.all(page.map((o) => withPaymentStatus(ctx, o)));
   },
 });
 
-// Create a new order
+// THE command center feed (CANON: "one central view"). Every open order, of every
+// type, in one round trip — plus the day strip folded from the same rows, so the
+// strip and the board can never disagree about a tick.
+//
+// Open == stored status "submitted": the lane is projected from kdsStatus, so
+// preparing / ready / served all live under it. Completed and cancelled fall off.
+// Money is counted over the whole Prague day, not only what is still open, which
+// is why there are two indexed reads and no N+1 anywhere: nothing here joins to
+// tables or menu items — the row carries its own table number and line names.
+export const boardQuery = query({
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    // The command center is a service surface, not a kitchen one: a kitchen user
+    // works the board at /admin/board and is redirected away from here. The
+    // redirect is the convenience; this line is the reason it cannot be bypassed.
+    const user = await requireRole(ctx, args.token, WAITER_PLUS);
+    const now = Date.now();
+    const leadMinutes = await prepLeadMinutes(ctx);
+
+    const open = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_status", (q) => q.eq("status", "submitted"))
+      .collect();
+    const today = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_day", (q) => q.eq("dayKey", pragueDayKey(now)))
+      .collect();
+
+    const priced = await Promise.all(
+      open.map(async (o) => ({ o, paymentStatus: await paymentStatusOf(ctx, o) })),
+    );
+
+    const rows = priced
+      .map(({ o, paymentStatus }) => ({
+        _id: o._id,
+        dailyNumber: o.dailyNumber ?? null,
+        dayKey: o.dayKey ?? null,
+        channel: o.channel ?? "main",
+        orderType: o.orderType,
+        fulfilment: o.fulfilment,
+        dueAt: o.dueAt,
+        state: projectStatus(o.status, o.kdsStatus),
+        // Sorted by dueAt; banded against the promise, so a walk-in is not
+        // "overdue" one second after it was typed.
+        urgency: urgencyOf(promisedAt(o.dueAt, o.createdAt, leadMinutes), now, leadMinutes),
+        // Where it goes: a table, an address, or a person at the counter.
+        tableNumber: o.tableNumber ?? null,
+        address: o.address ?? null,
+        contact: o.contact ?? null,
+        total: o.total,
+        paymentStatus,
+        paymentMethod: o.paymentMethod ?? null,
+        itemCount: o.items.reduce((n, i) => n + i.quantity, 0),
+        source: o.source ?? "qr",
+        createdAt: o.createdAt,
+      }))
+      // Overdue first, then the closest promise — the board's whole argument.
+      .sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.dueAt - b.dueAt);
+
+    const summary = summariseDay(
+      rows.map((r) => ({ dueAt: r.dueAt, urgency: r.urgency })),
+      await Promise.all(
+        today.map(async (o) => ({
+          total: o.total,
+          paymentStatus: await paymentStatusOf(ctx, o),
+          cancelled: o.status === "cancelled",
+        })),
+      ),
+      now,
+    );
+
+    return { now, leadMinutes, role: user.role, orders: rows, summary };
+  },
+});
+
+// Create a new order.
+//
+// The order TYPE is fixed here and nowhere else — it is how the order entered
+// the restaurant, and an order cannot change how it arrived (task 2.4). Shape
+// validation runs before a single price is computed, so a delivery with no
+// address is refused while the cart is still empty rather than at checkout.
+// Omitting `orderType` means dine_in, which keeps every existing QR caller
+// working unchanged.
 export const createOrder = mutation({
   args: {
     sessionId: v.string(),
     tableNumber: v.optional(v.string()),
+    orderType: v.optional(
+      v.union(
+        v.literal("dine_in"),
+        v.literal("preorder"),
+        v.literal("delivery"),
+        v.literal("retail")
+      )
+    ),
+    tableId: v.optional(v.id("tables")),
+    fulfilment: v.optional(v.union(v.literal("eat_in"), v.literal("takeaway"))),
+    dueAt: v.optional(v.number()),
+    contact: v.optional(
+      v.object({
+        name: v.string(),
+        phone: v.optional(v.string()),
+        email: v.optional(v.string()),
+      })
+    ),
+    address: v.optional(
+      v.object({
+        line1: v.string(),
+        city: v.string(),
+        postcode: v.string(),
+        note: v.optional(v.string()),
+      })
+    ),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
+    const orderType = args.orderType ?? "dine_in";
+
+    // A dine-in order identifies its table by number today; the shape validator
+    // only needs *some* table binding, so the number stands in when no id is
+    // passed. Everything else maps straight across.
+    const shape = validateOrderShape({
+      orderType,
+      createdAt: now,
+      tableId: args.tableId ?? args.tableNumber,
+      fulfilment: args.fulfilment,
+      dueAt: args.dueAt,
+      contact: args.contact,
+      address: args.address,
+    });
+    if (!shape.ok) {
+      throw new Error(`${shape.error.code}: ${shape.error.message}`);
+    }
+
     const orderId = await ctx.db.insert("customerOrders", {
       sessionId: args.sessionId,
       status: "active",
@@ -181,13 +315,24 @@ export const createOrder = mutation({
       tax: 0,
       total: 0,
       tableNumber: args.tableNumber,
+      tableId: args.tableId,
+      orderType: shape.value.orderType,
+      fulfilment: shape.value.fulfilment,
+      dueAt: shape.value.dueAt,
+      contact: args.contact,
+      address: args.address,
       createdAt: now,
     });
     await appendLedgerEvent(ctx, {
       orderId,
       action: "created",
       summary: "Order started",
-      payload: { tableNumber: args.tableNumber ?? null },
+      payload: {
+        tableNumber: args.tableNumber ?? null,
+        orderType: shape.value.orderType,
+        fulfilment: shape.value.fulfilment,
+        dueAt: shape.value.dueAt,
+      },
     });
     return orderId;
   },
@@ -236,8 +381,13 @@ export const addItemToOrder = mutation({
     let order = orders.find((o) => o.status === "active");
 
     if (!order) {
-      // Create new order, binding the table/source it originated from.
+      // Create new order, binding the table/source it originated from. This is
+      // the tap-Add-first path: no order type was ever chosen, so it is the one
+      // the guest is already living — dine_in, due now. A guest who wants a
+      // preorder, delivery, or retail order goes through `createOrder`, which
+      // validates the shape; `orderType` is settable only there (2.4).
       const totals = orderTotals([item]);
+      const now = Date.now();
       const orderId = await ctx.db.insert("customerOrders", {
         sessionId: args.sessionId,
         status: "active",
@@ -248,7 +398,10 @@ export const addItemToOrder = mutation({
         tableId: args.tableId,
         tableNumber: boundTableNumber,
         source: args.source ?? (args.tableId ? "qr" : "online"),
-        createdAt: Date.now(),
+        orderType: "dine_in",
+        fulfilment: DEFAULT_FULFILMENT.dine_in,
+        dueAt: now,
+        createdAt: now,
       });
       await appendLedgerEvent(ctx, {
         orderId,
@@ -468,10 +621,20 @@ export const submitOrder = mutation({
       rawItems.map((raw) => priceAndValidateLine(ctx, raw, "submitOrder")),
     );
 
+    // Capacity, from the server's own state — an item 86'd while the cart sat
+    // open is refused here, before a number is claimed or a line is frozen.
+    await assertCapacity(ctx, { items });
+
     // Authoritative lifecycle guard: active → submitted only. `order.status` is
     // `active` by construction here, but routing every write through the shared
-    // state machine keeps the rule in one place and impossible to bypass.
-    assertTransition(projectStatus(order.status), "submitted");
+    // state machine keeps the rule in one place and impossible to bypass. The
+    // per-type gate is the same door for all four types today; it stays the only
+    // door if one of them ever skips a state on the way in.
+    assertTransitionForType(
+      order.orderType ?? "dine_in",
+      projectStatus(order.status),
+      "submitted",
+    );
 
     const { subtotal, tax, total } = orderTotals(items);
     const channel = args.channel ?? "main";
@@ -505,29 +668,10 @@ export const submitOrder = mutation({
   },
 });
 
-// Complete order (staff action — waiter+ settles a ticket).
-export const completeOrder = mutation({
-  args: {
-    token: v.optional(v.string()),
-    orderId: v.id("customerOrders"),
-  },
-  handler: async (ctx, args) => {
-    await requireRole(ctx, args.token, WAITER_PLUS);
-    const order = await ctx.db.get(args.orderId);
-    if (!order) throw new Error("Order not found");
-
-    await ctx.db.patch(args.orderId, {
-      status: "completed",
-      updatedAt: Date.now(),
-    });
-    await appendLedgerEvent(ctx, {
-      orderId: args.orderId,
-      action: "completed",
-      summary: "Order completed & settled",
-      payload: {},
-    });
-  },
-});
+// Settling a ticket lives in exactly one place: `kds.complete`, which runs the
+// per-type transition gate (only a `served` order completes) and is open to
+// KITCHEN_PLUS — a superset of WAITER_PLUS, so the waiter's settle action is
+// unchanged. The old unguarded `orders.completeOrder` had no callers.
 
 // Cancel order (staff action — waiter+). Allowed from any pre-served state
 // (active/submitted/preparing/ready); a served or terminal order can no longer
@@ -540,7 +684,11 @@ export const cancelOrder = mutation({
     reason: v.string(),
   },
   handler: async (ctx, args) => {
-    await requireRole(ctx, args.token, WAITER_PLUS);
+    // Manager tier, not waiter: voiding an order is a money event, and the
+    // command center's role scoping says so on screen (access-control spec,
+    // "Waiter cannot cancel"). `legalActions` offers the button to exactly the
+    // roles this line admits.
+    await requireRole(ctx, args.token, MANAGER_PLUS);
     const order = await ctx.db.get(args.orderId);
     if (!order) throw new Error("Order not found");
 
@@ -549,7 +697,11 @@ export const cancelOrder = mutation({
 
     // State-machine guard: rejects cancelling a served/completed/already-
     // cancelled order before any write happens.
-    assertTransition(projectStatus(order.status, order.kdsStatus), "cancelled");
+    assertTransitionForType(
+      order.orderType ?? "dine_in",
+      projectStatus(order.status, order.kdsStatus),
+      "cancelled",
+    );
 
     await ctx.db.patch(args.orderId, {
       status: "cancelled",
