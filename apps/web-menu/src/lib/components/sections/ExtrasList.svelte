@@ -48,7 +48,7 @@
 <style>
 	.tv-extras {
 		flex-shrink: 0;
-		padding-top: 12px;
+		padding-top: var(--tv-content-pad-top, 12px);
 		border-top: 2px solid var(--color-border, #E8E8E4);
 	}
 

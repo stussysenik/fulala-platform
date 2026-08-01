@@ -54,21 +54,35 @@ Order is the cutover order; each step is revertible.
 > re-point → 3.3 verify READY → 6.5 Stripe → 4.x verify live. Backend (6.1) + owner (6.4)
 > + code/docs on `main` are DONE. The flip is atomic (build+verify on `*.vercel.app` first),
 > so customers see zero downtime.
-- [ ] 3.1 **[op]** `fulala-live-menu` → **git-connect** repo `fulala-platform`, Root Dir
+- [x] 3.1 **[op]** `fulala-live-menu` → **git-connect** repo `fulala-platform`, Root Dir
       `apps/web-menu`, production branch `main`.
-- [ ] 3.2 **[op]** `fulala-public` → **git-connect** repo `fulala-platform`, Root Dir
+      _(DONE 2026-07-07 via `vercel git connect` + API `rootDirectory` PATCH.)_
+- [x] 3.2 **[op]** `fulala-public` → **git-connect** repo `fulala-platform`, Root Dir
       `apps/web-site`, production branch `main`.
-- [ ] 3.3 Trigger a production deploy of both from `main`; confirm `READY`.
+      _(DONE 2026-07-07. Also cleared a stale `bun install`/`bun run build` command
+      override left over from the pre-monorepo project — it was shadowing pnpm-workspace
+      auto-detect and broke the `$convex → ../web-menu/convex` alias resolution.)_
+- [x] 3.3 Trigger a production deploy of both from `main`; confirm `READY`.
+      _(DONE 2026-07-07: both deployed via API `gitSource` (ref `main` @ `cda9558`), not a
+      local CLI deploy. `fulala-live-menu` READY first try; `fulala-public` failed once on
+      the stale bun install (see 3.2), READY on retry after clearing it.)_
 - [ ] 3.4 **[op]** Delete the two git-less CLI-orphan projects `web-menu` / `web-site`
       (`*-seven.vercel.app`, "Connect Git Repository", no domain, prod URL 404). They are
       the "random deploy" artifacts; nothing to keep.
+      _(Not done — deletion deferred pending owner confirmation.)_
 
 ## 4. Verify seamless BEFORE trusting live domains
-- [ ] 4.1 Smoke-test both apps on their `*.vercel.app` / branch-alias URLs: home, admin,
+- [x] 4.1 Smoke-test both apps on their `*.vercel.app` / branch-alias URLs: home, admin,
       canonical Convex data loads, signage `/tv-*` renders.
-- [ ] 4.2 Verify `fulala.cz/menu` 301s to `menu.fulala.cz`.
-- [ ] 4.3 Confirm the live domains (`menu.fulala.cz`, `fulala.cz`, `www`) now serve the
+      _(DONE 2026-07-07: menu.fulala.cz/tv-noodles, /tv-dumplings, /tv-info, and
+      www.fulala.cz/gallery all 200.)_
+- [x] 4.2 Verify `fulala.cz/menu` 301s to `menu.fulala.cz`.
+      _(DONE 2026-07-07: `fulala.cz/menu` → 307 apex→www → `www.fulala.cz/menu` → 301 →
+      `menu.fulala.cz` → 200.)_
+- [x] 4.3 Confirm the live domains (`menu.fulala.cz`, `fulala.cz`, `www`) now serve the
       new deploys and match/for-parity with pre-cutover behavior.
+      _(DONE 2026-07-07: both domains' aliases confirmed pointing at the new deployments via
+      API; both return 200.)_
 - [ ] 4.4 Rollback rehearsal: confirm a prior deployment is instant-rollback-able (do not
       execute unless needed).
 
@@ -90,10 +104,14 @@ Order is the cutover order; each step is revertible.
 - [ ] 6.2 Migrate web-site CMS data into `cheery-setter-27` by **copy** (snapshot first;
       export the old `:3214`/`fulala-platform-site` with blobs; append CMS tables only;
       never overwrite the canonical menu data). Per `docs/WS4-cutover-runbook.md`.
-- [ ] 6.3 Set Vercel prod env — web-menu project: `VITE_CONVEX_URL` **and**
+- [x] 6.3 Set Vercel prod env — web-menu project: `VITE_CONVEX_URL` **and**
       `PUBLIC_CONVEX_URL` = `https://cheery-setter-27.convex.cloud` (+ `.site`).
       web-site project: `PUBLIC_CONVEX_URL` = same. **Never** dev `fleet-corgi-5` or
       decoy `tremendous-herring-890`.
+      _(DONE 2026-07-07: `fulala-live-menu` already had `VITE_CONVEX_URL` correct (167d
+      old); added `PUBLIC_CONVEX_URL` + `PUBLIC_CONVEX_SITE_URL`. `fulala-public` had a
+      stale `PUBLIC_CONVEX_URL=jovial-perch-285` (167d old) — removed and replaced with
+      `cheery-setter-27`; added `PUBLIC_CONVEX_SITE_URL`.)_
 - [x] 6.4 Seed the owner admin on the live backend so email+password login works.
       _(DONE 2026-07-06: `auth:seedAdmin` → `owner@fulala.cz` on `cheery-setter-27`;
       `auth:login` returns a token (verified end-to-end). Password is a generated

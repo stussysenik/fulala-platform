@@ -40,7 +40,7 @@
 
 	.tv-item-emoji {
 		flex-shrink: 0;
-		font-size: var(--tv-item-name-size, 40px);
+		font-size: max(24px, calc(var(--tv-item-name-size, 40px) * var(--tv-fit-scale, 1)));
 		line-height: 1.25;
 	}
 
@@ -48,18 +48,17 @@
 		flex: 1;
 		min-width: 0;
 		font-family: var(--font-body, 'Inter', sans-serif);
-		font-size: var(--tv-item-name-size, 40px);
+		font-size: max(24px, calc(var(--tv-item-name-size, 40px) * var(--tv-fit-scale, 1)));
 		font-weight: 600;
 		color: var(--color-text, #2C2C2C);
 		line-height: 1.25;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
+		/* No line-clamp: the locked page must show the full name. Overflow is
+		   handled by scaling the whole composition to fit (autofit), never by
+		   truncating an item's text. */
 	}
 
 	.tv-item-chinese {
-		font-size: var(--tv-chinese-size, 32px);
+		font-size: max(24px, calc(var(--tv-chinese-size, 32px) * var(--tv-fit-scale, 1)));
 		color: var(--color-text-muted, #6B6B6B);
 		font-weight: 400;
 		line-height: 1.2;
@@ -67,7 +66,7 @@
 
 	.tv-item-secondary {
 		font-family: var(--font-body, 'Inter', sans-serif);
-		font-size: var(--tv-item-name-secondary, 28px);
+		font-size: max(24px, calc(var(--tv-item-name-secondary, 28px) * var(--tv-fit-scale, 1)));
 		font-weight: 400;
 		color: var(--color-text-muted, #6B6B6B);
 		line-height: 1.2;

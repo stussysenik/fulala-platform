@@ -23,10 +23,12 @@
 
 <style>
 	.tv-item-image {
-		width: var(--tv-image-size, 120px);
-		height: var(--tv-image-size, 120px);
-		min-width: var(--tv-image-size, 120px);
-		min-height: var(--tv-image-size, 120px);
+		/* Outside a TvCategory autofit subtree --tv-fit-scale is unset (root
+		   default 1), so this is a no-op for e.g. CategoryPhotoGrid's photos. */
+		width: calc(var(--tv-image-size, 120px) * var(--tv-fit-scale, 1));
+		height: calc(var(--tv-image-size, 120px) * var(--tv-fit-scale, 1));
+		min-width: calc(var(--tv-image-size, 120px) * var(--tv-fit-scale, 1));
+		min-height: calc(var(--tv-image-size, 120px) * var(--tv-fit-scale, 1));
 		border-radius: var(--tv-image-radius, 12px);
 		overflow: hidden;
 		flex-shrink: 0;
@@ -47,7 +49,7 @@
 	}
 
 	.tv-photo-placeholder-mark {
-		font-size: calc(var(--tv-image-size, 120px) * 0.4);
+		font-size: calc(var(--tv-image-size, 120px) * var(--tv-fit-scale, 1) * 0.4);
 		opacity: 0.55;
 	}
 </style>

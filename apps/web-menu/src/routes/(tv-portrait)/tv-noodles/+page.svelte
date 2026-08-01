@@ -30,6 +30,7 @@
 		showImages: pageSettings.showImages ?? true,
 		showChinese: pageSettings.showChinese ?? true,
 		showAllergens: pageSettings.showAllergens ?? true,
+		layout: (pageSettings.layout as 'list' | 'bento') ?? 'list',
 	};
 </script>
 
@@ -47,6 +48,5 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		--tv-item-shrink: 1;
 	}
 </style>

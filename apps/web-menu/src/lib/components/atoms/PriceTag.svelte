@@ -45,13 +45,13 @@
 
 	.tv-item-quantity {
 		font-family: var(--font-body, 'Inter', sans-serif);
-		font-size: var(--tv-quantity-size, 26px);
+		font-size: max(24px, calc(var(--tv-quantity-size, 26px) * var(--tv-fit-scale, 1)));
 		color: var(--color-text-muted, #6B6B6B);
 	}
 
 	.tv-item-price {
 		font-family: var(--font-price, 'DM Mono', monospace);
-		font-size: var(--tv-price-size, 48px);
+		font-size: max(24px, calc(var(--tv-price-size, 48px) * var(--tv-fit-scale, 1)));
 		font-weight: 600;
 		color: var(--color-price, #16a34a);
 		font-variant-numeric: tabular-nums;
@@ -71,12 +71,12 @@
 	}
 
 	.tv-tier-row .tv-item-quantity {
-		font-size: var(--tv-tier-quantity-size, 24px);
+		font-size: max(24px, calc(var(--tv-tier-quantity-size, 24px) * var(--tv-fit-scale, 1)));
 		min-width: 4ch;
 		text-align: right;
 	}
 
 	.tv-tier-row .tv-item-price {
-		font-size: var(--tv-tier-price-size, 32px);
+		font-size: max(24px, calc(var(--tv-tier-price-size, 32px) * var(--tv-fit-scale, 1)));
 	}
 </style>
