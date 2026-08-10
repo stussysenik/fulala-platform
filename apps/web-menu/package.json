@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:unit": "vitest",
     "test:coverage": "vitest run --coverage",
+    "docs:check": "node scripts/docs-crossref.mjs",
     "prepare": "svelte-kit sync || true",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"

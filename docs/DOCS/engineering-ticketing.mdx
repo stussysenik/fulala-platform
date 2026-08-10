@@ -1,0 +1,55 @@
+# Engineering Ticketing
+
+> A ticket is a unit of restaurant work — a repair, a deep-clean, a stock count, a menu
+> change, a complaint — tracked from open to done on one board every logged-in staff
+> sees. Status moves through a small explicit workflow; every move writes an append-only,
+> hash-chained activity event, the same provenance model as `orderLedger`. The board is a
+> read of the queries, never a second source of truth.
+
+Ticketing sits beside the order spine. Work is not an order and an order is not work, but
+a ticket can reference an order (a wrong dish, a missing item) so the kitchen can trace a
+complaint back to the ticket it came from. The data layer is the product; the board UI is
+a faithful rendering of it.
+
+## The model
+
+A ticket carries `title`, `description`, `status`, `priority`, `area`, `assignee`,
+`reporter`, optional `dueAt` and optional `orderId`, and timestamps. Status moves through
+a small workflow — `open → in_progress → done`, with `blocked` and `cancelled` as
+branches — enforced by a pure module (`workflow.ts`) so the rules are unit-testable and
+shared by the mutation guards:
+
+- A `done` ticket reopens to `open`, it cannot skip to `in_progress`.
+- A terminal (`cancelled`) ticket reopens to `open`.
+- Every other move throws and writes nothing.
+
+## Append-only activity
+
+Status change, assignment, comment, and field edit each append one `ticketEvents` row
+(who, what, before/after, when), hash-chained per ticket (`seq`, `prevHash`/`hash` over
+a canonical core, `GENESIS_HASH` at seq 1 — mirrored from `ledger.ts`). A ticket's full
+history is reconstructable from its events; events are never updated or deleted. An
+illegal transition throws *before* any event is written, so the log only ever records
+moves that actually happened.
+
+## Roles
+
+The board is read by `KITCHEN_PLUS` — every logged-in staff sees work. Writing is
+tiered: creating and commenting require `WAITER_PLUS`; assigning and (non-self) status
+changes require being the assignee or `MANAGER_PLUS`. A waiter can open and discuss
+work; a manager routes it.
+
+## The seam is pure
+
+`assertTransition` / `legalTransitions` are functions over plain data — no Convex, no
+clock. The mutations in `convex/tickets.ts` resolve the actor from the token, run the
+transition through the pure guard, patch the ticket, and append the event. Keeping the
+workflow pure means the status rules are unit-tested without a backend and the same
+machine can back a future SLA timer or escalation.
+
+| Spec requirement | Proven by |
+| --- | --- |
+| Work is tracked as tickets with a clean status workflow | `src/lib/domain/tickets/workflow.test.ts` (legal/illegal transitions, reopen, unblock), `convex/tickets.test.ts` (create writes `open` + `reporter`) |
+| Every ticket change is an append-only activity event | `convex/tickets.test.ts` (`status_changed` writes from/to, `commented` writes the body, illegal move writes NO event), `convex/tickets.ts` (`appendEvent` hash-chain) |
+| Tickets are listed, filtered, and role-gated | `convex/tickets.test.ts` (`listTickets` status filter + newest-first, `ticketSummary` counts, role gate: non-manager cannot create), `convex/tickets.ts` (role tiers) |
+| The board is a faithful projection of ticket state | `convex/ticketSummary` query is the board header; `getTicket` events are the timeline (board UI follows, reading these queries) |

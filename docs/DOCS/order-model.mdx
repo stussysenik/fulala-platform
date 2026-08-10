@@ -1,0 +1,71 @@
+# Order Model
+
+> An order is **how food enters the restaurant**. Everything downstream — the
+> kitchen board, the ledger, the money — is a projection of the order, never a
+> second source of truth.
+
+Machine-readable source: the order lifecycle lives in
+[`convex/orders.ts`](../../apps/web-menu/convex/orders.ts) (mutations) and
+[`src/lib/domain/orderStateMachine.ts`](../../apps/web-menu/src/lib/domain/orderStateMachine.ts)
+(the transition guard). The four order types are defined in
+[`src/lib/domain/orderType.ts`](../../apps/web-menu/src/lib/domain/orderType.ts).
+
+## The four types
+
+| Type        | Where the guest is        | Default fulfilment | Pay before prepare? |
+| ----------- | ------------------------- | ------------------ | ------------------- |
+| `dine_in`   | sitting at the table      | eat in             | **no** — settles after eating |
+| `preorder`  | ordering ahead            | eat in             | yes |
+| `delivery`  | at an address             | takeaway           | yes |
+| `retail`    | buying packaged goods     | takeaway           | yes |
+
+The type is fixed at creation and **never changes** — it is how the order entered,
+not where it's going. See [Tender model](./tender-model.md) for how money arrives
+(independently of type).
+
+## One lifecycle
+
+All four types share **one** status machine. The guard (`assertTransitionForType`)
+keeps the rule in one place and impossible to bypass:
+
+```
+active → submitted → preparing → ready → served → completed
+   │
+   └── (from any pre-served state) → cancelled
+```
+
+- **active** — the guest's cart. Add/remove items, edit quantities.
+- **submitted** — frozen: daily number claimed, lines locked, ticket hits the board.
+- **preparing / ready / served** — the kitchen stages (`kds.advance`, KITCHEN_PLUS).
+- **completed** — given out + paid; clears off the board.
+- **cancelled** — staff action (waiter+), required reason, recorded on the ledger.
+
+## Money is server-authoritative
+
+A line's `unitPrice` is **never** trusted from the client. `priceAndValidateLine`
+overwrites it with the menu's current DB price *before* the line reaches the totals
+or the Stripe charge. A dish claiming `unitPrice: 1` is repriced to its real price.
+
+Totals use one VAT config imported by **both** the Convex mutations and the cart UI,
+so the stored total and the shown total can never disagree:
+
+```ts
+// src/lib/domain/pricing.ts — flip this one constant to change policy everywhere
+export const ACTIVE_VAT_CONFIG = { rate: 0.12, mode: "inclusive" };
+```
+
+CZK, amounts in whole koruna on the order; Stripe charges in **haléř** (×100).
+
+## The ledger
+
+Every state transition appends to a single, hash-chained, tamper-evident ledger
+(`orderLedger` + `ledgerHead`). Concurrent appends contend on the one `ledgerHead`
+row, so Convex's OCC serializes them and the chain stays strictly linear. History is
+read per order without joining back to a mutable row.
+
+## The board
+
+The kitchen board (`kds.listKitchen`) is a **live query**, not a stored feed: every
+`submitted` order, sorted by *when it must be ready* (`dueAt`), oldest first. A
+prepaid type is held back from the kitchen until money lands (`heldForPayment`); a
+dine-in order is never held — it's prepared and settled after eating.

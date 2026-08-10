@@ -1,4 +1,5 @@
 import { query, mutation } from "./_generated/server";
+import { api } from "./_generated/api";
 import { v } from "convex/values";
 import {
   validateSelections,
@@ -28,7 +29,7 @@ import { requireRole, MANAGER_PLUS, WAITER_PLUS } from "./auth";
 
 // Single source of truth for order money (VAT-inclusive 12%), shared verbatim with
 // the cart UI via ACTIVE_VAT_CONFIG so server-stored and client-shown totals agree.
-function orderTotals(items: { unitPrice: number; quantity: number }[]) {
+export function orderTotals(items: { unitPrice: number; quantity: number }[]) {
   return computeTotals(
     items.map((i) => ({ unitPrice: i.unitPrice, quantity: i.quantity })),
     ACTIVE_VAT_CONFIG,
@@ -36,7 +37,7 @@ function orderTotals(items: { unitPrice: number; quantity: number }[]) {
 }
 
 // Order item validator
-const orderItemValidator = v.object({
+export const orderItemValidator = v.object({
   menuItemId: v.id("menuItems"),
   name: v.string(),
   quantity: v.number(),
@@ -82,7 +83,7 @@ function toSelections(modifiers: SelectedModifiers | undefined): OptionSelection
 // price; a line claiming `unitPrice: 1` for a 189 CZK dish is repriced to 189
 // before it ever reaches orderTotals or the Stripe PaymentIntent. The menu item
 // is fetched once and drives both checks.
-async function priceAndValidateLine<
+export async function priceAndValidateLine<
   T extends {
     menuItemId: string;
     selectedModifiers?: SelectedModifiers;
@@ -141,7 +142,7 @@ export const getLatestForSession = query({
       .withIndex("by_session", (q) => q.eq("sessionId", args.sessionId))
       .collect();
     if (orders.length === 0) return null;
-    const latest = orders.sort((a, b) => b.createdAt - a.createdAt)[0];
+    const latest = orders.toSorted((a, b) => b.createdAt - a.createdAt)[0];
     return await withPaymentStatus(ctx, latest);
   },
 });
@@ -230,7 +231,7 @@ export const boardQuery = query({
         createdAt: o.createdAt,
       }))
       // Overdue first, then the closest promise — the board's whole argument.
-      .sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.dueAt - b.dueAt);
+      .toSorted((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.dueAt - b.dueAt);
 
     const summary = summariseDay(
       rows.map((r) => ({ dueAt: r.dueAt, urgency: r.urgency })),
@@ -663,6 +664,20 @@ export const submitOrder = mutation({
       summary: submittedSummary(orderNumber, items.length),
       payload: { dailyNumber, dayKey, channel, itemCount: items.length, total },
     });
+
+    // Print is a consequence, never a source of truth: a printer that is down or
+    // unconfigured must not block an order. The enqueue is best-effort — a throw
+    // here would fail a perfectly good submit. Generation `tk:<dailyNumber>` makes a
+    // retried submit idempotent (the existing job is returned, not duplicated).
+    try {
+      await ctx.runMutation(api.print.enqueuePrintJob, {
+        orderId: order._id,
+        jobType: "kitchen_ticket",
+        generation: `tk:${dailyNumber}`,
+      });
+    } catch {
+      // Recoverable from the board via the re-print affordance (Day 4).
+    }
 
     return order._id;
   },

@@ -14,8 +14,27 @@
 	const complete = browser ? useAdminMutation(api.kds.complete) : null;
 	const markCashPaid = browser ? useAdminMutation(api.paymentState.markCashPaid) : null;
 	const refund = browser ? useAdminAction(api.payments.refundOrder) : null;
+	const reprint = browser ? useAdminMutation(api.print.reprint) : null;
 
 	$: orders = $ordersQ ?? [];
+	// Print status for every ticket on the board, keyed by `${orderId}:${jobType}`.
+	// Re-runs whenever the order set changes so chips stay live as the drain prints.
+	const printQ = browser
+		? useQuery(
+				api.print.printStatus,
+				{ orderIds: orders.map((o) => o._id) },
+			)
+		: null;
+	$: prints = $printQ ?? [];
+	$: printKey = (orderId: string, jobType: string) => `${orderId}:${jobType}`;
+	$: statusFor = (orderId: string, jobType: string) =>
+		prints.find((p) => p.orderId === orderId && p.jobType === jobType)?.status ?? 'none';
+	function chipText(status: string): string {
+		if (status === 'done') return $t.aoPrintDone;
+		if (status === 'queued' || status === 'printing') return $t.aoPrintQueued;
+		if (status === 'failed') return $t.aoPrintFailed;
+		return $t.aoPrintNone;
+	}
 	// Money actions (cash settle, refund) are manager+; the server enforces this
 	// too — this only hides controls a waiter/kitchen account couldn't use.
 	$: canSettle = $adminSession?.user.role === 'owner' || $adminSession?.user.role === 'manager';
@@ -146,6 +165,20 @@
 									{/if}
 								</div>
 							{/if}
+							<div class="ticket-print">
+								<span class="print-chip" class:print-done={statusFor(o._id, 'kitchen_ticket') === 'done'} class:print-fail={statusFor(o._id, 'kitchen_ticket') === 'failed'}>
+									🎫 {chipText(statusFor(o._id, 'kitchen_ticket'))}
+								</span>
+								<button class="btn-sm" disabled={busy} on:click={() => act(() => reprint?.({ orderId: o._id, jobType: 'kitchen_ticket' }))}>{$t.aoBtnReprintTicket}</button>
+							</div>
+							{#if o.paymentStatus === 'paid'}
+								<div class="ticket-print">
+									<span class="print-chip" class:print-done={statusFor(o._id, 'receipt') === 'done'} class:print-fail={statusFor(o._id, 'receipt') === 'failed'}>
+										🧾 {chipText(statusFor(o._id, 'receipt'))}
+									</span>
+									<button class="btn-sm" disabled={busy} on:click={() => act(() => reprint?.({ orderId: o._id, jobType: 'receipt' }))}>{$t.aoBtnReprintReceipt}</button>
+								</div>
+							{/if}
 							<div class="ticket-prov">
 								<ProvenanceChip orderId={o._id} />
 							</div>
@@ -195,5 +228,9 @@
 	.btn-sm { flex: 1; padding: 0.3rem 0.5rem; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); background: #fff; color: var(--text, #1a1a1a); font-size: var(--text-xs, 0.75rem); font-weight: 600; cursor: pointer; }
 	.btn-sm:disabled { opacity: 0.5; }
 	.btn-sm.btn-refund { color: var(--unavailable, #dc2626); border-color: currentColor; }
+	.ticket-print { margin-top: 0.4rem; display: flex; align-items: center; gap: 0.4rem; }
+	.print-chip { font-size: var(--text-xs, 0.75rem); font-weight: 600; color: var(--text-muted, #525252); border: 1px solid var(--border, #e5e5e5); border-radius: 999px; padding: 0.05rem 0.45rem; white-space: nowrap; }
+	.print-chip.print-done { color: var(--available, #16a34a); border-color: currentColor; }
+	.print-chip.print-fail { color: var(--unavailable, #dc2626); border-color: currentColor; }
 	.empty { text-align: center; padding: 1rem 0; }
 </style>

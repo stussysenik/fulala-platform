@@ -1,0 +1,51 @@
+# Tender Model
+
+> **Tender is how money arrived. Order type is how food entered. The two axes are
+> independent** — and the kitchen, the board, and the ledger never branch on tender.
+
+Machine-readable source: the settlement mutations live in
+[`convex/paymentState.ts`](../../apps/web-menu/convex/paymentState.ts); the derived
+status fold in
+[`src/lib/domain/orderPayments.ts`](../../apps/web-menu/src/lib/domain/orderPayments.ts).
+
+## The three tenders
+
+| Tender | Rail / verification                 | Who can invoke                  |
+| ------ | ----------------------------------- | ------------------------------- |
+| `card` | Stripe `payment_intent.succeeded`, **signature-verified webhook** only | the webhook → `markPaid` |
+| `qerko`| Qerko callback, verified            | `/qerko/callback` → `markQerkoPaid` |
+| `cash` | no rail — pay at the counter        | manager+ via `markCashPaid`     |
+
+## Payment status is a fold, not a flag
+
+The order row carries **no** payment flag to drift from the money. `paymentStatus`
+is derived at read time by folding the `orderPayments` settlement rows against the
+order total (`paymentStatusOf`). "Paid", "refunded", "partial" — all computed from
+what actually moved at the till.
+
+## Each tender settles through one internal mutation
+
+| Mutation          | Tender | Idempotent key            | Reserve+prepay seam |
+| ----------------- | ------ | ------------------------- | ------------------- |
+| `markPaid`        | stripe | `paymentIntentId`         | confirms bound reservation in the same tx |
+| `markQerkoPaid`   | qerko  | Qerko `reference`         | confirms bound reservation in the same tx |
+| `markCashPaid`    | cash   | `cash:${orderId}`         | n/a (counter)       |
+| `markRefunded`    | either | `refundId` / `refund:{id}`| n/a                 |
+
+Idempotency is enforced at the rail: a re-delivered Stripe event or replayed Qerko
+callback finds its own `orderPayments` row (by reference) and writes **nothing** —
+the ledger never gets a duplicate `paid` event. This is proven red-first in
+[`e2e/checkout.test.ts`](../../apps/web-menu/e2e/checkout.test.ts) (5.2).
+
+## Reserve + prepay
+
+A reserved eat-in order is still a `dine_in` order with a table binding, so any tender
+settles it identically. On settlement, `markPaid`/`markQerkoPaid` confirm the bound
+**reservation in the same transaction** — see [Reserve + Prepay](./reserve-and-prepay.md).
+
+## Refunds
+
+There is one trusted refund path per tender: card refunds go through Stripe
+(idempotency-keyed so a retry never double-refunds); cash refunds just record the
+hand-back. Both finalize through the idempotent internal `markRefunded`, so
+"refunded" is server-owned and never client-trusted.

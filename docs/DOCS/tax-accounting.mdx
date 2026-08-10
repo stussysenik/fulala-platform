@@ -1,0 +1,54 @@
+# Tax Accounting
+
+> The VAT return is a *projection* of settled orders, never a second source of truth.
+> At settlement each order stores the already-computed `subtotal/tax/total` (12% VAT
+> inclusive, `pricing.ts`) and every payment is a signed `orderPayments` row. The tax
+> report only sums and buckets what is already settled — it never re-derives VAT from
+> gross, which would drift by a haléř and break the accountant's reconciliation.
+
+Tax accounting sits beside the ledger, not inside it. The order spine is the truth; the
+report is a read-only projection an accountant files against. That split is what lets the
+report be re-run for any past Prague period without touching a single order row.
+
+## The model
+
+A return needs, per fiscal day and in total:
+
+- **net** (tax base) + **VAT** + **gross**, with `net + vat === gross` holding to the haléř.
+  Fulala prices are VAT-inclusive: the menu price *is* what the guest pays, and `tax`
+  reports the VAT already contained inside it. The report uses the stored triple as-is.
+- **byTender** — the signed sum of `orderPayments.amount` per tender. A refund (negative
+  amount) reduces its own tender bucket. This is the cash-drawer / payout reconciliation.
+- **byOrderType** — count + gross per order type, so the owner sees which channel drove
+  revenue.
+- **refunds** — isolated into their own bucket, never silently netted into gross. Gross
+  always means "collected"; a refunded order is reported separately so the return shows
+  gross sales and refunds distinctly.
+
+## Prague-day bucketing, inclusive range
+
+Orders are bucketed by their `dayKey` (`YYYY-MM-DD` in Europe/Prague, `orderNumber.ts`),
+so a fiscal day matches the kitchen's day, not UTC. The period `{from, to}` is inclusive
+on both endpoints and validated (`from <= to`, both `YYYY-MM-DD`) before any read.
+
+## Why refunds are isolated
+
+Netting a refund into gross would hide it from the return. By keeping `refunds` separate,
+the report shows exactly what was collected (`gross`) and what was given back
+(`refunds.gross`) — the two numbers the accountant files. The reconciliation invariant
+(`net + vat − gross === 0` per day and in total) is exposed via `assertReconciliation` so
+a non-zero delta surfaces a data-integrity problem instead of being silently fixed.
+
+## The seam is pure
+
+`computeTaxReport(input)` is a function over plain data — no Convex, no clock. The query
+`convex/tax.ts` reads orders + payments and feeds it. Keeping the math pure means the VAT
+rules (refund isolation, tender/type roll-ups, the reconciliation invariant) are
+unit-testable without a backend, and the same core can back a future PDF export or a
+fiscal-year close.
+
+| Spec requirement | Proven by |
+| --- | --- |
+| A pure tax-report core computes net/VAT/gross per Prague day | `src/lib/domain/tax/report.test.ts` (per-day sums, refund isolation, byTender/byOrderType, inclusive bounds, reconciliation) |
+| A Convex query exposes the tax report scoped by dayKey | `convex/tax.test.ts` (included/excluded/canceled/refund isolation), `convex/tax.ts` |
+| VAT figures use the stored inclusive tax, never re-derived | `src/lib/domain/tax/report.test.ts` (uses stored `tax` even when it would drift), `assertReconciliation` delta |

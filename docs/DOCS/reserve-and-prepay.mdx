@@ -1,0 +1,94 @@
+# Reserve + Prepay
+
+> A guest picks a table, orders ahead, and pays — in one journey. The restaurant
+> gets a confirmed booking and paid order, or nothing. No half-states.
+
+This is the flow that binds three subsystems — **reservation**, **order**, and
+**payment** — into a single guest action. The machine-readable source of truth is
+the OpenSpec requirement set ([`specs/reservation/spec.md`](../openspec/changes/reserve-and-prepay/specs/reservation/spec.md));
+this page is the human-readable projection of the same truth.
+
+## The guest's journey
+
+```
+pick date / slot / table / party
+        │
+        ▼
+add dishes to the held order        ← server-priced; the client never names a price
+        │
+        ▼
+pay (card ⋅ Qerko ⋅ cash)           ← PaymentIntent → verified webhook
+        │
+        ├── settles ──→ reservation confirmed  +  order paid   (same transaction)
+        │
+        └── fails  ──→ held reservation released by TTL job     (no half-state)
+```
+
+## The binding is one transaction
+
+The naive sequence — reserve table → create order → take money — leaves three windows
+where a failure strands a half-state (a held table with no money, a paid order with no
+table). Fulala does the binding in **one Convex mutation, one transaction**:
+
+1. **re-check capacity** inside the tx — throw and the whole thing aborts;
+2. write a `held` reservation (not confirmed yet);
+3. write an active `preorder`, cross-linked to the reservation;
+4. return a Stripe `client_secret` for the guest to confirm payment.
+
+Settlement happens later, in the **signature-verified webhook**: `markPaid` flips the
+order to `paid` and, because the order carries a `boundReservationId`, confirms the
+reservation **in the same transaction**. Settlement and confirmation never diverge: a
+paid reservation is always confirmed; a confirmed reservation always has a paid order.
+
+## The ledger tells the story
+
+Each leg writes its own event, so money and table are independently auditable:
+
+| Event        | Written when                                  |
+| ------------ | --------------------------------------------- |
+| `reserved`   | the hold is written (table + order bound)     |
+| `paid`       | the webhook settles the payment               |
+| `confirmed`  | the bound reservation confirms (same tx)      |
+
+On a payment failure the TTL job appends `reservation_released` instead — never a
+confirmation.
+
+## Capacity is shared
+
+A reservation consumes a **table**; the prepaid preorder consumes a **kitchen place**.
+Both draw from one pure module (`src/lib/domain/slots.ts`) so they can never
+double-book. A slot accepts `min(remainingTables, remainingKitchen)` more bookings —
+see [Capacity rules](./capacity.md).
+
+## Tenders
+
+The payment leg is independent of the order type. A reserved eat-in order can be
+settled by **card** (Stripe), **Qerko** (the guest's own app), or **cash** (counter,
+manager+). The kitchen, the board, and the ledger never branch *on* tender — see
+[Tender model](./tender-model.md).
+
+## Failure modes
+
+| What happens                              | What the guest sees                            | What survives |
+| ----------------------------------------- | ---------------------------------------------- | ------------- |
+| Slot fills between pick and submit        | "Just taken — here are the nearest free slots" | nothing (tx aborts) |
+| Payment declined after hold               | "Payment failed, table released"               | nothing (TTL releases) |
+| Held reservation passes the TTL (15 min)  | (the hold quietly expires)                      | capacity returned, `reservation_released` |
+
+## Spec coverage
+
+These are the **exact** titles of the requirements in
+[`specs/reservation/spec.md`](../openspec/changes/reserve-and-prepay/specs/reservation/spec.md)
+and
+[`specs/cross-device-checkout/spec.md`](../openspec/changes/reserve-and-prepay/specs/cross-device-checkout/spec.md)
+— the spec is the source of truth, this table proves each one.
+
+| Spec requirement                                              | Proven by |
+| ------------------------------------------------------------- | --------- |
+| Guest self-service table reservation                          | `reservations.test.ts` |
+| Combined reserve + prepay in one atomic flow                  | `reservations.settle.test.ts` (4.3), `e2e/checkout.test.ts` (5.1) |
+| One capacity truth for preorder and reservation               | `slots.test.ts` (1.2) |
+| Held reservations expire, not linger                          | `reservations.release.test.ts` (2.3) |
+| Calendar schedule is a live projection                        | `slots.test.ts` (1.3), Calendar.svelte |
+| Qerko settles a reserved dine-in order                        | `paymentState.qerko.test.ts` (4.2) |
+| The lifecycle does not branch on surface                      | `cross-device-checkout` spec (5.x) |

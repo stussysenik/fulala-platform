@@ -1,4 +1,5 @@
 import { internalMutation, mutation } from "./_generated/server";
+import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -103,6 +104,106 @@ export const markPaid = internalMutation({
       summary: paidSummary(Math.round(amount / 100), "card"),
       payload: { paymentIntentId, amount, method: "card" },
     });
+
+    // Reserve-and-prepay seam: a paid, reservation-bound order confirms its
+    // holding in the SAME transaction, so settlement and confirmation never
+    // diverge. Runs in this tx (ctx.runMutation internal), so a thrown
+    // confirm rolls the whole settlement back. Unbound orders (every other
+    // path) skip it — boundReservationId is their only marker.
+    if (order.boundReservationId) {
+      await ctx.runMutation(internal.reservations.confirmReservation, {
+        reservationId: order.boundReservationId,
+      });
+    }
+
+    // Receipt is a consequence of payment, never a source of truth — a down
+    // printer must not fail a settled order. Best-effort. Generation
+    // `rc:<paymentIntentId>` mirrors the payment row's reference, so a replayed
+    // webhook finds the job already queued (idempotent).
+    try {
+      await ctx.runMutation(api.print.enqueuePrintJob, {
+        orderId,
+        jobType: "receipt",
+        generation: `rc:${paymentIntentId}`,
+      });
+    } catch {
+      // Recoverable from the board via the re-print affordance (Day 4).
+    }
+  },
+});
+
+/**
+ * Settle an order as paid via Qerko — called only from the signature-verified
+ * `/qerko/callback` route. Mirrors `markPaid` for the Czech dine-in app: the
+ * amount is the stored order total (server-derived), the rail reference is the
+ * idempotency key, and a reservation-bound order confirms its holding in the
+ * same tx. Idempotent: a replayed callback finds its `orderPayments` row and
+ * writes nothing. The tip (if any) is folded into the payment record, not the
+ * order total — revenue reconciliation excludes it.
+ */
+export const markQerkoPaid = internalMutation({
+  args: {
+    orderId: v.id("customerOrders"),
+    reference: v.string(), // Qerko payment id — idempotency key
+    tip: v.optional(v.number()), // minor units; 0 if absent
+  },
+  handler: async (ctx, { orderId, reference, tip }) => {
+    const order = await ctx.db.get(orderId);
+    if (!order) throw new Error("Order not found");
+    if ((await paymentStatusOf(ctx, order)) === "paid") return; // idempotent
+
+    const now = Date.now();
+    const amount = Math.round(order.total * 100); // minor units, parity with card
+    await ctx.db.patch(orderId, {
+      paymentMethod: "qerko",
+      amountPaid: amount,
+      paidAt: now,
+      updatedAt: now,
+    });
+    await recordPayment(ctx, {
+      orderId,
+      tender: "qerko",
+      amount,
+      reference,
+      actor: "webhook",
+      at: now,
+    });
+    if (tip && tip > 0) {
+      await recordPayment(ctx, {
+        orderId,
+        tender: "qerko",
+        amount: tip,
+        reference: `${reference}:tip`,
+        actor: "webhook",
+        at: now,
+      });
+    }
+    await appendLedgerEvent(ctx, {
+      orderId,
+      action: "paid",
+      summary: paidSummary(order.total, "qerko"),
+      payload: { reference, method: "qerko", amount, tip: tip ?? 0 },
+    });
+
+    // Reserve-and-prepay seam (shared with markPaid): a paid, reservation-bound
+    // order confirms its holding in the SAME transaction.
+    if (order.boundReservationId) {
+      await ctx.runMutation(internal.reservations.confirmReservation, {
+        reservationId: order.boundReservationId,
+      });
+    }
+
+    // Receipt is a consequence of payment — best-effort, must not fail
+    // settlement. Generation `rc:<reference>` mirrors the payment row.
+    try {
+      await ctx.runMutation(api.print.enqueuePrintJob, {
+        orderId,
+        jobType: "receipt",
+        generation: `rc:${reference}`,
+      });
+    } catch {
+      // Recoverable from the board via the re-print affordance (Day 4).
+    }
   },
 });
 
@@ -149,6 +250,19 @@ export const markCashPaid = mutation({
       summary: paidSummary(Math.round(order.total), "cash"),
       payload: { method: "cash", amount },
     });
+
+    // Receipt is a consequence of payment — best-effort, must not fail
+    // settlement. Generation `rc:cash:<orderId>` mirrors the payment row's
+    // reference, so a double-tap on the till dedupes to one receipt job.
+    try {
+      await ctx.runMutation(api.print.enqueuePrintJob, {
+        orderId,
+        jobType: "receipt",
+        generation: `rc:cash:${orderId}`,
+      });
+    } catch {
+      // Recoverable from the board via the re-print affordance (Day 4).
+    }
   },
 });
 

@@ -614,6 +614,100 @@ export const resetHolidayPrefs = mutation({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Reservation schedule — the operating hours, slot cadence and per-slot capacity
+// the reserve-and-prepay binding mutation enforces. This is the config shape
+// src/lib/domain/slots.ts (`ScheduleConfig`) reads, stored once here so the
+// guest `/reserve` picker, the staff planner and the binding mutation all book
+// against the SAME hours and capacity — one truth, no second copy.
+// ---------------------------------------------------------------------------
+
+import type { ScheduleConfig } from "../src/lib/domain/slots";
+
+const RESERVATION_SCHEDULE_KEY = "reservation-schedule";
+
+/** Fulala's shipped default service day. Owner-editable via updateReservationSchedule. */
+export const DEFAULT_RESERVATION_SCHEDULE: ScheduleConfig = {
+  open: "11:00",
+  close: "22:00",
+  slotMinutes: 30,
+  closedDates: new Set(),
+  capacity: { kitchen: { maxOrders: 10 }, totalTables: 12 },
+};
+
+/**
+ * The live reservation schedule, from settings, falling back to the shipped
+ * default. The binding mutation and the calendar query both call this, so a
+ * capacity or hours change takes effect everywhere at once. Convex stores the
+ * `closedDates` Set as an array — normalize it back to a Set on read so the
+ * pure core (`slots.ts`) receives exactly the type it expects.
+ */
+export async function getReservationSchedule(ctx: QueryCtx): Promise<ScheduleConfig> {
+  const setting = await ctx.db
+    .query("siteSettings")
+    .withIndex("by_key", (q) => q.eq("key", RESERVATION_SCHEDULE_KEY))
+    .first();
+  const v = setting?.value as Partial<ScheduleConfig> | undefined;
+  if (!v) return DEFAULT_RESERVATION_SCHEDULE;
+  return {
+    open: v.open ?? DEFAULT_RESERVATION_SCHEDULE.open,
+    close: v.close ?? DEFAULT_RESERVATION_SCHEDULE.close,
+    slotMinutes: v.slotMinutes ?? DEFAULT_RESERVATION_SCHEDULE.slotMinutes,
+    closedDates: new Set(Array.isArray(v.closedDates) ? v.closedDates : []),
+    capacity: {
+      kitchen: {
+        maxOrders:
+          v.capacity?.kitchen?.maxOrders ??
+          DEFAULT_RESERVATION_SCHEDULE.capacity.kitchen.maxOrders,
+      },
+      totalTables: v.capacity?.totalTables ?? DEFAULT_RESERVATION_SCHEDULE.capacity.totalTables,
+    },
+  };
+}
+
+export const getReservationScheduleQuery = query({
+  args: {},
+  handler: async (ctx) => getReservationSchedule(ctx),
+});
+
+export const updateReservationSchedule = mutation({
+  args: { token: v.optional(v.string()), schedule: v.any() },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, MANAGER_PLUS);
+    const existing = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", RESERVATION_SCHEDULE_KEY))
+      .first();
+    // Store the Set as an array; getReservationSchedule normalizes it back.
+    const value = { ...args.schedule, closedDates: [...(args.schedule.closedDates ?? [])] };
+    if (existing) {
+      await ctx.db.patch(existing._id, { value, updatedAt: Date.now() });
+      return existing._id;
+    }
+    return await ctx.db.insert("siteSettings", {
+      key: RESERVATION_SCHEDULE_KEY,
+      value,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// How long a `held` reservation may wait for payment before the release job
+// cancels it and returns its capacity. Configurable; shipped default 15 minutes.
+export const DEFAULT_HELD_TTL_MS = 15 * 60 * 1000;
+
+export const getHeldTtlMs = query({
+  args: {},
+  handler: async (ctx) => {
+    const setting = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "held-ttl-ms"))
+      .first();
+    const value = setting?.value;
+    return typeof value === "number" && value > 0 ? value : DEFAULT_HELD_TTL_MS;
+  },
+});
+
 // Reset to default theme
 export const resetTheme = mutation({
   args: { token: v.optional(v.string()) },

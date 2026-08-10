@@ -1,0 +1,90 @@
+# Kitchen Printing
+
+> Paper is a *consequence* of the board, never its source of truth. When an order is
+> submitted the kitchen gets a ticket; when payment settles the guest gets a receipt. Both
+> are snapshotted, idempotent, queued jobs the printer drains — and a down printer never
+> fails the order that triggered it.
+
+Printing sits beside the order spine, not inside it. The order lifecycle, the board, and the
+ledger are the truth; paper is a side effect. That split is what lets a job be retried,
+audited, and re-printed without ever touching an order row.
+
+## The dispatch model
+
+A board event enqueues a job; a cron drainer claims and prints it. The two halves never
+touch each other's state:
+
+```
+submitOrder ──enqueue──▶ queued job ──drain (cron)──▶ printing ──ok──▶ done + ledger
+markPaid    ──enqueue──▶ queued job        │                              │
+                                            └── transport.print ─────────┘
+                                            └── fail ──▶ retry (≤ maxAttempts) → failed
+```
+
+- **Enqueue** is idempotent on a `(orderId, jobType, generation)` key the caller derives from
+  the triggering event — `tk:<dailyNumber>` for a ticket, `rc:<paymentReference>` for a
+  receipt — so a retried submit or a replayed webhook returns the existing job, never a
+  duplicate.
+- **The payload is snapshotted at enqueue time**, so the drainer renders from a frozen
+  picture and never re-reads a mutable order row.
+- **Enqueue is best-effort** (try/catch) around the board events: a failed insert does not
+  fail the submit or the settlement. The board's re-print affordance is the recovery path.
+
+## The queue is safe to drain concurrently
+
+A claim is a single status patch guarded on the prior status (`queued → printing`). Two
+drainers racing the same row serialize on the patch — exactly one observes `queued` and wins,
+the other sees `printing` and moves to the next job. Oldest-`createdAt` first, so the
+longest-waiting ticket prints first. This is the OCC lock that guarantees **one job → one
+print**.
+
+## Retry, then give up
+
+A transport failure does not fail the job — it re-queues it with `attempts + 1` until
+`maxAttempts` (default 3), then marks it terminal `failed`. A `failed` job never
+auto-retrys; recovery is a staff re-print action, which enqueues a fresh, auditable job.
+
+## The printer is a seam, no hardware required
+
+`PrinterTransport` has three realizations:
+
+| Transport       | When                                  | Behavior                                   |
+| --------------- | ------------------------------------- | ------------------------------------------ |
+| `NoopTransport` | default (no `PRINTER_URL`)            | does nothing — jobs still reach `done`     |
+| `EscPosTransport` | `PRINTER_URL` set                   | TCP raw ESC/POS; throws at startup if absent |
+| re-print        | staff taps the board control          | enqueues a new generation                  |
+
+With no printer configured, a drained job still transitions `queued → printing → done` and
+the `printed` ledger event is still recorded — only the physical paper is absent. Print is
+**absent, not broken**.
+
+## The ledger records what was actually printed
+
+A `printed` event is appended only on the terminal `done`, carrying the `jobType` and
+generation — so "did the kitchen get the ticket" is auditable and queryable independently of
+the printer. A never-drained or still-queued job has no `printed` event, which is correct:
+the ledger records what was printed, not what was requested. Printing never mutates order
+status or board stage.
+
+## Recovering a paper miss
+
+Each board ticket shows the latest ticket/receipt print status and a re-print control.
+Re-print enqueues a **fresh generation** (a distinct, auditable job), never a silent
+duplicate of the last. Gated KITCHEN_PLUS: re-printing a ticket is a kitchen action.
+
+## Spec coverage
+
+These are the **exact** titles of the requirements in
+[`specs/printing/spec.md`](../openspec/changes/kitchen-printing/specs/printing/spec.md)
+— the spec is the source of truth, this table proves each one.
+
+| Spec requirement                                              | Proven by |
+| ------------------------------------------------------------- | --------- |
+| A kitchen ticket prints when an order hits the board          | `print.test.ts`, `render.test.ts` |
+| A receipt prints when payment settles                         | `print.test.ts` |
+| The queue is fairly claimed — no double-print                 | `queue.test.ts`, `print.test.ts` |
+| Failed prints retry, then give up — they do not loop forever   | `queue.test.ts`, `print.test.ts` |
+| Rendering is pure, width-parameterized, and alignment-correct | `render.test.ts` |
+| An unconfigured printer is absent, not broken                 | `printDrain.ts` (NoopTransport default) |
+| A successful print is a ledger event                          | `print.test.ts` |
+| A paper miss is recoverable from the board                    | `+page.svelte` board affordance, `print.test.ts` |

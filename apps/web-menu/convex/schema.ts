@@ -256,7 +256,7 @@ export default defineSchema({
     // `cash`. `payContext` records whether the bill is owned by the customer's
     // phone (qr) or the staff counter — drives which pay UI is offered.
     paymentMethod: v.optional(
-      v.union(v.literal("card"), v.literal("cash"), v.literal("pending"))
+      v.union(v.literal("card"), v.literal("qerko"), v.literal("cash"), v.literal("pending"))
     ),
     payContext: v.optional(v.union(v.literal("qr"), v.literal("counter"))),
     paymentIntentId: v.optional(v.string()),
@@ -293,6 +293,12 @@ export default defineSchema({
     })),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
+    // Reserve-and-prepay binding. When an order is placed through the combined
+    // reserve+prepay journey, it is written bound to a `held` reservation; the
+    // settlement webhook confirms the reservation and the two ids cross-link.
+    // Null for every other order type/path. A reservation id here means the
+    // order's table capacity was committed in the binding mutation.
+    boundReservationId: v.optional(v.id("reservations")),
   })
     .index("by_session", ["sessionId"])
     .index("by_status", ["status", "createdAt"])
@@ -316,6 +322,40 @@ export default defineSchema({
   })
     .index("by_order", ["orderId"])
     .index("by_reference", ["reference"]),
+
+  // ============ KITCHEN PRINTING — the dispatch half of the board ============
+  // A print job is a *request to produce a side effect* (paper) and a record that the
+  // request was attempted. Printing never mutates order status or stage — the order,
+  // board, and ledger are the truth; paper is a consequence. Jobs are oldest-first by
+  // `createdAt`; a drainer claims the next `queued` job by atomically transitioning it
+  // to `printing` (the status patch is the mutex — concurrent claims serialize on it).
+  // Idempotent on (orderId, jobType, generation): a retried submit sees the job already
+  // there and returns it. A successful job appends exactly one `printed` ledger event.
+  printJobs: defineTable({
+    orderId: v.id("customerOrders"),
+    jobType: v.union(v.literal("kitchen_ticket"), v.literal("receipt")),
+    // Idempotency token derived from the triggering event (submit dailyNumber, ledger
+    // seq, or re-print timestamp). Same (orderId, jobType, generation) → same job.
+    generation: v.string(),
+    status: v.union(
+      v.literal("queued"),
+      v.literal("printing"),
+      v.literal("done"),
+      v.literal("failed")
+    ),
+    attempts: v.number(),
+    maxAttempts: v.number(),
+    // Snapshot of the printable shape at enqueue time (kitchen ticket row shape /
+    // receipt shape), so rendering never re-reads a mutable order.
+    payload: v.any(),
+    error: v.optional(v.string()),
+    claimedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_status_created", ["status", "createdAt"])
+    .index("by_order", ["orderId"])
+    .index("by_generation", ["orderId", "jobType", "generation"]),
 
   // Atomic per-day order-number counters. One doc per (dayKey, channel); `next`
   // is the number the NEXT submit will claim. Concurrent submits patch the SAME
@@ -342,7 +382,11 @@ export default defineSchema({
       v.literal("paid"),
       v.literal("refunded"),
       v.literal("cancelled"),
-      v.literal("completed")
+      v.literal("completed"),
+      v.literal("reserved"),
+      v.literal("confirmed"),
+      v.literal("reservation_released"),
+      v.literal("printed")
     ),
     summary: v.string(),             // "Added 2× Beef Noodles"
     payload: v.any(),                // structured snapshot/delta for the action
@@ -465,6 +509,84 @@ export default defineSchema({
     totalDurationMs: v.number(),
     peakHour: v.optional(v.number()),
   }).index("by_date_type", ["date", "displayType"]),
+
+  // ============ ENGINEERING TICKETING — restaurant work tracking ─────────────
+  // A ticket is a unit of work (repair, deep-clean, stock count, complaint). Its
+  // current state lives here; its history lives in `ticketEvents` (below). The board is a
+  // read of these tables — never a second source. Atlassian-style, but small: a clean
+  // status workflow, append-only provenance, role-gated mutations (see convex/tickets.ts).
+  tickets: defineTable({
+    title: v.string(),
+    description: v.string(),
+    status: v.union(
+      v.literal("open"),
+      v.literal("in_progress"),
+      v.literal("done"),
+      v.literal("blocked"),
+      v.literal("cancelled"),
+    ),
+    priority: v.union(
+      v.literal("low"),
+      v.literal("medium"),
+      v.literal("high"),
+      v.literal("urgent"),
+    ),
+    area: v.union(
+      v.literal("kitchen"),
+      v.literal("front_of_house"),
+      v.literal("bar"),
+      v.literal("delivery"),
+      v.literal("maintenance"),
+      v.literal("admin"),
+    ),
+    assignee: v.optional(v.id("adminUsers")),
+    reporter: v.id("adminUsers"),
+    orderId: v.optional(v.id("customerOrders")),
+    dueAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_status", ["status", "createdAt"])
+    .index("by_assignee", ["assignee", "createdAt"])
+    .index("by_area", ["area", "createdAt"]),
+
+  // Append-only provenance for tickets — the same hash-chained model as `orderLedger`.
+  // One row per change (created/status_changed/assigned/commented/edited): who, what, the
+  // before/after, when. `seq` is per-ticket; `hash` = sha256(canonical(core)) embedding
+  // `prevHash`, so editing any earlier event breaks every hash after it. Never updated or
+  // deleted — a ticket's full timeline is reconstructable from these rows.
+  ticketEvents: defineTable({
+    ticketId: v.id("tickets"),
+    seq: v.number(),                 // per-ticket, monotonic, 1-based
+    type: v.union(
+      v.literal("created"),
+      v.literal("status_changed"),
+      v.literal("assigned"),
+      v.literal("commented"),
+      v.literal("edited"),
+    ),
+    actor: v.string(),               // adminUser id (resolved from the token)
+    summary: v.string(),             // human timeline line
+    fromStatus: v.optional(v.union(
+      v.literal("open"),
+      v.literal("in_progress"),
+      v.literal("done"),
+      v.literal("blocked"),
+      v.literal("cancelled"),
+    )),
+    toStatus: v.optional(v.union(
+      v.literal("open"),
+      v.literal("in_progress"),
+      v.literal("done"),
+      v.literal("blocked"),
+      v.literal("cancelled"),
+    )),
+    comment: v.optional(v.string()),
+    changes: v.optional(v.any()),    // {assignedTo?, priority?, area?, dueAt?}
+    prevHash: v.string(),            // hash of the ticket's previous event (genesis for seq 1)
+    hash: v.string(),                // sha256(canonical(core))
+    at: v.number(),
+  }).index("by_ticket", ["ticketId", "seq"]),
 
   // ============ COMMERCE / SEATING (Milestone B) ============
 
@@ -602,6 +724,7 @@ export default defineSchema({
     eventType: v.optional(v.string()),
     status: v.union(
       v.literal("pending"),
+      v.literal("held"),
       v.literal("confirmed"),
       v.literal("seated"),
       v.literal("completed"),
@@ -613,11 +736,30 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
     confirmedAt: v.optional(v.number()),
+    // Reserve-and-prepay. `held` reservations are time-boxed: `heldAt` is when
+    // the hold was placed, and the TTL job cancels any `held` row whose
+    // `heldAt + window` has passed. Null for every other status/path.
+    heldAt: v.optional(v.number()),
+    boundOrderId: v.optional(v.id("customerOrders")),
   })
     .index("by_date", ["date", "timeSlot"])
     .index("by_table", ["tableId", "date"])
     .index("by_status", ["status", "date"])
     .index("by_phone", ["phone"]),
+
+  // Reserve-and-prepay capacity: one contended row per [date, timeSlot]. The
+  // binding mutation reads `count`, re-checks it against the schedule's
+  // capacity, and patches `count + 1` all inside one transaction — so two
+  // guests racing for the last table serialize on this row and exactly one
+  // wins (the other re-reads the now-full count and throws). Mirrors the
+  // `orderCounters` / `ledgerHead` OCC pattern. A row is created lazily on the
+  // first claim for its slot; released holds and TTL jobs decrement it.
+  slotCapacity: defineTable({
+    date: v.string(), // "2026-01-21"
+    timeSlot: v.string(), // "18:00"
+    count: v.number(), // committed tables for this slot (held + confirmed + seated)
+  })
+    .index("by_slot", ["date", "timeSlot"]),
 
   // web-site admin staff accounts (separate from web-menu's admin auth).
   adminUsers: defineTable({

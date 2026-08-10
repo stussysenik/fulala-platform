@@ -19,7 +19,15 @@
 
 export const GENESIS_HASH = '0'.repeat(64);
 
-/** The lifecycle moments worth recording — the readable story of one order. */
+/**
+ * The lifecycle moments worth recording — the readable story of one order.
+ *
+ * `reserved` / `confirmed` / `reservation_released` are the reserve-and-prepay
+ * events. They ride the SAME chain as the money events so the table and the
+ * payment are independently auditable in one timeline — the fold never
+ * conflates "the table was held" with "the money moved", but the hash chain
+ * proves neither was silently rewritten.
+ */
 export type LedgerAction =
 	| 'created'
 	| 'item_added'
@@ -28,7 +36,11 @@ export type LedgerAction =
 	| 'paid'
 	| 'refunded'
 	| 'cancelled'
-	| 'completed';
+	| 'completed'
+	| 'reserved'
+	| 'confirmed'
+	| 'reservation_released'
+	| 'printed';
 
 /** Kitchen stages an order passes through (mirrors `kdsStatus`). */
 export type KitchenStage = 'preparing' | 'ready' | 'served';
@@ -154,4 +166,21 @@ export function cancelledSummary(reason: string): string {
 /** "Refunded 348 Kč — wrong order" — `amountKc` is whole-crown units. */
 export function refundedSummary(amountKc: number, reason: string): string {
 	return `Refunded ${amountKc.toLocaleString('cs-CZ')} Kč — ${reason}`;
+}
+
+// ── Reserve-and-prepay timeline lines — ride the same chain as money events ──
+
+/** "Table held — 2026-08-10 18:30" — a reserve-and-prepay hold is placed. */
+export function reservedSummary(slot: { date: string; time: string }): string {
+	return `Table held — ${slot.date} ${slot.time}`;
+}
+
+/** "Reservation confirmed — 2026-08-10 18:30" — payment settled the booking. */
+export function confirmedSummary(slot: { date: string; time: string }): string {
+	return `Reservation confirmed — ${slot.date} ${slot.time}`;
+}
+
+/** "Reservation released — 2026-08-10 18:30" — held past TTL with no payment. */
+export function releasedSummary(slot: { date: string; time: string }): string {
+	return `Reservation released — ${slot.date} ${slot.time}`;
 }

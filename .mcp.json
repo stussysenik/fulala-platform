@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "brave-search": {
+      "command": "/Users/s3nik/.npm-global/bin/mcp-server-brave-search",
+      "args": [],
+      "env": {
+        "BRAVE_API_KEY": ""
+      }
+    },
+    "tavily": {
+      "command": "/Users/s3nik/.npm-global/bin/tavily-mcp",
+      "args": [],
+      "env": {
+        "TAVILY_API_KEY": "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"
+      }
+    },
+    "exa": {
+      "command": "/Users/s3nik/.npm-global/bin/exa-mcp",
+      "args": [],
+      "env": {
+        "EXA_API_KEY": ""
+      }
+    }
+  }
+}

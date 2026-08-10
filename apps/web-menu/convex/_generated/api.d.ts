@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as _test_fakeDb from "../_test/fakeDb.js";
 import type * as analytics from "../analytics.js";
 import type * as archive from "../archive.js";
 import type * as auth from "../auth.js";
@@ -24,6 +25,7 @@ import type * as layouts from "../layouts.js";
 import type * as lib_capacity from "../lib/capacity.js";
 import type * as lib_ids from "../lib/ids.js";
 import type * as lib_payments from "../lib/payments.js";
+import type * as lib_qerko from "../lib/qerko.js";
 import type * as media from "../media.js";
 import type * as menu from "../menu.js";
 import type * as migrations from "../migrations.js";
@@ -32,6 +34,9 @@ import type * as orderLedger from "../orderLedger.js";
 import type * as orders from "../orders.js";
 import type * as paymentState from "../paymentState.js";
 import type * as payments from "../payments.js";
+import type * as print from "../print.js";
+import type * as printDrain from "../printDrain.js";
+import type * as qerko from "../qerko.js";
 import type * as qrCodes from "../qrCodes.js";
 import type * as reservations from "../reservations.js";
 import type * as screenRegistry from "../screenRegistry.js";
@@ -41,6 +46,8 @@ import type * as settings from "../settings.js";
 import type * as story from "../story.js";
 import type * as sync from "../sync.js";
 import type * as tables from "../tables.js";
+import type * as tax from "../tax.js";
+import type * as tickets from "../tickets.js";
 
 import type {
   ApiFromModules,
@@ -49,6 +56,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "_test/fakeDb": typeof _test_fakeDb;
   analytics: typeof analytics;
   archive: typeof archive;
   auth: typeof auth;
@@ -65,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   "lib/capacity": typeof lib_capacity;
   "lib/ids": typeof lib_ids;
   "lib/payments": typeof lib_payments;
+  "lib/qerko": typeof lib_qerko;
   media: typeof media;
   menu: typeof menu;
   migrations: typeof migrations;
@@ -73,6 +82,9 @@ declare const fullApi: ApiFromModules<{
   orders: typeof orders;
   paymentState: typeof paymentState;
   payments: typeof payments;
+  print: typeof print;
+  printDrain: typeof printDrain;
+  qerko: typeof qerko;
   qrCodes: typeof qrCodes;
   reservations: typeof reservations;
   screenRegistry: typeof screenRegistry;
@@ -82,6 +94,8 @@ declare const fullApi: ApiFromModules<{
   story: typeof story;
   sync: typeof sync;
   tables: typeof tables;
+  tax: typeof tax;
+  tickets: typeof tickets;
 }>;
 
 /**

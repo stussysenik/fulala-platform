@@ -1,0 +1,47 @@
+# Close-of-Day Reconciliation
+
+> At close of day the books must tie: every order's money matches its settlement rows,
+> every paid order is on the ledger, and nothing is half-settled. The fold is computed,
+> never stored — so it can't drift from the money.
+
+## The principle: status is a fold
+
+An order has no payment *flag*. Its `paymentStatus` is derived by folding the
+`orderPayments` rows against the order total (`paymentStatusOf`). Reconciliation
+therefore reads the rows that represent money that actually moved — see
+[Tender model](./tender-model.md).
+
+## What ties at close of day
+
+- **Every paid order has ≥1 positive settlement row** summing to its total (card/qerko)
+  **or** a `cash:${orderId}` row (counter).
+- **Every settlement row references a real order** and a real rail event (Stripe
+  `payment_intent` id, Qerko reference, or cash marker).
+- **The ledger is a complete, hash-chained story** for each order — `created → … → paid`
+  (or `cancelled` / `reservation_released`); the `ledgerHead` hash seals the chain.
+- **No order is `paid` without a matching row**, and no row exists without a paid
+  order. The two cannot diverge because one is computed from the other.
+
+## Refunds
+
+Money going back is a **signed** (negative) row against the same order. The fold reads
+the sign and reports `refunded`; nothing has to remember a flag. A refund is finalized
+by the idempotent `markRefunded`, idempotency-keyed on the Stripe refund id.
+
+## Where the numbers live
+
+| Concern                  | Source                                                  |
+| ------------------------ | ------------------------------------------------------- |
+| order totals             | server-priced lines, VAT-inclusive (`ACTIVE_VAT_CONFIG`) |
+| money that moved         | `orderPayments` (one row per settlement; negative = refund) |
+| payment status           | derived fold (`paymentStatusOf`) — not a stored column  |
+| audit trail              | `orderLedger`, hash-chained via `ledgerHead`            |
+| capacity commitments     | `slotCapacity` + `reservations` (one truth — see [Capacity](./capacity.md)) |
+
+## What would need building
+
+Today the data model and the settlement/ledger seams that make reconciliation
+*possible* are in place (payment rows, the fold, the chained ledger). The close-of-day
+**report** surface — a page that renders the tied totals, flags breaks, and exports for
+the accountant — is a read projection over these existing tables and does not require a
+new source of truth.

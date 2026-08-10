@@ -325,6 +325,14 @@ export const seedMenu = mutation({
       updatedAt: now,
     });
 
+    // A fresh restaurant opens with ordering live; the flag defaults to false
+    // only when the row is absent (the "coming soon" state), never when seeded.
+    await ctx.db.insert("siteSettings", {
+      key: "ordering-enabled",
+      value: true,
+      updatedAt: now,
+    });
+
     return {
       message: "Database seeded with Fulala menu",
       categories: categories.length,
@@ -664,5 +672,29 @@ export const assignPrintWindowImages = mutation({
       }
     }
     return result;
+  },
+});
+
+// One-time: open ordering on an already-seeded database. The flag defaults to
+// false when absent; seed now inserts it, but existing environments need this.
+// Safe to run repeatedly — it only flips the flag to true.
+export const enableOrdering = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "ordering-enabled"))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, { value: true, updatedAt: Date.now() });
+    } else {
+      await ctx.db.insert("siteSettings", {
+        key: "ordering-enabled",
+        value: true,
+        updatedAt: Date.now(),
+      });
+    }
+    return { orderingEnabled: true };
   },
 });

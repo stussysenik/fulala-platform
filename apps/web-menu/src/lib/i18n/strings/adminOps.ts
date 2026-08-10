@@ -100,6 +100,13 @@ export const adminOps = {
     aoBtnCash: "Mark cash paid",
     aoBtnRefund: "Refund",
     aoRefundReason: "Refund reason?",
+    // Print affordance on the board ticket — status chip + re-print control.
+    aoPrintNone: "no print yet",
+    aoPrintQueued: "printing…",
+    aoPrintDone: "printed ✓",
+    aoPrintFailed: "print failed",
+    aoBtnReprintTicket: "Re-print ticket",
+    aoBtnReprintReceipt: "Re-print receipt",
 
     // --- Order entry (admin/order-entry/+page.svelte) ---
     aoEntryDocTitle: "New Order · Fulala",
@@ -250,6 +257,13 @@ export const adminOps = {
     aoBtnCash: "Platba hotově",
     aoBtnRefund: "Vrátit platbu",
     aoRefundReason: "Důvod vrácení?",
+    // Print affordance on the board ticket — status chip + re-print control.
+    aoPrintNone: "tisk nevyřízen",
+    aoPrintQueued: "tiskne se…",
+    aoPrintDone: "vytištěno ✓",
+    aoPrintFailed: "tisk selhal",
+    aoBtnReprintTicket: "Tisknout lístek",
+    aoBtnReprintReceipt: "Tisknout účtenku",
 
     // --- Order entry (admin/order-entry/+page.svelte) ---
     aoEntryDocTitle: "Nová objednávka · Fulala",

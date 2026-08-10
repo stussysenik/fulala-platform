@@ -51,7 +51,11 @@
 
 			{#if $localCart.length === 0}
 				<div class="cart-empty">
-					<div class="empty-icon">🛒</div>
+					<svg class="empty-icon" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.2 6h13.4" />
+					<circle cx="9" cy="20" r="1.5" />
+					<circle cx="18" cy="20" r="1.5" />
+				</svg>
 					<p>{$t.orderEmpty}</p>
 					<p class="empty-hint">{$t.orderEmptyHint}</p>
 				</div>
@@ -108,7 +112,9 @@
 									on:click={() => removeFromCart(index)}
 									aria-label="Remove item"
 								>
-									🗑️
+									<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13" />
+									</svg>
 								</button>
 							</div>
 						</div>
@@ -179,7 +185,11 @@
 		on:click={() => dispatch('close')}
 		aria-label="Open cart with {$cartItemCount} items"
 	>
-		<span class="cart-icon">🛒</span>
+		<svg class="cart-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.2 6h13.4" />
+			<circle cx="9" cy="20" r="1.5" />
+			<circle cx="18" cy="20" r="1.5" />
+		</svg>
 		<span class="cart-count">{$cartItemCount}</span>
 		<span class="cart-total"><PriceDisplay price={$cartTotal} /></span>
 	</button>
@@ -268,9 +278,9 @@
 	}
 
 	.empty-icon {
-		font-size: 48px;
 		margin-bottom: var(--space-3, 0.75rem);
-		opacity: 0.5;
+		opacity: 0.4;
+		color: var(--color-text-muted, #999);
 	}
 
 	.cart-empty p {
@@ -403,14 +413,19 @@
 	.remove-btn {
 		border: none;
 		background: transparent;
-		font-size: 16px;
 		cursor: pointer;
+		padding: 4px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--color-text-muted, #999);
 		opacity: 0.6;
-		transition: opacity 0.15s ease;
+		transition: opacity 0.15s ease, color 0.15s ease;
 	}
 
 	.remove-btn:hover {
 		opacity: 1;
+		color: var(--color-unavailable, #dc2626);
 	}
 
 	.cart-summary {
@@ -579,7 +594,7 @@
 	}
 
 	.cart-icon {
-		font-size: 20px;
+		flex-shrink: 0;
 	}
 
 	.cart-count {

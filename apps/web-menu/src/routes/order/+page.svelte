@@ -333,7 +333,11 @@
 			{/if}
 
 			<button class="cart-btn" on:click={toggleCart} aria-label={$t.orderOpenCart}>
-				<span class="cart-icon">🛒</span>
+				<svg class="cart-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.2 6h13.4" />
+					<circle cx="9" cy="20" r="1.5" />
+					<circle cx="18" cy="20" r="1.5" />
+				</svg>
 				{#if $cartItemCount > 0}
 					<span class="cart-badge">{$cartItemCount}</span>
 				{/if}
@@ -368,7 +372,11 @@
 	<!-- Floating cart summary -->
 	{#if $cartItemCount > 0 && !showCart}
 		<button class="cart-fab" on:click={toggleCart}>
-			<span class="fab-icon">🛒</span>
+			<svg class="fab-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.2 6h13.4" />
+				<circle cx="9" cy="20" r="1.5" />
+				<circle cx="18" cy="20" r="1.5" />
+			</svg>
 			<span class="fab-count">{$cartItemCount}</span>
 			<span class="fab-divider"></span>
 			<span class="fab-total">
@@ -472,11 +480,13 @@
 	}
 
 	.logo {
-		font-size: var(--text-xl, 1.25rem);
-		font-weight: 900;
-		letter-spacing: 2px;
+		font-family: var(--font-headline, Georgia, serif);
+		font-size: 1.5rem;
+		font-weight: 600;
+		letter-spacing: 0.18em;
 		color: var(--color-text, #1a1a1a);
 		text-decoration: none;
+		line-height: 1;
 	}
 
 	.order-badge {
@@ -528,7 +538,6 @@
 		border: none;
 		background: rgba(0, 0, 0, 0.05);
 		border-radius: 50%;
-		font-size: 20px;
 		cursor: pointer;
 		display: flex;
 		align-items: center;
@@ -660,7 +669,7 @@
 	}
 
 	.fab-icon {
-		font-size: 24px;
+		flex-shrink: 0;
 	}
 
 	.fab-count {

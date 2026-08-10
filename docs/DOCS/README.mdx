@@ -1,0 +1,31 @@
+# Fulala — Product Docs
+
+> Human-readable projection of the OpenSpec requirements. **Every requirement in the
+> spec has a page here; nothing is documented here that is not in the spec.** When the
+> spec changes, these pages are regenerated/checked — not hand-edited into
+> disagreement. Machine-readable source of truth lives in
+> [`openspec/`](../openspec/); this tree is for a product person or a restaurant owner,
+> in the direct, example-led style of Stripe's docs and Ruby's guides.
+
+## The model
+
+- [Order Model](./order-model.mdx) — the four types, one lifecycle, server pricing, the ledger, the board.
+- [Tender Model](./tender-model.mdx) — card / Qerko / cash; payment status as a fold; the reserve+prepay seam.
+- [Capacity Rules](./capacity.mdx) — shared table + kitchen capacity; the live calendar projection.
+
+## The flows
+
+- [Reserve + Prepay](./reserve-and-prepay.mdx) — bind table + order + payment in one atomic journey.
+- [Cross-Device Checkout](./cross-device-checkout.mdx) — domain flow proven once; surface verified per form factor.
+- [Close-of-Day Reconciliation](./reconciliation.mdx) — how the books tie at close of day.
+
+## Operations
+
+- [Day Schedule](./day-schedule.mdx) — the calendar schedule and the day-plan runbook for owners.
+
+## How to read these
+
+Each page opens with a one-paragraph mental model, names the machine-readable source
+files, and ends (where it covers a spec requirement set) with a **spec coverage**
+table mapping the requirement to the test that proves it. Cross-references between
+pages are links, not prose restatements.

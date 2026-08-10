@@ -38,6 +38,52 @@ export function pragueDayKey(now: number = Date.now()): string {
   }).format(new Date(now));
 }
 
+/**
+ * A slot's start as a UTC instant, interpreting `date` ("YYYY-MM-DD") + `time`
+ * ("HH:mm") as Europe/Prague *wall-clock* time. The bound preorder's `dueAt`
+ * uses this so the kitchen board and the capacity query agree on which slot an
+ * order belongs to. DST-safe: the offset is solved against itself (one
+ * refinement closes the gap on the rare clock-change boundary).
+ *
+ * Only called from mutations/actions — like `pragueDayKey` it relies on
+ * `Intl` and must not run inside a deterministic query.
+ */
+export function slotDueAtMs(date: string, time: string): number {
+	const [y, m, d] = date.split("-").map(Number);
+	const [hh, mm] = time.split(":").map(Number);
+	const wallAsUtc = Date.UTC(y, m - 1, d, hh, mm, 0);
+	let instant = wallAsUtc;
+	for (let i = 0; i < 2; i++) {
+		instant = wallAsUtc - pragueOffsetMs(instant);
+	}
+	return instant;
+}
+
+/** How far Europe/Prague wall-clock is ahead of UTC at instant `at` (ms). */
+function pragueOffsetMs(at: number): number {
+	const parts = new Intl.DateTimeFormat("en-US", {
+		timeZone: "Europe/Prague",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+		hour12: false,
+	}).formatToParts(new Date(at));
+	const value = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+	return (
+		Date.UTC(
+			value("year"),
+			value("month") - 1,
+			value("day"),
+			value("hour"),
+			value("minute"),
+			value("second"),
+		) - at
+	);
+}
+
 /** Hour-of-day (0–23) in Europe/Prague — the bucket for serving-trends by hour. */
 export function pragueHour(now: number): number {
   const hh = new Intl.DateTimeFormat("en-GB", {

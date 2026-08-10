@@ -1,0 +1,66 @@
+# Day Schedule & Runbook
+
+> The restaurant day runs on a calendar of slots. Guests pick a slot to reserve or
+> prepay; the kitchen works the board in `dueAt` order; at close the books tie.
+> This page is the owner's runbook — the *mechanism* behind the
+> [Capacity Rules](./capacity.mdx).
+
+## The calendar schedule
+
+A **slot** is a (date, time) the restaurant trades in. Availability per slot is live:
+
+```
+remainingTables  = totalTables  − reservations committed to the slot
+remainingKitchen = maxOrders    − prepaid preorders committed to the slot
+offerable        = min(remainingTables, remainingKitchen)
+```
+
+The calendar is a **projection** — derived on read, never stored — so the guest's
+picker and the staff planner always agree. Closed days and slots outside trading hours
+are not offered; a full slot shows the reason (no tables / kitchen at capacity).
+
+Configure trading hours, slot step (e.g. 30 min), `totalTables`, `kitchen.maxOrders`,
+and the held-reservation TTL in the admin settings.
+
+## The day-plan runbook
+
+### Open (morning)
+
+- [ ] Kitchen opens the board (`/admin/board`) — verify it's empty / yesterday's
+  tickets are cleared.
+- [ ] Confirm today's menu: every dish that's `isAvailable` is one you can sell.
+  (`assertCapacity` refuses a switched-off item at order time — but don't make the
+  guest find out then.)
+- [ ] Check reservations for the first slot: a `confirmed` booking has a paid order
+  bound to it (`reserve → prepay` happy path). A `held` booking past its TTL should
+  already have been released by the cron — if not, investigate.
+
+### Service (the shift)
+
+- The kitchen works the board **in `dueAt` order**, not arrival order. A preorder for
+  18:30 sits off the board until its lead window, then joins the queue. Dine-in
+  tickets fire immediately.
+- A guest who reserved + prepaid walks in: the reservation is `confirmed`, the order
+  `paid`, the ticket already (or soon) on the board. Seat them; the kitchen handles
+  the rest.
+- Walk-up dine-in: scan → order → pay at table (card/Qerko) or at the counter (cash,
+  manager+). Settled tickets show the payment badge on the board.
+
+### Close of day
+
+- [ ] Reconcile — see [Close-of-Day Reconiation](./reconciliation.mdx):
+  every paid order's money matches its settlement rows; the ledger is a complete,
+  chained story per order.
+- [ ] Confirm no `held` reservations linger (the TTL job should have released them;
+  anything still `held` past window is a failed payment to chase).
+- [ ] Verify refunds are signed rows on the matching orders, finalized by
+  `markRefunded`.
+
+## Failures and what to do
+
+| Symptom                                           | Likely cause                                        | Action |
+| ------------------------------------------------- | --------------------------------------------------- | ------ |
+| Slot refuses a booking though tables look free    | kitchen capacity full (paid preorders count against it) | check orders for the slot; it's a real constraint, not a bug |
+| Held reservation past TTL not released            | cron job down / not wired                           | verify `crons.interval` for `releaseExpiredReservations` |
+| Paid order not on the board                       | unpaid prepaid type is held until money lands       | dine-in should appear immediately; if not, check status |
+| Ledger shows no `paid` event for a settled order  | webhook didn't land / wrong tender path             | reconcile against the rail (Stripe/Qerko) event |

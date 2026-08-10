@@ -1,0 +1,64 @@
+# Cross-Device Checkout
+
+> The QR→order→pay domain is shared; the *surface* is an adapter. The system proves the
+> **domain flow once** (one truth) and the **surface states per form factor**.
+
+Machine-readable source: the capability spec is
+[`specs/cross-device-checkout/spec.md`](../openspec/changes/reserve-and-prepay/specs/cross-device-checkout/spec.md);
+the harness is
+[`e2e/checkout.test.ts`](../../apps/web-menu/e2e/checkout.test.ts).
+
+## Domain flow (proven once)
+
+The public order graph, driven end-to-end through the **real** Convex handlers with a
+recording fake db — deterministic, runs in CI (`pnpm test:unit`):
+
+```
+resolve QR (table token) → createOrder → addItemToOrder → submitOrder
+        → createPaymentIntent (Node runtime; Stripe net — not unit-runnable)
+        → settle via signature-verified webhook → markPaid
+        → assert: paid, exactly-one "paid" event, board emits the ticket
+```
+
+Settlement is the single source of truth for "paid"; the harness drives the real
+`markPaid._handler` (the function the webhook calls). Idempotency is proven red-first:
+replaying the same webhook writes no duplicate payment row and no duplicate `paid`
+event.
+
+## Per form factor (the surface)
+
+The same journey is verified on the devices a guest actually uses. These are visual /
+browser checks — the user's instrument (Playwright), not the unit harness:
+
+| Form factor | Width  | What's checked                                            |
+| ----------- | ------ | --------------------------------------------------------- |
+| phone       | 320–428px | QR scan → wallet/card → paid; tracker updates in real time |
+| tablet      | 768px  | every state transition + string matches the phone flow    |
+| desktop     | 1440px | no layout overflow or hidden control blocks the pay step   |
+
+A defect that appears on one form factor is a defect, not an edge case. Refusals render
+in the guest's language with the actionable next step on **every** surface — no raw
+error, no stuck loading state.
+
+## Speed
+
+"Fast" is measured, not asserted by feel:
+
+- **first feedback is immediate** — processing state within one render frame of tapping
+  pay (optimistic UI; the Stripe confirm runs in parallel, not after the render);
+- **time-to-paid is bounded** — tap-to-`paid` under a documented budget, checked by the
+  harness against the live Stripe round-trip.
+
+## Device surface map
+
+Today the adapter is **Svelte** (`/t/[table]`, `/reserve`); the Expo guest shell (when
+built) is a second adapter over the **same** domain. The lifecycle does not branch on
+surface — see [Order Model](./order-model.md).
+
+## Spec coverage
+
+| Spec requirement                                           | Proven by |
+| ---------------------------------------------------------- | --------- |
+| QR→order→checkout proven end-to-end against the real backend | `e2e/checkout.test.ts` (5.1); idempotency (5.2) |
+| Checkout verified on every guest form factor               | Playwright (phone/tablet/desktop) — user's instrument; see [Cross-Device Checkout](#per-form-factor) |
+| Checkout is fast                                           | time-to-paid harness (5.4) + optimistic first-feedback |

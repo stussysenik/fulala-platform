@@ -1,0 +1,61 @@
+# Capacity Rules
+
+> A reservation takes a **table**. A prepaid preorder takes a **kitchen place**. Both
+> draw from one pure module, so they can never together exceed what the restaurant
+> can serve.
+
+Machine-readable source: the capacity core is
+[`src/lib/domain/slots.ts`](../../apps/web-menu/src/lib/domain/slots.ts) (pure, no
+Convex); the reservation-side query is
+[`convex/reservations.ts`](../../apps/web-menu/convex/reservations.ts); tests in
+[`convex/slots.test.ts`](../../apps/web-menu/convex/slots.test.ts).
+
+## Two finite things per slot
+
+```
+remainingTables(slot)  = totalTables  − committedReservations(slot)
+remainingKitchen(slot) = maxOrders    − committedOrders(slot)
+```
+
+A slot accepts **`min(remainingTables, remainingKitchen)`** more bookings. When
+either dimension is full, the slot is refused **naming which constraint bound** — so
+the guest sees "No tables left" or "Kitchen at capacity", never a generic error.
+
+The defaults (configurable per restaurant): `totalTables = 12`, `kitchen.maxOrders = 10`.
+
+## One truth, many readers
+
+The **same** pure function answers every capacity question:
+
+- the `/reserve` picker (what to offer a guest),
+- the binding mutation (re-check inside the transaction),
+- the staff planner,
+- `getAvailability` (the live read the calendar projects from).
+
+There is no second capacity implementation. A preorder and a reservation run the
+**same** check, so they cannot double-book.
+
+## The calendar is a projection
+
+There is no `calendar` table to drift. `calendarForRange` derives availability on
+read from slots + committed orders + committed reservations. The guest's picker and
+the staff planner render the **same** output — they cannot disagree.
+
+Reason priority when a slot can't be booked: **closed day** → **no tables** →
+**kitchen at capacity**. Disabled slots show the reason *before* the guest can select
+them.
+
+## Held reservations return their capacity
+
+A reservation starts `held`. If payment never settles, a TTL job (`crons.interval`,
+every 2 min) releases any `held` reservation past its window (e.g. 15 min), returning
+its table **and** kitchen capacity to the pool and recording `reservation_released`
+on the ledger. A `confirmed` booking is **never** reaped — `isHeldExpired` is
+held-only.
+
+## Paid preorders count against kitchen — permanently
+
+A paid, active preorder occupies a kitchen place for its slot. The table-TTL release
+does **not** heal kitchen counts (a preorder has no table to release). The harness
+picks its slot by the most free places on **both** dimensions for this reason — see
+[`scripts/verify-reserve.mjs`](../../apps/web-menu/scripts/verify-reserve.mjs) (4.4).
