@@ -1,16 +1,8 @@
 /**
  * Starter templates — opinionated documents modeled on how mature restaurants
  * actually lay menus out, so a new page begins as a real design, not a blank
- * frame:
- *   - photo-board : image-forward TV board (the current dim-sum style)
- *   - list-menu   : dense, categorized printed list with dotted leaders and a
- *                   right price column — the classic Czech jídelna layout
- *                   (Havelská Koruna et al.)
- *   - weekly-lunch: a polední menu — week header + a row per weekday (Mon–Fri)
- *
- * Each builder returns a CanvasDoc; the editor binds the foodGrid categories to
- * the live menu. Category names are left blank on purpose (they differ per
- * deployment) — the section's heading hints what to drop in.
+ * frame. Each builder returns a CanvasDoc; the editor binds the foodGrid
+ * categories to the live menu.
  */
 import { createNode, defaultDoc, type CanvasDoc, type CanvasNode } from './document';
 import { styleForRole, type TypeRole } from './typography';
@@ -52,43 +44,27 @@ export const TEMPLATES: MenuTemplate[] = [
 	{
 		id: 'tv-display',
 		label: 'TV display (live screen)',
-		description:
-			'The in-store TV look — FULALA header + a photo menu of one category, bound to live data.',
+		description: 'The in-store TV look — FULALA header + a photo menu of one category, bound to live data.',
 		formatId: 'tv-portrait',
 		build(slug) {
 			const doc = defaultDoc(slug, 'tv-portrait');
 			doc.name = 'TV display';
 			const g = grid('grid', { photos: true });
-			if (g.type === 'foodGrid') {
-				g.categoryName = 'noodle-soups';
-				g.showChinese = true;
-				g.showPrices = true;
-			}
-			doc.nodes = [
-				text('brand', 'display', 'FULALA.CZ', undefined, 120),
-				text('heading', 'headline', 'NOODLE SOUPS', 'Polévky s nudlemi', 80),
-				g,
-			];
+			if (g.type === 'foodGrid') { g.categoryName = 'noodle-soups'; g.showChinese = true; g.showPrices = true; }
+			doc.nodes = [text('brand', 'display', 'FULALA.CZ', undefined, 120), text('heading', 'headline', 'NOODLE SOUPS', 'Polévky s nudlemi', 80), g];
 			return doc;
 		},
 	},
 	{
 		id: 'picture-grid',
 		label: 'Picture wall (photos only)',
-		description:
-			'An image-only grid — just the dishes, no text. Great for ice-cream, snacks & drinks.',
+		description: 'An image-only grid — just the dishes, no text. Great for ice-cream, snacks & drinks.',
 		formatId: 'tv-portrait',
 		build(slug) {
 			const doc = defaultDoc(slug, 'tv-portrait');
 			doc.name = 'Picture wall';
 			const g = grid('grid', { photos: true });
-			if (g.type === 'foodGrid') {
-				g.categoryName = 'noodle-soups';
-				g.photosOnly = true;
-				g.columns = 3;
-				g.photoSize = 'l';
-				g.gap = 16;
-			}
+			if (g.type === 'foodGrid') { g.categoryName = 'noodle-soups'; g.photosOnly = true; g.columns = 3; g.photoSize = 'l'; g.gap = 16; }
 			doc.nodes = [text('brand', 'display', 'FULALA.CZ', undefined, 120), g];
 			return doc;
 		},
@@ -101,11 +77,7 @@ export const TEMPLATES: MenuTemplate[] = [
 		build(slug) {
 			const doc = defaultDoc(slug, 'tv-portrait');
 			doc.name = 'Photo board';
-			doc.nodes = [
-				text('title', 'display', 'MENU', undefined, 130),
-				createNode('banner', { id: 'banner', h: 110 }),
-				grid('grid', { photos: true }),
-			];
+			doc.nodes = [text('title', 'display', 'MENU', undefined, 130), createNode('banner', { id: 'banner', h: 110 }), grid('grid', { photos: true })];
 			return doc;
 		},
 	},
@@ -119,12 +91,9 @@ export const TEMPLATES: MenuTemplate[] = [
 			doc.name = 'List menu';
 			doc.nodes = [
 				text('title', 'display', 'JÍDELNÍ LÍSTEK', 'Menu', 120),
-				text('h-soups', 'headline', 'Polévky', 'Soups', 70),
-				grid('g-soups', { photos: false, leader: true, h: 240 }),
-				text('h-mains', 'headline', 'Hlavní jídla', 'Main dishes', 70),
-				grid('g-mains', { photos: false, leader: true, h: 520 }),
-				text('h-sides', 'headline', 'Přílohy', 'Sides', 70),
-				grid('g-sides', { photos: false, leader: true, h: 200 }),
+				text('h-soups', 'headline', 'Polévky', 'Soups', 70), grid('g-soups', { photos: false, leader: true, h: 240 }),
+				text('h-mains', 'headline', 'Hlavní jídla', 'Main dishes', 70), grid('g-mains', { photos: false, leader: true, h: 520 }),
+				text('h-sides', 'headline', 'Přílohy', 'Sides', 70), grid('g-sides', { photos: false, leader: true, h: 200 }),
 			];
 			return doc;
 		},
@@ -137,21 +106,104 @@ export const TEMPLATES: MenuTemplate[] = [
 		build(slug) {
 			const doc = defaultDoc(slug, 'a4-portrait');
 			doc.name = 'Weekly lunch';
-			const days: Array<[string, string]> = [
-				['Pondělí', 'Monday'],
-				['Úterý', 'Tuesday'],
-				['Středa', 'Wednesday'],
-				['Čtvrtek', 'Thursday'],
-				['Pátek', 'Friday'],
-			];
+			const days: Array<[string, string]> = [['Pondělí','Monday'],['Úterý','Tuesday'],['Středa','Wednesday'],['Čtvrtek','Thursday'],['Pátek','Friday']];
 			doc.nodes = [
 				text('title', 'display', 'POLEDNÍ MENU', 'Weekly lunch', 110),
 				text('week', 'subhead', 'Týden / Week —', undefined, 60),
-				...days.flatMap(([cs, en], i) => [
-					text(`d-${i}`, 'headline', cs, en, 58),
-					grid(`g-${i}`, { photos: false, leader: true, h: 150 }),
-				]),
+				...days.flatMap(([cs, en], i) => [text(`d-${i}`, 'headline', cs, en, 58), grid(`g-${i}`, { photos: false, leader: true, h: 150 })]),
 			];
+			return doc;
+		},
+	},
+	{
+		id: 'dim-sum-card',
+		label: 'Dim sum card',
+		description: 'Classic rolling dim-sum card — numbered items, checkboxes, small/large price tiers.',
+		formatId: 'a4-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'a4-portrait');
+			doc.name = 'Dim sum card';
+			doc.nodes = [
+				text('title', 'display', 'DIM SUM', 'Dim sum', 120),
+				text('h-small', 'headline', 'Small plates', undefined, 60), grid('g-small', { photos: true, columns: 2, h: 380 }),
+				text('h-large', 'headline', 'Large plates', undefined, 60), grid('g-large', { photos: true, columns: 2, h: 380 }),
+			];
+			return doc;
+		},
+	},
+	{
+		id: 'drinks-cocktails',
+		label: 'Drinks & cocktails',
+		description: 'Moody drinks board — hero image, cocktail list with prices, non-alcoholic below.',
+		formatId: 'tv-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'tv-portrait');
+			doc.name = 'Drinks';
+			doc.nodes = [
+				text('brand', 'display', 'FULALA.CZ', undefined, 100),
+				text('heading', 'headline', 'COCKTAILS', 'Koktejly', 80), grid('g-cocktails', { photos: true, columns: 2, h: 480 }),
+				text('h-na', 'headline', 'Non-alcoholic', 'Bezalkoholové', 70), grid('g-na', { photos: false, leader: true, h: 280 }),
+			];
+			return doc;
+		},
+	},
+	{
+		id: 'dessert-pastry',
+		label: 'Dessert display',
+		description: 'Photo-forward dessert board — large images, minimal text, prices small.',
+		formatId: 'tv-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'tv-portrait');
+			doc.name = 'Desserts';
+			const g = grid('grid', { photos: true, columns: 3 });
+			if (g.type === 'foodGrid') g.photoSize = 'l';
+			doc.nodes = [text('title', 'display', 'DESSERTS', 'Dezerty', 120), g];
+			return doc;
+		},
+	},
+	{
+		id: 'tasting-menu',
+		label: 'Tasting menu',
+		description: 'Fine-dining tasting — one course per row, description, wine pairing column.',
+		formatId: 'a4-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'a4-portrait');
+			doc.name = 'Tasting menu';
+			const courses = ['Amuse', 'Starter', 'Fish', 'Main', 'Dessert'];
+			doc.nodes = [
+				text('title', 'display', 'TASTING MENU', undefined, 130),
+				text('subtitle', 'subhead', 'Five courses / Pět chodů', undefined, 60),
+				...courses.flatMap((c, i) => [text(`h-${i}`, 'headline', c, undefined, 56), grid(`g-${i}`, { photos: false, leader: true, h: 120 })]),
+			];
+			return doc;
+		},
+	},
+	{
+		id: 'special-event',
+		label: 'Special event',
+		description: 'Private dining / event card — hero banner, set menu, contact CTA.',
+		formatId: 'a4-portrait',
+		build(slug) {
+			const doc = defaultDoc(slug, 'a4-portrait');
+			doc.name = 'Event menu';
+			doc.nodes = [
+				text('title', 'display', 'PRIVATE DINING', undefined, 140),
+				createNode('banner', { id: 'banner', h: 120 }),
+				text('h-menu', 'headline', 'Set menu', undefined, 60), grid('g-menu', { photos: false, leader: true, h: 400 }),
+				text('cta', 'caption', 'Reserve at events@fulala.cz', undefined, 50),
+			];
+			return doc;
+		},
+	},
+	{
+		id: 'kids-menu',
+		label: "Kids' menu",
+		description: "Playful kids' card — large photos, simple names, fun illustrations.",
+		formatId: 'a4-landscape',
+		build(slug) {
+			const doc = defaultDoc(slug, 'a4-landscape');
+			doc.name = 'Kids menu';
+			doc.nodes = [text('title', 'display', 'PRO DĚTI / For kids', undefined, 120), grid('grid', { photos: true, columns: 3, h: 500 })];
 			return doc;
 		},
 	},
