@@ -5,7 +5,6 @@
     label: string;
     href: string;
     icon: string;
-    badge?: number;
   }
 
   interface NavGroup {
@@ -20,14 +19,37 @@
 
   let { collapsed = false, onToggle }: Props = $props();
 
-  // web-site's admin is CMS-only: reservations + gallery + media. Commerce
-  // surfaces (menu, categories, orders, tables, QR) live in the platform app
-  // (web-menu) and are intentionally not navigable from here (design D1/D8).
+  // Full platform surface — grouped by job-to-be-done. Every backend capability
+  // is reachable from here via the shared Convex api ($convex → ../web-menu/convex).
   const navGroups: NavGroup[] = [
     {
       title: 'Overview',
       items: [
         { label: 'Dashboard', href: '/admin', icon: 'dashboard' },
+      ],
+    },
+    {
+      title: 'Menu & Design',
+      items: [
+        { label: 'Menu Items', href: '/admin/menu', icon: 'menu' },
+        { label: 'QR Codes', href: '/admin/qr-codes', icon: 'qr' },
+        { label: 'Canvas', href: '/admin/canvas', icon: 'canvas' },
+        { label: 'Print Menu', href: '/admin/print', icon: 'print' },
+      ],
+    },
+    {
+      title: 'Operations',
+      items: [
+        { label: 'Order Board', href: '/admin/board', icon: 'board' },
+        { label: 'Reservations', href: '/admin/reservations', icon: 'reservations' },
+        { label: 'Revenue', href: '/admin/revenue', icon: 'revenue' },
+      ],
+    },
+    {
+      title: 'Team & Guests',
+      items: [
+        { label: 'Staff & Schedule', href: '/admin/staff', icon: 'staff' },
+        { label: 'Membership', href: '/admin/membership', icon: 'membership' },
       ],
     },
     {
@@ -37,19 +59,21 @@
         { label: 'Media', href: '/admin/media', icon: 'media' },
       ],
     },
-    {
-      title: 'Operations',
-      items: [
-        { label: 'Reservations', href: '/admin/reservations', icon: 'reservations' },
-      ],
-    },
   ];
 
   const icons: Record<string, string> = {
     dashboard: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+    menu: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+    qr: 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z',
+    canvas: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z',
+    print: 'M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z',
+    board: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+    reservations: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+    revenue: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+    staff: 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6 0a4 4 0 10-4-4 4 4 0 004 4z',
+    membership: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V4m0 16v-2m-8-4h2m12 0h2',
     gallery: 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z',
     media: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
-    reservations: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
   };
 
   function isActive(href: string): boolean {
@@ -114,13 +138,6 @@
               </svg>
               {#if !collapsed}
                 <span>{item.label}</span>
-                {#if item.badge}
-                  <span
-                    class="ml-auto rounded-full bg-fulala-red px-2 py-0.5 text-xs font-medium text-white"
-                  >
-                    {item.badge}
-                  </span>
-                {/if}
               {/if}
             </a>
           </li>
