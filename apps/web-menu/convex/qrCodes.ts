@@ -104,6 +104,31 @@ export const deactivate = mutation({
   },
 });
 
+/** Reactivate a previously deactivated code — binds it back as the table's active code. */
+export const reactivate = mutation({
+  args: { qrCodeId: v.id("qrCodes"), token: v.optional(v.string()) },
+  handler: async (ctx, { token, qrCodeId }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
+    const code = await ctx.db.get(qrCodeId);
+    if (!code || code.isActive) return;
+    const table = await ctx.db.get(code.tableId);
+    if (!table) return;
+    await deactivateActiveForTable(ctx, table._id);
+    const now = Date.now();
+    await ctx.db.patch(qrCodeId, { isActive: true, rotatedAt: now });
+    await ctx.db.patch(table._id, { activeQrCodeId: qrCodeId, updatedAt: now });
+  },
+});
+
+/** List all codes (active + inactive) per table, for the provisioning dashboard. */
+export const listAll = query({
+  args: {},
+  handler: async (ctx) => {
+    const codes = await ctx.db.query("qrCodes").collect();
+    return codes.sort((a, b) => a.label.localeCompare(b.label, "cs") || a.version - b.version);
+  },
+});
+
 /**
  * Resolve a scanned token to its table (read-only, for the guest landing page).
  * Inactive/rotated/unknown tokens return { valid: false } — they cannot order.
