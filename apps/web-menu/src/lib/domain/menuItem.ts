@@ -26,6 +26,8 @@ export interface MenuItemLike {
 	price?: number | null;
 	priceTiers?: { quantity?: string | null; price?: number | null }[] | null;
 	categoryId?: unknown;
+	isAvailable?: boolean | null;
+	archivedAt?: number | null;
 }
 
 const clean = (s: string | null | undefined): string => (s ?? '').trim();
@@ -104,6 +106,85 @@ export function menuItemReadiness(item: MenuItemLike): MenuItemReadiness {
 /** Convenience predicate for filtering customer-facing item lists. */
 export function isReadyForDisplay(item: MenuItemLike): boolean {
 	return menuItemReadiness(item).ready;
+}
+
+/**
+ * The shape of a staff availability override as stored in `menuItemOverrides`.
+ * Kept structurally loose so the pure predicate can run against a Convex Doc,
+ * a test object, or a wire payload without friction.
+ */
+export interface AvailabilityOverrideLike {
+	menuItemId?: unknown;
+	available?: boolean | null;
+	reason?: string | null;
+	userId?: unknown;
+	createdAt?: number | null;
+	clearedAt?: number | null;
+}
+
+/**
+ * Is the item sellable from the mirror's own state alone — ignoring overrides?
+ *
+ * Product rule: an item is sellable when it is available AND not archived.
+ * Archiving is the soft "removed from the live menu" state; an archived item is
+ * kept for order history but must never be sold again until it re-appears on the
+ * live menu (which clears archivedAt on the next sync). This is the availability
+ * axis that is SEPARATE from readiness (name/price/category) — a complete item
+ * can still be unsellable because it is sold out or archived.
+ */
+export function isAvailableFromMirror(item: MenuItemLike): boolean {
+	return item.isAvailable === true && item.archivedAt == null;
+}
+
+/**
+ * The single availability predicate every ordering channel MUST consult.
+ *
+ * An item is sellable when:
+ *   - the mirror says it is available and not archived, AND
+ *   - no active (not cleared) override forces it unavailable.
+ *
+ * `activeOverrides` is the set of override rows for this item that are still in
+ * force (clearedAt == null). Per the spec, "an item is unavailable if either the
+ * mirror says so OR an active override says so" — so an override can only add
+ * unavailability (available=false), never re-enable a mirror-unavailable item.
+ * A staff member who wants to re-enable an item clears the override and waits
+ * for the next sync, or edits the live menu.
+ *
+ * Pure function of its arguments — unit-testable without a DB, and the one place
+ * where the "is this sellable right now" question is answered so every channel
+ * (QR dine-in, preorder, delivery, retail) reads the same answer.
+ */
+export function isSellable(
+	item: MenuItemLike,
+	activeOverrides: readonly AvailabilityOverrideLike[]
+): boolean {
+	if (!isAvailableFromMirror(item)) return false;
+	// A cleared override (clearedAt set) is inactive and ignored — defensively
+	// filtered here so a caller that passes all rows still gets the right answer.
+	return !activeOverrides.some((o) => o.clearedAt == null && o.available === false);
+}
+
+/**
+ * Partition a list of items into sellable and unsellable given the active
+ * overrides keyed by item id. Returns the unsellable items named, so an
+ * ordering submit can throw with the item names before capturing payment.
+ *
+ * `overrideIndex` maps an item's id to its active override rows. Items with no
+ * entry in the map have no override and are judged on mirror state alone.
+ */
+export function partitionByAvailability<
+	T extends { _id?: unknown } & MenuItemLike,
+>(
+	items: readonly T[],
+	overrideIndex: Map<unknown, readonly AvailabilityOverrideLike[]>
+): { sellable: T[]; unsellable: T[] } {
+	const sellable: T[] = [];
+	const unsellable: T[] = [];
+	for (const item of items) {
+		const overrides = overrideIndex.get(item._id) ?? [];
+		(isSellable(item, overrides) ? sellable : unsellable).push(item);
+	}
+	return { sellable, unsellable };
 }
 
 const FIELD_LABEL: Record<MissingField, string> = {

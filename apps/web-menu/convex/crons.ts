@@ -41,4 +41,13 @@ crons.interval(
 // recoverable from the board's re-print affordance.
 crons.interval("drain-print-jobs", { minutes: 1 }, internal.printDrain.drainPrintJobs, { limit: 32 });
 
+// Reconcile the ordering mirror with the canonical live menu. The live menu is
+// the single source of truth (edited via /admin); this tick reads it, normalizes
+// + validates, and applies the diff idempotently — creating new items, patching
+// changed ones, and soft-archiving removed ones. It also auto-clears any local
+// "force unavailable" overrides the live menu now contradicts. 5-minute cadence:
+// the menu is edited a few times a day, so this keeps the mirror fresh without
+// burning reads. Logs every run (success / unchanged / failed / invalid).
+crons.interval("sync-live-menu", { minutes: 5 }, internal.menuSync.runMenuSync);
+
 export default crons;

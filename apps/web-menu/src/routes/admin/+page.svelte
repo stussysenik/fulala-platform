@@ -4,6 +4,7 @@
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../convex/_generated/api";
   import CommandBoard from "$lib/components/board/CommandBoard.svelte";
+  import QrTreeGraph from "$lib/components/admin/QrTreeGraph.svelte";
   import {
     activeHolidays,
     upcomingHolidays,
@@ -122,6 +123,14 @@
       {$orderingEnabled === true ? $t.aoOn : $t.aoOff}
     </button>
   </section>
+
+  <!-- Restaurant structure: floors → tables → QR codes. The tree/graph view
+       of every provisioning relationship in one place. -->
+  {#if browser}
+    <section class="tree-section">
+      <QrTreeGraph />
+    </section>
+  {/if}
 
   <div class="stats-grid">
     <div class="stat-card">
@@ -494,6 +503,10 @@
     font-weight: 600;
     color: var(--color-text, var(--text));
     margin-bottom: var(--space-4);
+  }
+
+  .tree-section {
+    margin-bottom: var(--space-6);
   }
 
   .actions-grid {

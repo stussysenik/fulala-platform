@@ -386,7 +386,6 @@ export const clearAll = mutation({
     const menuItems = await ctx.db.query("menuItems").collect();
     const archives = await ctx.db.query("menuArchive").collect();
     const snapshots = await ctx.db.query("dailySnapshots").collect();
-    const syncStates = await ctx.db.query("syncState").collect();
     const settings = await ctx.db.query("siteSettings").collect();
 
     for (const item of menuItems) {
@@ -400,9 +399,6 @@ export const clearAll = mutation({
     }
     for (const snapshot of snapshots) {
       await ctx.db.delete(snapshot._id);
-    }
-    for (const state of syncStates) {
-      await ctx.db.delete(state._id);
     }
     for (const setting of settings) {
       await ctx.db.delete(setting._id);

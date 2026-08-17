@@ -22,24 +22,34 @@ import {
  * name the line in the guest's language instead of showing a generic failure.
  */
 export async function assertCapacity(
-  ctx: QueryCtx | MutationCtx,
-  order: { items: readonly { menuItemId: string }[] }
+	ctx: QueryCtx | MutationCtx,
+	order: { items: readonly { menuItemId: string }[] }
 ): Promise<void> {
-  const ids = [...new Set(order.items.map((i) => i.menuItemId))];
-  const catalogue = new Map<string, CatalogueEntry>();
-  for (const id of ids) {
-    const doc = await ctx.db.get(id as Id<"menuItems">);
-    // A line the menu no longer knows is pricing's refusal, not capacity's.
-    if (!doc || !("isAvailable" in doc)) continue;
-    catalogue.set(id, {
-      menuItemId: id,
-      name: doc.name,
-      nameLocal: doc.nameLocal,
-      nameChinese: doc.nameChinese,
-      isAvailable: doc.isAvailable,
-    });
-  }
+	const ids = [...new Set(order.items.map((i) => i.menuItemId))];
+	const catalogue = new Map<string, CatalogueEntry>();
+	for (const id of ids) {
+		const doc = await ctx.db.get(id as Id<"menuItems">);
+		// A line the menu no longer knows is pricing's refusal, not capacity's.
+		if (!doc || !("isAvailable" in doc)) continue;
+		// The mirror's isAvailable is the base; a staff override can only force
+		// an item OFF (never re-enable a mirror-off item). One active override
+		// forcing it off wins — this keeps the submit gate in lockstep with the
+		// availableItems query the guest menu reads, so a waiter 86'd item the
+		// kitchen is out of cannot be sold.
+		const activeOverride = await ctx.db
+			.query("menuItemOverrides")
+			.withIndex("by_item", (q) => q.eq("menuItemId", id as Id<"menuItems">))
+			.collect()
+			.then((rows) => rows.find((o) => o.clearedAt === undefined && o.available === false));
+		catalogue.set(id, {
+			menuItemId: id,
+			name: doc.name,
+			nameLocal: doc.nameLocal,
+			nameChinese: doc.nameChinese,
+			isAvailable: doc.isAvailable && activeOverride === undefined,
+		});
+	}
 
-  const result = checkAvailability(order.items, catalogue);
-  if (!result.ok) throw new ConvexError(result.error);
+	const result = checkAvailability(order.items, catalogue);
+	if (!result.ok) throw new ConvexError(result.error);
 }

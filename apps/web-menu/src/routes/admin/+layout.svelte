@@ -9,48 +9,20 @@
   import CommandPalette from "$lib/components/admin/CommandPalette.svelte";
   import CommandBar from "$lib/components/admin/CommandBar.svelte";
   import type { Command } from "$lib/stores/commandPalette";
+  import { adminNav } from "$lib/nav/adminNav";
 
-  const ALL: Role[] = ["owner", "manager", "waiter", "kitchen"];
-  const STAFF_ORDER: Role[] = ["owner", "manager", "waiter"];
-  const MANAGER: Role[] = ["owner", "manager"];
-
-  // Utilitarian IA: grouped by job-to-be-done. Each item lists the roles allowed
-  // to see it — server-side requireRole is the real gate, this just avoids showing
-  // a waiter/kitchen user links that would 403. Reactive on $t so labels follow
-  // the active language.
-  $: navGroups = [
-    {
-      label: $t.adminNavManage,
-      items: [
-        { href: "/admin", label: $t.adminNavDashboard, icon: "home", roles: ALL },
-        { href: "/admin/menu", label: $t.adminNavMenuItems, icon: "grid", roles: MANAGER },
-        { href: "/admin/seating", label: $t.adminNavSeating, icon: "grid", roles: MANAGER },
-        { href: "/admin/board", label: $t.adminNavOrderBoard, icon: "grid", roles: ALL },
-        { href: "/admin/history", label: $t.adminNavOrderHistory, icon: "chart", roles: MANAGER },
-        { href: "/admin/order-entry", label: $t.adminNavNewOrder, icon: "grid", roles: STAFF_ORDER },
-        { href: "/admin/displays", label: $t.adminNavDisplays, icon: "tv", roles: MANAGER },
-      ],
-    },
-    {
-      label: $t.adminNavConfigure,
-      items: [
-        { href: "/admin/layout", label: $t.adminNavLayout, icon: "layout", roles: MANAGER },
-        { href: "/admin/canvas", label: $t.adminNavCanvas, icon: "layout", roles: MANAGER },
-        { href: "/admin/theme", label: $t.adminNavTheme, icon: "palette", roles: MANAGER },
-        { href: "/admin/schedule", label: $t.adminNavSchedule, icon: "calendar", roles: MANAGER },
-        { href: "/admin/events", label: $t.adminNavEvents, icon: "star", roles: MANAGER },
-      ],
-    },
-    {
-      label: $t.adminNavTools,
-      items: [
-        { href: "/admin/preview", label: $t.adminNavLivePreview, icon: "monitor", roles: MANAGER },
-        { href: "/admin/states", label: $t.adminNavStates, icon: "chart", roles: MANAGER },
-        { href: "/admin/print", label: $t.adminNavPrintMenu, icon: "print", roles: MANAGER },
-        { href: "/admin/analytics", label: $t.adminNavAnalytics, icon: "chart", roles: MANAGER },
-      ],
-    },
-  ] satisfies { label: string; items: { href: string; label: string; icon: string; roles: Role[] }[] }[];
+  // Resolve nav labels reactively through $t so they follow the active language.
+  // The structure (groups, items, roles) is the single source of truth in
+  // $lib/nav/adminNav — this just maps i18n keys to live strings.
+  $: navGroups = adminNav.map((g) => ({
+    label: $t[g.key as keyof typeof $t],
+    items: g.items.map((i) => ({
+      href: i.href,
+      label: $t[i.key as keyof typeof $t],
+      icon: i.icon,
+      roles: i.roles,
+    })),
+  }));
 
   $: currentPath = $page.url.pathname;
   // Login/logout render bare (no admin chrome) and are exempt from the guard.

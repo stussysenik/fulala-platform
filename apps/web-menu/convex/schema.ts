@@ -69,6 +69,10 @@ export default defineSchema({
     price: v.number(),              // whole currency units (CZK)
     categoryId: v.id("categories"),
     isAvailable: v.boolean(),
+    // Set when an item disappears from the live menu (soft archive). The item is
+    // NOT deleted — it remains for order history and returns if re-published.
+    // An item is sellable when isAvailable && !archivedAt.
+    archivedAt: v.optional(v.number()),
     sortOrder: v.number(),
     addedAt: v.number(),
     lastModifiedAt: v.number(),
@@ -452,11 +456,42 @@ export default defineSchema({
     changedAt: v.number(),
   }).index("by_item", ["menuItemId"]),
 
-  syncState: defineTable({
-    lastSyncAt: v.number(),
-    status: v.string(),             // "idle" | "syncing" | "error"
-    errorMessage: v.optional(v.string()),
-  }),
+  // Append-only log of every menu-sync run. One row per run; the admin surface
+  // reads `lastSync()` and `recentSyncs(n)` from here. Status is one of the
+  // sync-status enum; `error` carries the last error message on failure.
+  menuSyncLog: defineTable({
+    status: v.union(
+      v.literal("succeeded"),
+      v.literal("failed"),
+      v.literal("invalid"),
+      v.literal("unchanged"),
+    ),
+    itemCount: v.number(),
+    created: v.number(),
+    updated: v.number(),
+    archived: v.number(),
+    error: v.optional(v.string()),
+    attemptCount: v.number(),
+    durationMs: v.number(),
+    syncedAt: v.number(),
+  }).index("by_synced", ["syncedAt"]),
+
+  // Staff availability overrides. A row here means "ignore the mirror's
+  // isAvailability for this item; force it to `available` until cleared." The
+  // auto-clear on sync writes an audit entry in `menuSyncLog`, not a silent drop.
+  menuItemOverrides: defineTable({
+    menuItemId: v.id("menuItems"),
+    available: v.boolean(),
+    reason: v.string(),
+    userId: v.id("adminUsers"),
+    createdAt: v.number(),
+    // Set when the override is cleared (sync reports the item available again).
+    // An override with clearedAt set is inactive and can be archived away.
+    clearedAt: v.optional(v.number()),
+    clearedBySyncAt: v.optional(v.number()),
+  })
+    .index("by_item", ["menuItemId"])
+    .index("by_active", ["menuItemId", "clearedAt"]),
 
   dailySnapshots: defineTable({
     date: v.string(),               // YYYY-MM-DD
