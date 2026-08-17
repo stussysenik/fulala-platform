@@ -1,91 +1,108 @@
 ## ADDED Requirements
 
-### Requirement: A guest orders ahead for a chosen time
-The system SHALL let a guest place an order for a future slot, pay for it at order time, and
-receive a tracker for it, without any staff action.
+### Requirement: A guest orders ahead for a chosen time against the real menu
+The system SHALL let a guest place an order for a future slot using items from the live
+menu mirror (`sync-live-menu`), pay at order time, and receive a tracker — all without
+staff action.
 
 #### Scenario: Preorder placed and paid
-- **WHEN** a guest chooses items, an available slot, and pays successfully
+- **WHEN** a guest chooses available items, an available slot, and pays successfully
 - **THEN** an order is created with `orderType: "preorder"` and `dueAt` equal to the slot
 - **AND** the guest receives a tracker link and a daily order number
-- **AND** the order appears on the command center as scheduled
+- **AND** the order appears on the command center as `scheduled`
 
-#### Scenario: Payment fails, no order is held
+#### Scenario: Payment fails, nothing is held
 - **WHEN** payment does not settle
-- **THEN** no slot capacity is consumed
+- **THEN** no slot capacity is consumed and no order is written
 - **AND** the guest is told plainly, in their language, that nothing was ordered
 
-### Requirement: Slots are generated from opening hours and refuse when full
-The system SHALL offer only slots that fall inside opening hours, are outside the cutoff,
-and have remaining capacity. Availability SHALL be computed server-side and re-checked at
-submit.
+### Requirement: Slot math extends the existing pure `slots.ts`
+The existing `src/lib/domain/slots.ts` (`generateSlots`, `remainingKitchen`,
+`remainingTables`, `calendarForRange`, `ScheduleConfig`) is the single source of truth for
+time-slotted capacity. This change EXTENDS it — it does not re-create it — adding only the
+preorder-specific behaviors: item-count capacity, DST-correct slot generation against
+operating hours, and a `nearestAvailable` projection the loser-helped path reads from. All
+extensions stay pure, with zero Convex/Svelte imports.
 
 #### Scenario: Closed day offers nothing
-- **WHEN** a guest opens the preorder flow for a day the restaurant is closed
-- **THEN** no slots are offered
-- **AND** the reason is stated
+- **WHEN** a guest opens the flow for a day the restaurant is closed (in
+      `ScheduleConfig.closedDates`)
+- **THEN** no slots are offered and the reason is stated
 
 #### Scenario: Full slot is not offered
-- **WHEN** a slot has reached its configured capacity
-- **THEN** it is rendered as unavailable before the guest can select it
+- **WHEN** a slot has reached its configured capacity (in orders or in items)
+- **THEN** it is rendered unavailable before selection
 
-#### Scenario: Slot fills between choosing and paying
-- **WHEN** the last place in a slot is taken while a guest is at checkout
-- **THEN** the submit is refused with the reason named
-- **AND** the guest is offered the nearest available slots
-- **AND** no payment is captured
+#### Scenario: DST day yields the correct slot count
+- **WHEN** the day is a DST transition (23h or 25h)
+- **THEN** `generateSlots` returns the slot count the hours actually contain, not a
+      hardcoded 24h count
 
-#### Scenario: Cutoff closes a slot
-- **WHEN** a slot starts sooner than the configured cutoff
-- **THEN** it is not offered, regardless of remaining capacity
+#### Scenario: Extensions do not mutate inputs
+- **WHEN** any extended slot function is called
+- **THEN** it returns the same result on identical input and does not mutate its arguments
 
-### Requirement: A preorder is prepaid before it reaches the kitchen
-The system SHALL hold a preorder in the submitted state until its payment settles, and SHALL
-NOT place it in any kitchen queue before then.
+### Requirement: Preorder lifecycle extends the existing order lifecycle machine
+The existing `src/lib/domain/orderStateMachine.ts` (`ALLOWED_TRANSITIONS`, `SKIPPED_STATES`,
+`nextStatus`, `assertTransitionForType`, `projectStatus`) is the single spine for all order
+types. This change EXTENDS it — it does not re-create it — adding the preorder-specific
+states `scheduled`, `admitted`, `pulled_forward`, and `noshow` to the adjacency map, with
+`scheduled` as the preorder entry state (a preorder is `scheduled` the instant it is paid,
+never `active`). `nextStatus` walks past skipped states as it does for retail; the admission
+edge `scheduled → admitted` is guarded by a pure predicate `admissionOpen(dueAt, prepLeadMinutes,
+now)` the shell reads, not a timer in the core. Illegal transitions throw via the existing
+`assertTransitionForType`.
 
-#### Scenario: Unsettled preorder never reaches the pass
-- **WHEN** a preorder's payment has not settled
-- **THEN** it does not appear in the KDS queue at any lead time
-- **AND** the command center shows it as awaiting payment
+#### Scenario: Kitchen holds a not-yet-due order
+- **WHEN** a preorder for 18:30 is paid at 11:00 (lead time 45m)
+- **THEN** it is `scheduled` on the command center all day
+- **AND** `admissionOpen(18:30, 45, now)` is false until 17:45, at which point staff may
+      admit it and it enters the KDS queue
 
-### Requirement: The kitchen sees a preorder when it is time to cook it
-The system SHALL admit a paid preorder into the KDS queue at its `dueAt` minus the
-configured prep lead time, and SHALL show it on the command center as scheduled before then.
-
-#### Scenario: Morning order, evening prep
-- **WHEN** a preorder for 18:30 is paid at 09:00 and the lead time is 45 minutes
-- **THEN** it is visible on the command center all day, marked scheduled
-- **AND** it enters the KDS queue at 17:45
-
-#### Scenario: The kitchen can pull one forward
+#### Scenario: Pull forward is permitted, dueAt unchanged
 - **WHEN** a kitchen user starts a scheduled preorder early
-- **THEN** the transition is permitted and recorded as a ledger event
-- **AND** the order's `dueAt` is unchanged
+- **THEN** the transition to `pulled_forward` is permitted and recorded as a ledger event
+- **AND** `dueAt` is unchanged
+
+#### Scenario: No-show is a timed transition
+- **WHEN** a paid preorder passes its slot by the configured no-show window
+- **THEN** it transitions to `noshow` and is NOT silently completed
+
+#### Scenario: Illegal transition is rejected
+- **WHEN** a caller attempts `scheduled → served`
+- **THEN** `assertTransitionForType` throws, the state is unchanged, and a ledger event
+      naming the rejection is appended
+
+### Requirement: Capacity enforcement is atomic and the loser is helped
+The submit mutation SHALL re-check the slot inside the same transaction that writes the
+order, using the pure `remainingKitchen`/`remainingTables`. A race for the last place SHALL
+let exactly one succeed; the losing error payload names the nearest available slots from the
+extended `slots.ts`.
+
+#### Scenario: Two submits for the last place
+- **WHEN** two guests submit for the final place in a slot in the same tick
+- **THEN** exactly one order is written and one slot consumed
+- **AND** the losing call throws with the nearest available slots named
+- **AND** the loser captured no payment
 
 ### Requirement: Arrival and handover
-The system SHALL let staff find a preorder by daily number or contact name from the command
-center, and complete it as a handover for collection or as a service for eat-in.
+Staff MAY find a preorder by daily number or contact name from the command center. Eat-in
+binds the order to a table (from the floor plan); collection completes it as a handover.
 
-#### Scenario: Guest collects
-- **WHEN** a guest with `fulfilment: "takeaway"` arrives and staff complete the order
-- **THEN** the order moves to its terminal state
-- **AND** the handover is recorded as a ledger event
-
-#### Scenario: Guest eats in
-- **WHEN** a guest with `fulfilment: "eat_in"` arrives and is seated
+#### Scenario: Eat-in arrival binds a table
+- **WHEN** a guest with `fulfilment: "eat_in"` arrives
 - **THEN** staff bind the order to a table from the command center
-- **AND** the order continues to be served as any dine-in order is
+- **AND** it continues as any dine-in order is served
 
-#### Scenario: Guest never arrives
-- **WHEN** a paid preorder passes its slot by the configured no-show window
-- **THEN** it is marked on the command center as a no-show
-- **AND** it is not silently completed
+#### Scenario: Collection is a terminal handover
+- **WHEN** a guest with `fulfilment: "takeaway"` arrives
+- **THEN** staff complete the order as a handover recorded in the ledger
 
-### Requirement: Guest-facing refusals are readable and translated
-The system SHALL state every refusal — full slot, closed day, past cutoff, unavailable item
-— in plain language in Czech, English, and Chinese, naming what to do instead.
+### Requirement: Every refusal is readable and translated
+Every refusal — full slot, closed day, past cutoff, unavailable item — SHALL be stated in
+plain Czech, English, and Chinese, naming what to do instead. Strings live in the existing
+`src/lib/i18n` dictionary.
 
 #### Scenario: Refusal names the alternative
 - **WHEN** a slot is refused as full
-- **THEN** the message names the nearest available slots
-- **AND** it is rendered in the guest's selected language
+- **THEN** the message names the nearest available slots in the guest's language

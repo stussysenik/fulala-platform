@@ -15,13 +15,17 @@ zone's travel allowance.
 - **THEN** the mutation throws naming the missing field
 - **AND** no order is written
 
-### Requirement: Delivery is constrained to configured zones
-The system SHALL accept a delivery only to an address inside a configured zone, and SHALL
-apply that zone's fee, minimum order value, and travel allowance.
+### Requirement: Zone geometry is pure; zone application is server-side
+Point-in-zone determination SHALL be a pure function of `{ address, zones }`. The fee,
+minimum, and travel allowance come from the matched zone on the server; a client-supplied
+fee is never accepted. Zone matching is new logic in `src/lib/domain/zones.ts` — it
+extends the domain's pure-functional core alongside `slots.ts` and `orderStateMachine.ts`
+and imports nothing from Convex or Svelte.
 
 #### Scenario: Address outside every zone
 - **WHEN** a guest enters an address no zone covers
-- **THEN** they are told before reaching payment that the address is outside the delivery area
+- **THEN** they are told before reaching payment that the address is outside the delivery
+      area, with the boundary stated
 - **AND** no payment is captured
 
 #### Scenario: Below the zone minimum
@@ -33,10 +37,18 @@ apply that zone's fee, minimum order value, and travel allowance.
 - **THEN** the delivery fee comes from the zone on the server
 - **AND** a client-supplied fee is never accepted
 
-### Requirement: Delivery adds a handoff state
-The system SHALL add `out_for_delivery` between `ready` and the terminal state for `delivery`
-orders only, recording the courier and the departure time, and SHALL record the delivered
-time at completion.
+#### Scenario: Zone math is pure
+- **WHEN** `matchZone(address, zones)` is called with the same input twice
+- **THEN** it returns the same result and does not mutate its arguments
+
+### Requirement: Delivery extends the existing order lifecycle machine with a handoff state
+The existing `src/lib/domain/orderStateMachine.ts` is the single spine for all order types.
+This change EXTENDS it — it does not re-create it — adding `out_for_delivery` and `failed`
+to the adjacency map, with `out_for_delivery` legal only on the path `ready → out_for_delivery`
+for `delivery` orders. `SKIPPED_STATES` already gates type-legal states, so a non-delivery
+order cannot enter `out_for_delivery`; the machine rejects it and the order is unchanged. The
+transition records the courier name and departure time in the ledger event payload. Illegal
+transitions throw via the existing `assertTransitionForType`.
 
 #### Scenario: Departure recorded
 - **WHEN** staff mark a ready delivery as out for delivery and name the courier
@@ -44,9 +56,8 @@ time at completion.
 - **AND** a ledger event captures it
 
 #### Scenario: Handoff state is delivery-only
-- **WHEN** a `dine_in`, `preorder`, or `retail` order is moved to `out_for_delivery`
-- **THEN** the mutation throws
-- **AND** the order is unchanged
+- **WHEN** a `dine_in`, `preorder`, or `retail` order attempts `out_for_delivery`
+- **THEN** `assertTransitionForType` rejects it and the order is unchanged
 
 #### Scenario: Delivered is terminal and timed
 - **WHEN** a courier's delivery is marked complete
@@ -55,12 +66,12 @@ time at completion.
 
 #### Scenario: Failed delivery is recorded, not hidden
 - **WHEN** a delivery cannot be completed
-- **THEN** it is recorded with a reason and remains visible on the command center
+- **THEN** it enters `failed` with a reason and remains visible on the command center
 - **AND** it is not silently completed
 
 ### Requirement: The courier is a named person on the order
-The system SHALL let staff assign a courier by name from the command center, and SHALL NOT
-require any dispatch system, courier application, or location tracking.
+Staff MAY assign a courier by name from the command center. No location, dispatch, or
+courier application is collected.
 
 #### Scenario: Assignment from the board
 - **WHEN** a manager assigns a courier to a ready delivery
@@ -71,9 +82,9 @@ require any dispatch system, courier application, or location tracking.
 - **THEN** no courier or guest location data is stored
 
 ### Requirement: The guest tracker states the promise, not a map
-The system SHALL show a delivery guest their promised arrival time and their order's state,
-in their language, without any live location display.
+The tracker SHALL show a delivery guest their promised arrival and their state in their
+language, without any live location display.
 
 #### Scenario: Out for delivery is visible to the guest
 - **WHEN** an order enters `out_for_delivery`
-- **THEN** the guest's tracker states it and repeats the promised arrival time
+- **THEN** the tracker states it and repeats the promised arrival time

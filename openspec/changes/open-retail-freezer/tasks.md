@@ -1,49 +1,62 @@
 # Tasks — open-retail-freezer
 
-Frozen dumplings sold from a count, not from the pass. Depends on `establish-order-types`
-and `build-command-center`. `[P]` = parallelizable.
+Sell packaged goods from a stock ledger. `[P]` = parallelizable. Stock math is an immutable
+ledger and is red-first pure.
 
 ## 0. Pre-flight
-- [ ] 0.1 Confirm with the user which SKUs exist, their pack sizes, prices, and low-stock thresholds. A `DECIDE` sitting — do not invent a catalogue.
-- [ ] 0.2 Grep-prove the `retail` skip of `preparing` landed in `establish-order-types`.
+- [ ] 0.1 Read `convex/_generated/ai/guidelines.md`; confirm the `retailSkus` and
+      `stockMovements` schema (additive — these are new tables).
+- [ ] 0.2 Grep-prove the shared order state machine — retail adds a skip, not a new machine.
+- [ ] 0.3 Confirm the `effect.ts` wrapper API for the atomic decrement.
 
-## 1. Stock records — capability `retail`
-- [ ] 1.1 `retailSkus` table: name (cs/en/zh), price (minor units), unit, packSize, onHand, lowStockAt, active. Index by active.
-- [ ] 1.2 `stockMovements` table: skuId, kind (`sold|restored|received|adjusted`), delta, reason, actor, orderId (optional), at. Index `by_sku`.
-- [ ] 1.3 `src/lib/domain/stock.ts` — pure: `availability(onHand, requested)`, `applyMovement(onHand, movement)`, `foldMovements(movements)`.
-- [ ] 1.4 Red-first tests: zero refuses; requested > onHand refuses; fold of movements equals onHand; a negative on-hand is unrepresentable.
-- [ ] 1.5 Verify: an audit query proving `onHand === foldMovements(...)` for every SKU.
+## 1. Pure stock math — capability `retail`
+- [ ] 1.1 `src/lib/retail/stock.ts` — pure: `onHand(movements)` (sum by kind), `applyMovement(
+      movements, movement)` (returns a new array, never mutates), `canFulfill(movements,
+      skuId, quantity)`, `lowStock(sku)`.
+- [ ] 1.2 Red-first tests: `onHand` equals the sum of movements for each kind; `sold` and
+      `restored` cancel; `applyMovement` does not mutate the input array (return-new);
+      `canFulfill` is false at zero and true above; `lowStock` is true below threshold at
+      the boundary (define: `< threshold`).
+- [ ] 1.3 Test: a sequence of movements (received 40, sold 1, sold 1, adjusted −1 with
+      reason) yields the correct on-hand and the adjustment carries its reason.
 
-## 2. Sell path — capability `retail`
-- [ ] 2.1 Implement the `retail` branch of `assertCapacity`: re-check every SKU inside the submit mutation.
-- [ ] 2.2 Refuse a mixed basket (retail SKU + menu item) at the mutation boundary.
-- [ ] 2.3 Decrement on settlement only, in the same mutation that appends the payment record; restore on cancel and refund.
-- [ ] 2.4 Red-first race test: two guests buying the last pack; exactly one succeeds, the loser captures no payment.
-- [ ] 2.5 Verify: after a sell-then-refund cycle the on-hand count returns to its starting value and two movements exist.
+## 2. Verify the existing lifecycle skip for retail — capability `retail`
+- [ ] 2.1 The existing `src/lib/domain/orderStateMachine.ts` already encodes
+      `SKIPPED_STATES.retail = ['preparing']`. Confirm `nextStatus` walks `submitted → ready`
+      for retail and that `assertTransitionForType` throws on a retail order entering
+      `preparing`. This change ADDS a test proving the skip; it does not add a machine.
+- [ ] 2.2 Red-first test: `submitted → ready` is permitted for retail via the existing
+      `nextStatus`; `assertTransitionForType('retail', 'ready', 'preparing')` throws;
+      `ready → served/completed` (handover) is permitted; the skip is recorded in the
+      ledger.
 
-## 3. Guest flow — capability `retail`
-- [ ] 3.1 Retail branch of `/order`: SKU list with pack size and price, quantity stepper, contact name, collection time.
-- [ ] 3.2 Out-of-stock SKUs render unavailable and cannot be added; low stock states the remaining count.
-- [ ] 3.3 Pay before the order is written; on refusal, name the SKU and show what remains.
-- [ ] 3.4 [P] cs/en/zh for every string including every refusal.
-- [ ] 3.5 [P] Storybook: SKU card in stock / low / out; refusal state.
-- [ ] 3.6 Runes and SvelteKit form actions only; any dependency recorded in `docs/DECISIONS.md` with what it beat.
-- [ ] 3.7 Verify: `pnpm check` green; hand over the served URL — a `REVIEW` sitting.
+## 3. Atomic decrement in an effect — capability `retail`
+- [ ] 3.1 `convex/stock.ts` mutation `sellStock(orderId, lines)` — inside one transaction:
+      re-check `canFulfill` for every SKU, write the order, write `sold` movements. If any
+      SKU fails, the whole transaction aborts — no partial sale.
+- [ ] 3.2 Wrap the write in the `effect.ts` wrapper: retry with backoff; exhaustion leaves
+      no order and no movement and logs observably.
+- [ ] 3.3 Test (mocked DB): the concurrent last-pack race yields exactly one order and one
+      `sold` movement; the loser's error names the SKU and remaining quantity (0).
+- [ ] 3.4 Test: a reasonless `adjusted` movement is refused at the boundary.
 
-## 4. Pick lane — capability `command-center`
-- [ ] 4.1 A pick lane on `/admin` for paid retail orders: SKU, pack size, quantity, collection time.
-- [ ] 4.2 Exclude retail orders from the KDS query entirely.
-- [ ] 4.3 Handover action completes the order and appends the ledger event.
-- [ ] 4.4 Verify: a paid retail order appears in the pick lane and is absent from `/admin/board`.
+## 4. Guest flow — capability `retail`
+- [ ] 4.1 `src/routes/order/retail/+page.svelte` — lists retail SKUs from stock (not menu
+      items); out-of-stock SKUs are unavailable and unaddable. Collects items, contact,
+      pay. SvelteKit form actions so it completes without JS.
+- [ ] 4.2 Pay before the order is written; on failure nothing is held and stock is
+      unchanged.
 
-## 5. Stock tool — capability `retail`
-- [ ] 5.1 `/admin/stock`: every SKU with on-hand, low-stock state, and its movement history.
-- [ ] 5.2 Receive and adjust actions, manager and above, reason required; server-side role gate, not only the route guard.
-- [ ] 5.3 Low-stock signal surfaces on the command center too.
-- [ ] 5.4 Verify: a waiter token calling a stock mutation via `npx convex run` throws; an adjustment with no reason throws.
+## 5. Pick lane + stock tool — capability `retail`
+- [ ] 5.1 Command center: a pick lane shows paid retail orders (SKU, pack size, quantity),
+      separate from the kitchen board. Handover completes the order.
+- [ ] 5.2 `src/routes/admin/stock/+page.svelte` — lists every SKU with on-hand, low-stock
+      state, movement history; receive and adjust actions (adjust requires a reason). Manager
+      and above; a `waiter` is refused.
 
-## 6. Close
-- [ ] 6.1 `pnpm check`, `pnpm lint`, `pnpm test` green; counts recorded.
-- [ ] 6.2 Sell one pack end to end on dev: order → pay → stock down → pick → handover → audit still balances. Record what was **not** proven.
-- [ ] 6.3 Append one line to `docs/journal.md`.
-- [ ] 6.4 Update `docs/CANON.md`'s order-of-work table.
+## 6. Verify — capability `retail`
+- [ ] 6.1 `pnpm check` green; all stock, lifecycle, and concurrency tests green.
+- [ ] 6.2 Manual: receive 10 packs, sell 1 (on-hand 9), refund it (on-hand 10), adjust −1
+      with reason (on-hand 9). Confirm the movement history reconciles to on-hand.
+- [ ] 6.3 Manual: race two submits for the last pack; confirm one wins, one is refused with
+      remaining 0, no double decrement.
