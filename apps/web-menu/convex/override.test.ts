@@ -78,8 +78,8 @@ describe("local override flow (task 5.4)", () => {
 		});
 
 		// 1. Sellable before any override.
-		const before = await callMutation(availableItems, ctx, {});
-		expect(before.map((i) => i._id)).toEqual(["item1"]);
+		const before = await callMutation<any, Row[]>(availableItems, ctx, {});
+		expect(before.map((i: Row) => i._id)).toEqual(["item1"]);
 
 		// 2. Waiter forces it OFF. Audited: the override row records who + why.
 		await callMutation(overrideAvailability, ctx, {
@@ -89,8 +89,8 @@ describe("local override flow (task 5.4)", () => {
 			reason: "out of beef",
 		});
 
-		const afterOverride = await callMutation(availableItems, ctx, {});
-		expect(afterOverride.map((i) => i._id)).toEqual([]); // unsellable now
+		const afterOverride = await callMutation<any, Row[]>(availableItems, ctx, {});
+		expect(afterOverride.map((i: Row) => i._id)).toEqual([]); // unsellable now
 
 		const overrideRows = db.inserts.filter((i) => i.table === "menuItemOverrides");
 		expect(overrideRows).toHaveLength(1);
@@ -113,7 +113,7 @@ describe("local override flow (task 5.4)", () => {
 		expect(syncLogs[0].doc.error).toContain("auto-cleared overrides for: Svíčková");
 
 		// And the item is sellable again.
-		const afterSync = await callMutation(availableItems, ctx, {});
-		expect(afterSync.map((i) => i._id)).toEqual(["item1"]);
+		const afterSync = await callMutation<any, Row[]>(availableItems, ctx, {});
+		expect(afterSync.map((i: Row) => i._id)).toEqual(["item1"]);
 	});
 });

@@ -6,6 +6,7 @@
   import ImagePicker from "$lib/components/admin/ImagePicker.svelte";
   import { displayName, secondaryName, menuItemReadiness, readinessSummary } from "$lib/domain/menuItem";
   import { t } from "$lib/i18n/store";
+  import SyncStatus from "$lib/components/admin/SyncStatus.svelte";
 
   type ImageSelectDetail = {
     imageUrl: string;
@@ -229,6 +230,8 @@
 </script>
 
 <div class="menu-admin space-y-4">
+  <SyncStatus />
+
   <header class="page-header rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
     <div class="space-y-1">
       <h1>{$t.acMenuTitle}</h1>

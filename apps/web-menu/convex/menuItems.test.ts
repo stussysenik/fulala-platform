@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import type { Id } from './_generated/dataModel';
 import { diffItems, type MenuItemShape, type NormalizedItem } from './menuItems';
 
 function row(overrides: Partial<MenuItemShape> & { name: string }): MenuItemShape {
 	return {
-		_id: `item_${overrides.name}`,
-		name: overrides.name,
+		_id: `item_${overrides.name}` as Id<'menuItems'>,
 		price: 100,
-		categoryId: 'cat_main',
+		categoryId: 'cat_main' as Id<'categories'>,
 		isAvailable: true,
+		sortOrder: 0,
 		...overrides,
 	};
 }
 
 function incoming(overrides: Partial<NormalizedItem> & { name: string }): NormalizedItem {
 	return {
-		name: overrides.name,
 		price: 100,
 		categoryId: 'cat_main',
 		isAvailable: true,

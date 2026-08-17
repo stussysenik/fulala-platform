@@ -19,6 +19,7 @@
 
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
+import type { Id } from './_generated/dataModel';
 import { requireRole, MANAGER_PLUS, WAITER_PLUS } from './auth';
 import {
 	normalizeLiveMenu,
@@ -28,14 +29,6 @@ import {
 
 export { normalizeLiveMenu };
 export type { LiveMenuItem, NormalizedItem };
-
-const REQUIRED_ON_INSERT: readonly (keyof NormalizedItem)[] = [
-	'name',
-	'price',
-	'categoryId',
-	'isAvailable',
-	'sortOrder',
-];
 
 /**
  * Translate a normalizer-space patch to schema-space field names before writing.
@@ -55,11 +48,12 @@ function toSchemaPatch(patch: Partial<NormalizedItem>): Record<string, unknown> 
 
 /** A row as it lives in the mirror (Convex fields plus the domain fields). */
 export interface MenuItemShape {
-	_id: string;
+	_id: Id<'menuItems'>;
 	name: string;
 	price: number;
-	categoryId: string;
+	categoryId: Id<'categories'>;
 	isAvailable: boolean;
+	sortOrder: number;
 	description?: string;
 	imageUrl?: string;
 	nameLocal?: string;
@@ -73,8 +67,8 @@ export interface MenuItemShape {
 
 export interface ItemDiff {
 	toCreate: NormalizedItem[];
-	toUpdate: { id: string; patch: Partial<NormalizedItem> }[];
-	toArchive: string[];
+	toUpdate: { id: Id<'menuItems'>; patch: Partial<NormalizedItem> }[];
+	toArchive: Id<'menuItems'>[];
 	unchanged: number;
 }
 
@@ -83,7 +77,7 @@ export interface ItemDiff {
  * (_id, name) and sync metadata (addedAt, lastModifiedAt, modificationCount)
  * are excluded — they are write-layer concerns, not content.
  */
-const CONTENT_KEYS: (keyof NormalizedItem)[] = [
+const CONTENT_KEYS = [
 	'price',
 	'categoryId',
 	'isAvailable',
@@ -95,9 +89,9 @@ const CONTENT_KEYS: (keyof NormalizedItem)[] = [
 	'dietaryTags',
 	'allergenCodes',
 	'allergens',
-];
+] as const;
 
-function contentFields(item: NormalizedItem): Record<string, unknown> {
+function contentFields(item: Record<string, unknown>): Record<string, unknown> {
 	const out: Record<string, unknown> = {};
 	for (const key of CONTENT_KEYS) {
 		out[key] = item[key];
@@ -105,8 +99,8 @@ function contentFields(item: NormalizedItem): Record<string, unknown> {
 	return out;
 }
 
-function sameContent(a: NormalizedItem, b: NormalizedItem): boolean {
-	return JSON.stringify(contentFields(a)) === JSON.stringify(contentFields(b));
+function sameContent(a: unknown, b: unknown): boolean {
+	return JSON.stringify(contentFields(a as Record<string, unknown>)) === JSON.stringify(contentFields(b as Record<string, unknown>));
 }
 
 /**
@@ -127,7 +121,7 @@ export function diffItems(
 	for (const row of current) byName.set(row.name, row);
 
 	const toCreate: NormalizedItem[] = [];
-	const toUpdate: { id: string; patch: Partial<NormalizedItem> }[] = [];
+	const toUpdate: { id: Id<'menuItems'>; patch: Partial<NormalizedItem> }[] = [];
 	let unchanged = 0;
 
 	for (const item of incoming) {
@@ -142,9 +136,10 @@ export function diffItems(
 		} else {
 			const patch: Partial<NormalizedItem> = {};
 			for (const key of CONTENT_KEYS) {
-				if (JSON.stringify(existing[key]) !== JSON.stringify(item[key])) {
-					// @ts-expect-error — keyed assignment across a union of patch fields.
-					patch[key] = item[key];
+				const e = existing as unknown as Record<string, unknown>;
+				const i = item as unknown as Record<string, unknown>;
+				if (JSON.stringify(e[key]) !== JSON.stringify(i[key])) {
+					(patch as Record<string, unknown>)[key] = i[key];
 				}
 			}
 			toUpdate.push({ id: existing._id, patch });
@@ -162,6 +157,27 @@ export interface SyncSummary {
 	updated: number;
 	archived: number;
 	unchanged: number;
+}
+
+/** Cast a raw Convex Doc<'menuItems'> row to our domain shape. */
+function rowToShape(row: Record<string, unknown>): MenuItemShape {
+	return {
+		_id: row._id as Id<'menuItems'>,
+		name: row.name as string,
+		price: row.price as number,
+		categoryId: row.categoryId as Id<'categories'>,
+		isAvailable: row.isAvailable as boolean,
+		sortOrder: row.sortOrder as number,
+		description: row.description as string | undefined,
+		imageUrl: row.imageUrl as string | undefined,
+		nameLocal: row.nameLocal as string | undefined,
+		nameChinese: row.nameChinese as string | undefined,
+		quantity: row.quantity as string | undefined,
+		allergenCodes: row.allergenCodes as string[] | undefined,
+		allergens: row.allergenNumbers as number[] | undefined,
+		dietaryTags: row.dietaryTags as string[] | undefined,
+		archivedAt: row.archivedAt as number | undefined,
+	};
 }
 
 /**
@@ -206,24 +222,9 @@ export const applyMenuSync = mutation({
 		}
 
 		const currentRaw = await ctx.db.query('menuItems').collect();
-		const current: MenuItemShape[] = currentRaw.map((row) => ({
-			_id: row._id,
-			name: row.name,
-			price: row.price,
-			categoryId: row.categoryId,
-			isAvailable: row.isAvailable,
-			description: row.description,
-			imageUrl: row.imageUrl,
-			nameLocal: row.nameLocal,
-			nameChinese: row.nameChinese,
-			quantity: row.quantity,
-			allergenCodes: row.allergenCodes,
-			allergens: row.allergenNumbers,
-			dietaryTags: row.dietaryTags,
-			archivedAt: row.archivedAt,
-		}));
+		const current = currentRaw.map((row) => rowToShape(row as unknown as Record<string, unknown>));
 
-		const diff = diffItems(current, args.items);
+		const diff = diffItems(current, args.items as NormalizedItem[]);
 
 		const now = Date.now();
 
@@ -236,7 +237,7 @@ export const applyMenuSync = mutation({
 				addedAt: now,
 				lastModifiedAt: now,
 				modificationCount: 0,
-			});
+			} as any);
 		}
 
 		// Update: patch only the changed fields, bump audit metadata. If the item
@@ -253,7 +254,7 @@ export const applyMenuSync = mutation({
 				const { _id, _creationTime, ...cleared } = existing as Record<string, unknown>;
 				delete (cleared as { archivedAt?: unknown }).archivedAt;
 				const base = { ...cleared, ...schemaPatch, lastModifiedAt: now };
-				await ctx.db.replace(id, base as Parameters<typeof ctx.db.replace>[1]);
+				await ctx.db.replace(id, base as any);
 			} else {
 				await ctx.db.patch(id, { ...schemaPatch, lastModifiedAt: now });
 			}

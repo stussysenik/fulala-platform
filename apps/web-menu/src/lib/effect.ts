@@ -68,7 +68,7 @@ export type ShouldRetry = (error: unknown) => boolean;
 const defaultShouldRetry: ShouldRetry = (error) => !(error instanceof TerminalEffectError);
 
 /** Sleep for `ms` — the one place that touches the clock, injected in tests. */
-type SleepFn = (ms: number) => Promise<void>;
+export type SleepFn = (ms: number) => Promise<void>;
 
 const realSleep: SleepFn = (ms) => new Promise((r) => setTimeout(r, ms));
 

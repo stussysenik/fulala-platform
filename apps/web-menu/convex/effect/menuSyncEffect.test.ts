@@ -145,6 +145,7 @@ describe('menuSyncEffect — all retries exhausted (task 2.3)', () => {
 				},
 				applyMenuSync: async () => {
 					wrote = true;
+					return { created: 0, updated: 0, archived: 0 };
 				},
 			})
 		);

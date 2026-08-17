@@ -79,6 +79,8 @@ export interface DeleteRecord {
 
 export function makeFakeDb(seed: {
 	menuItems?: Row[];
+	menuItemOverrides?: Row[];
+	menuSyncLog?: Row[];
 	tables?: Row[];
 	slotCapacity?: Row[];
 	siteSettings?: Row[];

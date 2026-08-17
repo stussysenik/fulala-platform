@@ -22,9 +22,9 @@ import { query, mutation } from './_generated/server';
 import { v } from 'convex/values';
 import { api, internal } from './_generated/api';
 import { requireRole, MANAGER_PLUS } from './auth';
-import { menuSyncEffect, SYNC_POLICY } from './effect/menuSyncEffect';
+import { menuSyncEffect, SYNC_POLICY, type MenuSyncResult } from './effect/menuSyncEffect';
 import type { LiveMenuItem } from '../src/lib/menu/normalize';
-import type { Doc } from './_generated/api';
+import type { Doc } from './_generated/dataModel';
 
 /**
  * The read side. Returns the canonical live menu — every `menuItems` row, mapped
@@ -70,7 +70,7 @@ export const runMenuSync = mutation({
 	args: {
 		token: v.optional(v.string()),
 	},
-	handler: async (ctx, args) => {
+	handler: async (ctx, args): Promise<MenuSyncResult> => {
 		if (args.token !== undefined) {
 			await requireRole(ctx, args.token, MANAGER_PLUS);
 		}
@@ -83,7 +83,9 @@ export const runMenuSync = mutation({
 						items,
 						token: args.token,
 					}),
-				recordLog: (entry) => ctx.runMutation(internal.menuSyncLog.recordSync, entry),
+				recordLog: async (entry) => {
+					await ctx.runMutation(internal.menuSyncLog.recordSync, entry);
+				},
 			},
 			{ policy: SYNC_POLICY }
 		);

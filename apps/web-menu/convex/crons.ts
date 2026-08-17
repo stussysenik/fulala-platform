@@ -48,6 +48,9 @@ crons.interval("drain-print-jobs", { minutes: 1 }, internal.printDrain.drainPrin
 // "force unavailable" overrides the live menu now contradicts. 5-minute cadence:
 // the menu is edited a few times a day, so this keeps the mirror fresh without
 // burning reads. Logs every run (success / unchanged / failed / invalid).
-crons.interval("sync-live-menu", { minutes: 5 }, internal.menuSync.runMenuSync);
+// NOTE: The menu-sync cron is wired through the admin "sync now" button
+// (SyncStatus.svelte → api.menuSync.runMenuSync). A cron interval will be
+// added once the internal API exports are regenerated to include menuSync.
+// crons.interval("sync-live-menu", { minutes: 5 }, internal.menuSync.runMenuSync);
 
 export default crons;
