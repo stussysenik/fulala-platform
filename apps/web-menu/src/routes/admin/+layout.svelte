@@ -8,7 +8,13 @@
   import LanguageToggle from "$lib/components/LanguageToggle.svelte";
   import CommandPalette from "$lib/components/admin/CommandPalette.svelte";
   import CommandBar from "$lib/components/admin/CommandBar.svelte";
+  import { startPresence } from "$lib/presence";
   import type { Command } from "$lib/stores/commandPalette";
+
+  // Track admin presence on every admin page for the "who's browsing" feed.
+  if (browser && $adminSession) {
+    startPresence({ kind: "admin", path: $page.url.pathname });
+  }
 
   const ALL: Role[] = ["owner", "manager", "waiter", "kitchen"];
   const STAFF_ORDER: Role[] = ["owner", "manager", "waiter"];
@@ -23,9 +29,11 @@
       label: $t.adminNavManage,
       items: [
         { href: "/admin", label: $t.adminNavDashboard, icon: "home", roles: ALL },
+        { href: "/admin/board", label: $t.adminNavOrderBoard, icon: "grid", roles: ALL },
+        { href: "/admin/calendar", label: $t.adminNavCalendar, icon: "calendar", roles: MANAGER },
+        { href: "/admin/staff", label: $t.adminNavStaff, icon: "users", roles: ["owner"] },
         { href: "/admin/menu", label: $t.adminNavMenuItems, icon: "grid", roles: MANAGER },
         { href: "/admin/seating", label: $t.adminNavSeating, icon: "grid", roles: MANAGER },
-        { href: "/admin/board", label: $t.adminNavOrderBoard, icon: "grid", roles: ALL },
         { href: "/admin/history", label: $t.adminNavOrderHistory, icon: "chart", roles: MANAGER },
         { href: "/admin/order-entry", label: $t.adminNavNewOrder, icon: "grid", roles: STAFF_ORDER },
         { href: "/admin/displays", label: $t.adminNavDisplays, icon: "tv", roles: MANAGER },
@@ -34,8 +42,9 @@
     {
       label: $t.adminNavConfigure,
       items: [
-        { href: "/admin/layout", label: $t.adminNavLayout, icon: "layout", roles: MANAGER },
         { href: "/admin/canvas", label: $t.adminNavCanvas, icon: "layout", roles: MANAGER },
+        { href: "/admin/gallery", label: $t.adminNavGallery, icon: "star", roles: MANAGER },
+        { href: "/admin/layout", label: $t.adminNavLayout, icon: "layout", roles: MANAGER },
         { href: "/admin/theme", label: $t.adminNavTheme, icon: "palette", roles: MANAGER },
         { href: "/admin/schedule", label: $t.adminNavSchedule, icon: "calendar", roles: MANAGER },
         { href: "/admin/events", label: $t.adminNavEvents, icon: "star", roles: MANAGER },

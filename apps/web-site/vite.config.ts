@@ -7,6 +7,8 @@ export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
 	server: {
 		port: 5175,
+		strictPort: true,
+		host: true, // LAN-reachable: phone scans QR → loads this dev server
 		fs: {
 			// web-site owns no convex/ — it imports the canonical generated `api`
 			// from apps/web-menu. Vite must be allowed to serve that out-of-root dir.

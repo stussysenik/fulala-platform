@@ -9,6 +9,7 @@
 		orderNotes,
 		formatModifiers,
 	} from '$lib/stores/order';
+	import { t } from '$lib/i18n/store';
 	import PriceDisplay from '../PriceDisplay.svelte';
 	import ProvenanceChip from './ProvenanceChip.svelte';
 
@@ -61,13 +62,13 @@
 			<div class="receipt" id="printable-receipt">
 				<header class="receipt-header">
 					<div class="logo">FULALA</div>
-					<p class="tagline">Asian Fusion Kitchen</p>
+					<p class="tagline">{$t.orderReceiptTagline}</p>
 					<div class="receipt-meta">
-						<p class="order-number">Order #{orderNumber || '---'}</p>
+						<p class="order-number">{$t.orderReceiptOrderNo} #{orderNumber || '---'}</p>
 						<p class="order-date">{formatDate(orderTime)}</p>
 						<p class="order-time">{formatTime(orderTime)}</p>
 						{#if $tableNumber}
-							<p class="table-number">Table: {$tableNumber}</p>
+							<p class="table-number">{$t.orderReceiptTable} {$tableNumber}</p>
 						{/if}
 					</div>
 				</header>
@@ -101,16 +102,16 @@
 
 				<section class="receipt-totals">
 					<div class="total-row">
-						<span>Základ bez DPH · Net</span>
+						<span>{$t.orderNet}</span>
 						<span><PriceDisplay price={$cartSubtotal} /></span>
 					</div>
 					<div class="total-row">
-						<span>DPH 12 % · VAT</span>
+						<span>{$t.orderVat}</span>
 						<span><PriceDisplay price={$cartTax} /></span>
 					</div>
 					<div class="divider thin"></div>
 					<div class="total-row grand-total">
-						<span>Celkem · TOTAL</span>
+						<span>{$t.orderTotal}</span>
 						<span><PriceDisplay price={$cartTotal} /></span>
 					</div>
 				</section>
@@ -118,7 +119,7 @@
 				{#if $orderNotes}
 					<div class="divider dashed"></div>
 					<section class="receipt-notes">
-						<p class="notes-label">Notes:</p>
+						<p class="notes-label">{$t.orderNotesLabel}</p>
 						<p class="notes-text">{$orderNotes}</p>
 					</section>
 				{/if}
@@ -126,8 +127,8 @@
 				<div class="divider dashed"></div>
 
 				<footer class="receipt-footer">
-					<p class="thank-you">Thank you for your order!</p>
-					<p class="status">Order Submitted</p>
+					<p class="thank-you">{$t.orderThankYou}</p>
+					<p class="status">{$t.orderSubmittedStatus}</p>
 					<p class="website">www.fulala.cz</p>
 				</footer>
 			</div>
@@ -138,11 +139,11 @@
 				{/if}
 				<button class="action-btn print" on:click={handlePrint}>
 					<span class="icon">🖨️</span>
-					Print Receipt
+					{$t.orderPrintReceipt}
 				</button>
 				<button class="action-btn new-order" on:click={handleNewOrder}>
 					<span class="icon">➕</span>
-					Start New Order
+					{$t.orderNewOrder}
 				</button>
 				<button class="action-btn close" on:click={handleClose}>
 					Close

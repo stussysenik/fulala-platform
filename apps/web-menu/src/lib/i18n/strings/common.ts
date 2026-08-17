@@ -1,5 +1,5 @@
 // Shared chrome strings (used across surfaces). Flat keys, merged into the
-// single `$t` dictionary by ../translations.ts. Keep cs + en in lockstep.
+// single `$t` dictionary by ../translations.ts. Keep cs + en + zh in lockstep.
 export const common = {
   en: {
     allergens: "Allergens",
@@ -44,4 +44,25 @@ export const common = {
     back: "Zpět",
     confirm: "Potvrdit",
   },
-} satisfies Record<"en" | "cs", Record<string, string>>;
+  zh: {
+    allergens: "过敏原",
+    allergensSubtitle: "欧盟法规 No. 1169/2011",
+    info: "信息",
+    loading: "正在加载菜单...",
+    soldOut: "已售罄",
+    featured: "推荐",
+    sweet: "甜点",
+    glutenFree: "无麸质",
+    week: "周",
+    pricesNote: "价格为捷克克朗。所有价格均含增值税。",
+    langLabel: "中",
+    schedulePrefix: "周",
+    save: "保存",
+    cancel: "取消",
+    delete: "删除",
+    edit: "编辑",
+    close: "关闭",
+    back: "返回",
+    confirm: "确认",
+  },
+} satisfies Record<"en" | "cs" | "zh", Record<string, string>>;

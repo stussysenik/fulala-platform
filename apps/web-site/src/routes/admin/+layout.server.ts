@@ -14,12 +14,17 @@ export const load: LayoutServerLoad = async ({ cookies, url }) => {
     throw redirect(303, '/admin/login');
   }
 
-  // In production, validate session with Convex
-  // For now, we just check if the cookie exists
+  // The cookie holds { token, expiresAt, user } from Convex auth:login.
+  // Client-side getToken() reads the same cookie to attach the token to
+  // auth-gated mutations. We also surface the user for the admin layout.
   try {
     const session = JSON.parse(sessionToken);
+    if (!session?.token || session.expiresAt < Date.now()) {
+      cookies.delete('fulala_admin_session', { path: '/' });
+      throw redirect(303, '/admin/login');
+    }
     return {
-      user: session,
+      user: session.user,
     };
   } catch {
     // Invalid session, clear cookie and redirect

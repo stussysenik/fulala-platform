@@ -1,15 +1,23 @@
 <script lang="ts">
   import { browser } from "$app/environment";
+  import { page } from "$app/stores";
   import { t } from "$lib/i18n/store";
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../convex/_generated/api";
   import CommandBoard from "$lib/components/board/CommandBoard.svelte";
+  import WhosBrowsing from "$lib/components/admin/WhosBrowsing.svelte";
+  import { startPresence } from "$lib/presence";
   import {
     activeHolidays,
     upcomingHolidays,
     type Holiday,
     type UpcomingHoliday,
   } from "$lib/domain/holidays";
+
+  // Track admin presence for the "who's browsing" feed.
+  if (browser) {
+    startPresence({ kind: "admin", path: $page.url.pathname });
+  }
 
   // Get menu stats (only on browser)
   const menuStats = browser ? useQuery(api.archive.getMenuStats, {}) : null;
@@ -58,6 +66,10 @@
        tools that feed it. -->
   {#if browser}
     <CommandBoard />
+  {/if}
+
+  {#if browser}
+    <WhosBrowsing />
   {/if}
 
   {#if introduction}
@@ -223,6 +235,63 @@
         <div class="action-content">
           <h3>{$t.aoActionThemeTitle}</h3>
           <p>{$t.aoActionThemeDesc}</p>
+        </div>
+      </a>
+
+      <a href="/admin/calendar" class="action-card highlight-card">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+        </div>
+        <div class="action-content">
+          <h3>{$t.adminNavCalendar}</h3>
+          <p>Flight recorder from Feb 2026 with query string analytics.</p>
+        </div>
+      </a>
+
+      <a href="/admin/canvas" class="action-card highlight-card">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M3 9h18M9 21V9" />
+          </svg>
+        </div>
+        <div class="action-content">
+          <h3>{$t.adminNavCanvas}</h3>
+          <p>Visual touch/drag builder and TV screen stage designer.</p>
+        </div>
+      </a>
+
+      <a href="/admin/staff" class="action-card">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <div class="action-content">
+          <h3>{$t.adminNavStaff}</h3>
+          <p>Superadmin password issue, rotation, and role tiers.</p>
+        </div>
+      </a>
+
+      <a href="/admin/gallery" class="action-card">
+        <div class="action-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+        </div>
+        <div class="action-content">
+          <h3>{$t.adminNavGallery}</h3>
+          <p>Historical media, food photos, and operational moments.</p>
         </div>
       </a>
 

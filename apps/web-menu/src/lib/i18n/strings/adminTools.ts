@@ -1,4 +1,4 @@
-// adminTools admin strings. Owned by the adminTools i18n sweep. Add keys in cs+en (symmetric).
+// adminTools admin strings. Owned by the adminTools i18n sweep. Add keys in cs+en+zh (symmetric).
 export const adminTools = {
   en: {
     // --- admin/login ---
@@ -652,4 +652,41 @@ export const adminTools = {
     atScRestoredMsg: "Obnoveno — živě jako verze",
     atScRestoreFailed: "Obnovení se nezdařilo:",
   },
-} satisfies Record<"en" | "cs", Record<string, string>>;
+  zh: {
+    atLoginPageTitle: "Fulala 管理登录",
+    atLoginFailed: "登录失败",
+    atLoginHeading: "Fulala 管理",
+    atLoginSubtitle: "登录以继续",
+    atLoginEmail: "邮箱",
+    atLoginPassword: "密码",
+    atLoginSubmit: "登录",
+    atLoginSubmitting: "正在登录…",
+    atAnalyticsTitle: "数据分析",
+    atAnalyticsSubtitle: "显示会话和使用指标",
+    atAnalyticsActiveNow: "当前活跃",
+    atAnalyticsLive: "实时",
+    atAnalyticsMobile: "手机",
+    atAnalyticsTv: "电视",
+    atAnalyticsTodaySessions: "今日会话",
+    atAnalyticsAvgToday: "今日平均会话",
+    atAnalyticsThisWeek: "本周",
+    atAnalyticsAvg: "平均",
+    atAnalyticsHourly: "每小时分布（最近7天）",
+    atAnalyticsLoadingChart: "正在加载图表...",
+    atAnalyticsRecentSessions: "最近会话",
+    atAnalyticsColType: "类型",
+    atAnalyticsColDate: "日期",
+    atAnalyticsColStarted: "开始时间",
+    atAnalyticsColDuration: "时长",
+    atAnalyticsColViewport: "视口",
+    atAnalyticsActive: "活跃",
+    atAnalyticsNoSessions: "还没有记录的会话。",
+    atAnalyticsLoadingSessions: "正在加载会话...",
+    atPreviewTitle: "实时预览",
+    atPreviewSubtitle: "所有电视显示屏在一个视图中——更改实时更新",
+    atPrintTitle: "打印菜单",
+    atPrintSubtitle: "预览和打印A4菜单",
+    atPrintButton: "打印菜单",
+    atPrintLoading: "正在加载菜单...",
+  },
+} satisfies Record<"en" | "cs" | "zh", Record<string, string>>;

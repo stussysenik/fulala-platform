@@ -11,6 +11,7 @@
 import type * as analytics from "../analytics.js";
 import type * as archive from "../archive.js";
 import type * as auth from "../auth.js";
+import type * as blackbox from "../blackbox.js";
 import type * as canvasDocs from "../canvasDocs.js";
 import type * as crons from "../crons.js";
 import type * as displayChannels from "../displayChannels.js";
@@ -32,6 +33,7 @@ import type * as orderLedger from "../orderLedger.js";
 import type * as orders from "../orders.js";
 import type * as paymentState from "../paymentState.js";
 import type * as payments from "../payments.js";
+import type * as presence from "../presence.js";
 import type * as qrCodes from "../qrCodes.js";
 import type * as reservations from "../reservations.js";
 import type * as screenRegistry from "../screenRegistry.js";
@@ -52,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
   archive: typeof archive;
   auth: typeof auth;
+  blackbox: typeof blackbox;
   canvasDocs: typeof canvasDocs;
   crons: typeof crons;
   displayChannels: typeof displayChannels;
@@ -73,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   orders: typeof orders;
   paymentState: typeof paymentState;
   payments: typeof payments;
+  presence: typeof presence;
   qrCodes: typeof qrCodes;
   reservations: typeof reservations;
   screenRegistry: typeof screenRegistry;

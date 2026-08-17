@@ -5,7 +5,9 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const config = {
 	preprocess: vitePreprocess(),
 	kit: {
-		adapter: adapter(),
+		adapter: adapter({
+			runtime: 'nodejs22.x'
+		}),
 		alias: {
 			// web-site is repointed at the canonical backend (apps/web-menu's Convex
 			// deployment, fleet-corgi-5) and owns no backend of its own — it consumes

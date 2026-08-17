@@ -38,53 +38,68 @@ function gridPosition(index: number, perRow = 3) {
  * (3 tables) = 12. Labels are human/staff-spoken and freely editable later.
  * Capacity defaults to 4 (parametric). Safe to run repeatedly — skips if seeded.
  */
+/**
+ * Canonical Fulala layout. Convergent: re-running adds only missing
+ * floors/tables, never duplicates or destroys existing data.
+ *  - 2. patro (downstairs): 20 tables
+ *  - Horní patro (upstairs): 3 tables
+ *  - Zahrada (garden): 5 tables
+ */
+const LAYOUT: { name: string; level: number; tables: string[] }[] = [
+  { name: "2. patro", level: 2, tables: Array.from({ length: 20 }, (_, i) => `2-${i + 1}`) },
+  { name: "Horní patro", level: 3, tables: Array.from({ length: 3 }, (_, i) => `3-${i + 1}`) },
+  { name: "Zahrada", level: 1, tables: Array.from({ length: 5 }, (_, i) => `G-${i + 1}`) },
+];
+
 export const seedSeating = mutation({
   args: { token: v.optional(v.string()) },
   handler: async (ctx, { token }) => {
     await requireRole(ctx, token, MANAGER_PLUS);
-    const existing = await ctx.db.query("floorPlans").collect();
-    if (existing.length > 0) {
-      return { skipped: true, reason: "already seeded", floors: existing.length };
-    }
     const now = Date.now();
+    const floors = await ctx.db.query("floorPlans").collect();
+    const tables = await ctx.db.query("tables").collect();
+    const labels = new Set(tables.map((t) => t.label));
 
-    const floor2 = await ctx.db.insert("floorPlans", {
-      name: "2. patro",
-      level: 2,
-      width: 640,
-      height: 640,
-      isActive: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const floorTop = await ctx.db.insert("floorPlans", {
-      name: "Horní patro",
-      level: 3,
-      width: 640,
-      height: 360,
-      isActive: true,
-      createdAt: now,
-      updatedAt: now,
-    });
+    let floorsAdded = 0, tablesAdded = 0;
+    for (const spec of LAYOUT) {
+      let floor = floors.find((f) => f.level === spec.level);
+      if (!floor) {
+        const id = await ctx.db.insert("floorPlans", {
+          name: spec.name,
+          level: spec.level,
+          width: 640,
+          height: 640,
+          isActive: true,
+          createdAt: now,
+          updatedAt: now,
+        });
+        const created = await ctx.db.get(id);
+        if (!created) continue;
+        floor = created;
+        floors.push(floor);
+        floorsAdded++;
+      }
+      const base = tables.filter((t) => t.floorId === floor!._id).length;
+      for (let i = 0; i < spec.tables.length; i++) {
+        const label = spec.tables[i];
+        if (labels.has(label)) continue;
+        await ctx.db.insert("tables", {
+          label,
+          floorId: floor!._id,
+          capacity: 4,
+          position: gridPosition(base + i),
+          shape: "round",
+          status: "available",
+          isActive: true,
+          createdAt: now,
+          updatedAt: now,
+        });
+        labels.add(label);
+        tablesAdded++;
+      }
+    }
 
-    const make = async (floorId: Id<"floorPlans">, label: string, index: number) => {
-      await ctx.db.insert("tables", {
-        label,
-        floorId,
-        capacity: 4,
-        position: gridPosition(index),
-        shape: "round",
-        status: "available",
-        isActive: true,
-        createdAt: now,
-        updatedAt: now,
-      });
-    };
-
-    for (let i = 1; i <= 9; i++) await make(floor2, `2-${i}`, i - 1);
-    for (let i = 1; i <= 3; i++) await make(floorTop, `3-${i}`, i - 1);
-
-    return { skipped: false, floors: 2, tables: 12 };
+    return { floorsAdded, tablesAdded, totalFloors: floors.length, totalTables: tables.length + tablesAdded };
   },
 });
 

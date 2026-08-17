@@ -6,6 +6,7 @@
 	import { api } from '../../../../convex/_generated/api';
 	import { orderSessionId, formatModifiers } from '$lib/stores/order';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
+	import { t, lang } from '$lib/i18n/store';
 	import PriceDisplay from '../PriceDisplay.svelte';
 	import ProvenanceChip from './ProvenanceChip.svelte';
 	import PaymentSheet from './PaymentSheet.svelte';
@@ -26,22 +27,23 @@
 	// then preparing → ready → served. The guest sees plain language, not the
 	// kdsStatus enum.
 	type Stage = 'new' | 'preparing' | 'ready' | 'served';
-	const STEPS: { key: Stage; label: string; cs: string; icon: string }[] = [
-		{ key: 'new', label: 'Received', cs: 'Přijato', icon: '📝' },
-		{ key: 'preparing', label: 'Cooking', cs: 'Vaříme', icon: '🍳' },
-		{ key: 'ready', label: 'Ready', cs: 'Hotovo', icon: '🔔' },
-		{ key: 'served', label: 'Served', cs: 'Podáno', icon: '✨' },
+	let STEPS: { key: Stage; en: string; cs: string; icon: string }[];
+	$: STEPS = [
+		{ key: 'new', en: $t.orderStatusStepNew, cs: 'Přijato', icon: '📝' },
+		{ key: 'preparing', en: $t.orderStatusStepPreparing, cs: 'Vaříme', icon: '🍳' },
+		{ key: 'ready', en: $t.orderStatusStepReady, cs: 'Hotovo', icon: '🔔' },
+		{ key: 'served', en: $t.orderStatusStepServed, cs: 'Podáno', icon: '✨' },
 	];
 	$: stage = (order?.kdsStatus as Stage | null | undefined) ?? 'new';
 	$: activeIndex = STEPS.findIndex((s) => s.key === stage);
 
 	// One headline that carries the emotional beat of each stage. The "ready"
 	// beat is the payoff — it gets the celebratory treatment in the markup.
-	const HEADLINES: Record<Stage, { title: string; sub: string }> = {
-		new: { title: 'Order received', sub: "We've sent it to the kitchen" },
-		preparing: { title: 'Cooking now', sub: 'Your dishes are on the pass' },
-		ready: { title: 'Ready to enjoy', sub: "Come grab it — it's hot" },
-		served: { title: 'Bon appétit', sub: 'Thanks for ordering with us' },
+	const HEADLINES: Record<Stage, { title: () => string; sub: () => string }> = {
+		new: { title: () => $t.orderStatusNewTitle, sub: () => $t.orderStatusNewSub },
+		preparing: { title: () => $t.orderStatusPreparingTitle, sub: () => $t.orderStatusPreparingSub },
+		ready: { title: () => $t.orderStatusReadyTitle, sub: () => $t.orderStatusReadySub },
+		served: { title: () => $t.orderStatusServedTitle, sub: () => $t.orderStatusServedSub },
 	};
 	$: headline = HEADLINES[stage];
 
@@ -53,7 +55,7 @@
 	// A refunded order must NOT fall through to the pay sheet again — show the
 	// refunded notice instead so the guest can't re-pay a reversed order.
 	$: isRefunded = order?.paymentStatus === 'refunded';
-	$: payMethodEn = order?.paymentMethod === 'cash' ? ' in cash' : order?.paymentMethod === 'card' ? ' by card' : '';
+	$: payMethodEn = order?.paymentMethod === 'cash' ? ' cash' : order?.paymentMethod === 'card' ? ' card' : '';
 	$: payMethodCs = order?.paymentMethod === 'cash' ? ' hotově' : order?.paymentMethod === 'card' ? ' kartou' : '';
 
 	// Prefer the server-stamped daily number; fall back to the prop until it lands.
@@ -80,15 +82,15 @@
 
 		<div class="hero" aria-live="polite">
 			<div class="hero-icon" class:pulse={stage === 'ready'}>{STEPS[activeIndex]?.icon ?? '📝'}</div>
-			<h1 class="hero-title">{headline.title}</h1>
-			<p class="hero-sub">{headline.sub}</p>
+			<h1 class="hero-title">{headline.title()}</h1>
+			<p class="hero-sub">{headline.sub()}</p>
 			{#if tableLabel}
-				<span class="table-chip">Table {tableLabel}</span>
+				<span class="table-chip">{$t.orderStatusTable} {tableLabel}</span>
 			{/if}
 		</div>
 
 		<!-- Progress rail: filled up to and including the active stage. -->
-		<ol class="rail" aria-label="Order progress">
+		<ol class="rail" aria-label={$t.orderProgressAria}>
 			{#each STEPS as step, i (step.key)}
 				<li
 					class="step"
@@ -99,7 +101,7 @@
 					<span class="node">
 						{#if i < activeIndex}✓{:else}{step.icon}{/if}
 					</span>
-					<span class="step-label">{step.label}</span>
+					<span class="step-label">{step.en}</span>
 					<span class="step-cs">{step.cs}</span>
 				</li>
 			{/each}
@@ -129,15 +131,15 @@
 				</div>
 			</section>
 		{:else}
-			<p class="placeholder">Loading your order…</p>
+			<p class="placeholder">{$t.orderLoading}</p>
 		{/if}
 
 		{#if order?._id && items.length > 0}
 			<div class="pay-slot">
 				{#if isRefunded}
-					<p class="refunded-badge">↩︎ Refunded · <span class="badge-cs">Platba vrácena</span></p>
+					<p class="refunded-badge">↩︎ {$t.orderStatusRefunded} · <span class="badge-cs">{$t.orderStatusRefundedCs}</span></p>
 				{:else if isPaid}
-					<p class="paid-badge">✅ Paid{payMethodEn} — thank you! · <span class="badge-cs">Zaplaceno{payMethodCs}</span></p>
+					<p class="paid-badge">✅ {$t.orderStatusPaidWith}{payMethodEn} — thank you! · <span class="badge-cs">{$t.orderStatusPayCs}{payMethodCs}</span></p>
 				{:else}
 					<PaymentSheet orderId={order._id} total={order?.total ?? 0} />
 				{/if}
@@ -152,10 +154,10 @@
 
 		<footer class="actions">
 			<button class="btn ghost" on:click={() => dispatch('receipt')}>
-				🖨️ View receipt
+				{$t.orderViewReceipt}
 			</button>
 			<button class="btn primary" on:click={() => dispatch('newOrder')}>
-				Start new order
+				{$t.orderNewOrder}
 			</button>
 		</footer>
 	</div>

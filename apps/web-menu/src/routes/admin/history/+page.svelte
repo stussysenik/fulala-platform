@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { t } from '$lib/i18n/store';
+	import { t, locale } from '$lib/i18n/store';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import ProvenanceChip from '$lib/components/order/ProvenanceChip.svelte';
@@ -26,10 +26,10 @@
 		return `${Math.floor(m / 60)}h ${m % 60}m`;
 	}
 	function clock(at: number): string {
-		return new Date(at).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+		return new Date(at).toLocaleTimeString($locale, { hour: '2-digit', minute: '2-digit' });
 	}
 	function dayLabel(dayKey: string): string {
-		return new Date(`${dayKey}T12:00:00`).toLocaleDateString('cs-CZ', {
+		return new Date(`${dayKey}T12:00:00`).toLocaleDateString($locale, {
 			weekday: 'short',
 			day: 'numeric',
 			month: 'short',

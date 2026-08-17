@@ -1,5 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import { serverConvex } from '$lib/convex-server';
+import { api } from '$convex/_generated/api';
 
 export const load: PageServerLoad = async ({ cookies }) => {
   // If already logged in, redirect to admin
@@ -20,28 +22,23 @@ export const actions: Actions = {
       return fail(400, { error: 'Email and password are required' });
     }
 
-    // In production, validate credentials with Convex auth.login mutation
-    // For demo, we accept specific credentials
-    const validCredentials = [
-      { email: 'admin@fulala.cz', password: 'admin123', name: 'Admin', role: 'owner' },
-      { email: 'manager@fulala.cz', password: 'manager123', name: 'Manager', role: 'manager' },
-      { email: 'staff@fulala.cz', password: 'staff123', name: 'Staff', role: 'staff' },
-    ];
-
-    const user = validCredentials.find(
-      (u) => u.email === email.toLowerCase() && u.password === password
-    );
-
-    if (!user) {
+    // Validate against Convex. auth.login throttles failures, verifies the
+    // PBKDF2 hash, and returns a real adminSessions token the client uses for
+    // every auth-gated mutation (QR provisioning, board advances, etc.).
+    let result;
+    try {
+      result = await serverConvex.mutation(api.auth.login, {
+        email,
+        password,
+      });
+    } catch {
       return fail(401, { error: 'Invalid email or password' });
     }
 
-    // Set session cookie (in production, use token from Convex)
     const sessionData = {
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+      token: result.token,
+      expiresAt: result.expiresAt,
+      user: result.user,
     };
 
     cookies.set('fulala_admin_session', JSON.stringify(sessionData), {

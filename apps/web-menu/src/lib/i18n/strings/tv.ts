@@ -1,4 +1,4 @@
-// tv surface strings. Owned by the tv-i18n sweep. Add keys in cs+en (symmetric).
+// tv surface strings. Owned by the tv-i18n sweep. Add keys in cs+en+zh (symmetric).
 export const tv = {
   en: {
     // Page titles (browser tab / signage head)
@@ -34,4 +34,18 @@ export const tv = {
     tvDrinksTitle: "Nápoje",
     tvValentineGreeting: "Šťastný Valentýn",
   },
-} satisfies Record<"en" | "cs", Record<string, string>>;
+  zh: {
+    tvDumplingsTitle: "蒸饺",
+    tvNoodlesTitle: "汤面",
+    tvInfoTitle: "信息 & 饮品",
+    tvTagFeatured: "推荐",
+    tvTagSweet: "甜点",
+    tvTagGlutenFree: "无麸质",
+    tvSoldOut: "已售罄",
+    tvFooterPrices: "价格为捷克克朗。所有价格均含增值税。",
+    tvScheduleWeek: "周",
+    tvExtraLabel: "加料",
+    tvDrinksTitle: "饮品",
+    tvValentineGreeting: "情人节快乐",
+  },
+} satisfies Record<"en" | "cs" | "zh", Record<string, string>>;

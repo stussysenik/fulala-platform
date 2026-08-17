@@ -1,5 +1,3 @@
-"use node";
-
 import { action } from "./_generated/server";
 import { v } from "convex/values";
 import Stripe from "stripe";
@@ -31,7 +29,9 @@ export const createPaymentIntent = action({
     if (order.paymentStatus === "paid") throw new Error("Order is already paid");
     if (order.total <= 0) throw new Error("Order has no payable total");
 
-    const stripe = new Stripe(secretKey);
+    const stripe = new Stripe(secretKey, {
+      httpClient: Stripe.createFetchHttpClient(),
+    });
     // CZK minor unit is haléř (×100). Idempotency-keyed on the order so retries
     // don't create duplicate intents.
     const intent = await stripe.paymentIntents.create(
@@ -93,7 +93,9 @@ export const refundOrder = action({
     if (order.paymentIntentId) {
       const secretKey = process.env.STRIPE_SECRET_KEY;
       if (!secretKey) throw new Error("STRIPE_SECRET_KEY is not configured");
-      const stripe = new Stripe(secretKey);
+      const stripe = new Stripe(secretKey, {
+      httpClient: Stripe.createFetchHttpClient(),
+    });
       const refund = await stripe.refunds.create(
         { payment_intent: order.paymentIntentId },
         { idempotencyKey: `refund_${orderId}` },

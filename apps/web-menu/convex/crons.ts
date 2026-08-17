@@ -25,6 +25,15 @@ crons.daily(
   internal.exchangeRates.cronRefreshRates
 );
 
+// Sweep stale presence rows every 5 minutes so the "who's browsing" feed
+// does not show guests who closed their tab an hour ago.
+crons.interval(
+  "presence-cleanup",
+  { minutes: 5 },
+  internal.presence.cleanup,
+  {}
+);
+
 // Optional: Backup sync from Google Sheets every 60 seconds
 // Uncomment when Google Sheets is configured
 // crons.interval(

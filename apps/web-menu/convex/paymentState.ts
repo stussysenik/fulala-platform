@@ -4,7 +4,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { paidSummary, refundedSummary } from "../src/lib/domain/ledger";
 import { appendLedgerEvent } from "./orderLedger";
-import { requireRole, MANAGER_PLUS } from "./auth";
+import { requireRole, MANAGER_PLUS, WAITER_PLUS } from "./auth";
 import { isDuplicateReference, type Tender } from "../src/lib/domain/orderPayments";
 import { paymentStatusOf } from "./lib/payments";
 
@@ -191,6 +191,58 @@ export const markRefunded = internalMutation({
       action: "refunded",
       summary: refundedSummary(Math.round(amount / 100), reason),
       payload: { amount, reason, refundId: refundId ?? null },
+    });
+  },
+});
+
+/**
+ * Test-mode payment — settles an order as paid WITHOUT going through Stripe.
+ * For local development and QA only: it records a `stripe` tender row with a
+ * `test:` reference prefix so test settlements are never confused with real
+ * money. The order total is server-derived (never client-named), and the
+ * ledger event is marked as a test. No role gate: a guest on a dev/staging
+ * site with no Stripe key uses this to exercise the full pay flow.
+ *
+ * Guard: only works when STRIPE_SECRET_KEY is NOT set on the deployment.
+ * In production with live keys, this throws — real money goes through the
+ * webhook path (`markPaid`), never here.
+ */
+export const testPay = mutation({
+  args: { orderId: v.id("customerOrders") },
+  handler: async (ctx, { orderId }) => {
+    // Safety interlock: never allow test payments where real money is live.
+    if (process.env.STRIPE_SECRET_KEY) {
+      throw new Error("Test payments are disabled — STRIPE_SECRET_KEY is set.");
+    }
+    const order = await ctx.db.get(orderId);
+    if (!order) throw new Error("Order not found");
+    const settled = await paymentStatusOf(ctx, order);
+    if (settled === "paid") return; // idempotent
+    if (settled === "refunded")
+      throw new Error("Order was refunded — cannot mark paid");
+
+    const now = Date.now();
+    const amount = Math.round(order.total * 100);
+    await ctx.db.patch(orderId, {
+      paymentMethod: "card",
+      paymentIntentId: `test_pi_${orderId}`,
+      amountPaid: amount,
+      paidAt: now,
+      updatedAt: now,
+    });
+    await recordPayment(ctx, {
+      orderId,
+      tender: "stripe",
+      amount,
+      reference: `test:${orderId}:${now}`,
+      actor: "test-mode",
+      at: now,
+    });
+    await appendLedgerEvent(ctx, {
+      orderId,
+      action: "paid",
+      summary: paidSummary(Math.round(order.total), "test"),
+      payload: { method: "test", amount, test: true },
     });
   },
 });

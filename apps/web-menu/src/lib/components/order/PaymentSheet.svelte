@@ -2,7 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { env as publicEnv } from '$env/dynamic/public';
 	import { loadStripe, type Stripe, type StripeElements } from '@stripe/stripe-js';
-	import { useAction } from '$lib/convex';
+	import { useAction, useMutation } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import type { Id } from '../../../../convex/_generated/dataModel';
 	import PriceDisplay from '../PriceDisplay.svelte';
@@ -11,11 +11,18 @@
 	// the stored order), mounts Stripe's Payment Element, and confirms. Settlement
 	// is the webhook's job — once it marks the order paid, the parent's live order
 	// subscription flips to "paid" and this sheet is dismissed.
+	//
+	// When no Stripe key is configured (local dev / staging), a "Test pay"
+	// button calls `paymentState.testPay` to settle the order without money —
+	// the full flow (order → pay → board → "paid" badge) is exercisable end to
+	// end. The button is hidden in production (live keys present).
 	export let orderId: Id<'customerOrders'> | string;
 	export let total: number;
 
 	const createIntent = useAction(api.payments.createPaymentIntent);
+	const testPay = useMutation(api.paymentState.testPay);
 	const publishableKey = publicEnv.PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '';
+	const isTestMode = !publishableKey;
 
 	type Phase = 'idle' | 'preparing' | 'ready' | 'confirming' | 'error';
 	let phase: Phase = 'idle';
@@ -64,6 +71,18 @@
 		// Success path: the webhook settles the order; the parent dismisses us.
 	}
 
+	async function handleTestPay() {
+		errorMsg = '';
+		phase = 'confirming';
+		try {
+			await testPay({ orderId: orderId as Id<'customerOrders'> });
+			// Success: the parent's live order subscription flips to "paid".
+		} catch (err) {
+			phase = 'error';
+			errorMsg = err instanceof Error ? err.message : 'Test payment failed.';
+		}
+	}
+
 	onDestroy(() => {
 		elements = null;
 		stripe = null;
@@ -72,9 +91,16 @@
 
 <div class="pay">
 	{#if phase === 'idle'}
-		<button type="button" class="pay-btn" on:click={begin}>
-			Pay <PriceDisplay price={total} /> now
-		</button>
+		{#if isTestMode}
+			<button type="button" class="pay-btn test" on:click={handleTestPay}>
+				Test pay <PriceDisplay price={total} /> (dev mode)
+			</button>
+			<p class="pay-test-hint">No Stripe key configured — payments are simulated.</p>
+		{:else}
+			<button type="button" class="pay-btn" on:click={begin}>
+				Pay <PriceDisplay price={total} /> now
+			</button>
+		{/if}
 	{:else if phase === 'preparing'}
 		<p class="pay-status">Preparing secure checkout…</p>
 	{:else}
@@ -150,5 +176,16 @@
 		font-weight: 600;
 		cursor: pointer;
 		text-decoration: underline;
+	}
+
+	.pay-btn.test {
+		background: #6b21a8;
+	}
+
+	.pay-test-hint {
+		margin: 0;
+		font-size: var(--text-xs, 0.75rem);
+		color: var(--color-text-muted, #666);
+		text-align: center;
 	}
 </style>

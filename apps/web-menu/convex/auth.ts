@@ -540,3 +540,112 @@ export const seedAdmin = mutation({
     return { created: true, userId };
   },
 });
+
+// Centralized staff credential issuer & rotation tool (D20 compliance: superadmin issues passwords).
+export const issueStaffCredential = mutation({
+  args: {
+    token: v.string(),
+    targetUserId: v.optional(v.id("adminUsers")),
+    email: v.optional(v.string()),
+    name: v.optional(v.string()),
+    role: v.optional(roleValidator),
+    customPassword: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.token, OWNER_ONLY);
+    const now = Date.now();
+
+    // Generate random passphrase if not provided
+    const words = ["lotus", "dragon", "bamboo", "dumpling", "crispy", "golden", "steam", "wok", "ginger", "sesame"];
+    const w1 = words[Math.floor(Math.random() * words.length)];
+    const w2 = words[Math.floor(Math.random() * words.length)];
+    const num = Math.floor(100 + Math.random() * 900);
+    const plainPassword = args.customPassword || `${w1}-${w2}-${num}`;
+
+    const passwordHash = await hashPassword(plainPassword);
+
+    if (args.targetUserId) {
+      // Rotate password for existing user
+      const existing = await ctx.db.get(args.targetUserId);
+      if (!existing) throw new Error("Staff user not found");
+
+      await ctx.db.patch(args.targetUserId, {
+        passwordHash,
+        ...(args.name && { name: args.name }),
+        ...(args.role && { role: args.role }),
+        updatedAt: now,
+      });
+
+      // Invalidate existing sessions
+      const sessions = await ctx.db
+        .query("adminSessions")
+        .withIndex("by_user", (q) => q.eq("userId", args.targetUserId!))
+        .collect();
+      for (const s of sessions) await ctx.db.delete(s._id);
+
+      return {
+        success: true,
+        isNew: false,
+        email: existing.email,
+        name: existing.name,
+        role: existing.role,
+        plainPassword,
+      };
+    } else {
+      // Create new staff account with issued credentials
+      if (!args.email || !args.name || !args.role) {
+        throw new Error("Email, name, and role are required to issue new staff credentials");
+      }
+
+      const email = args.email.toLowerCase();
+      const existing = await ctx.db
+        .query("adminUsers")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .first();
+
+      if (existing) throw new Error("Email already registered — select the existing user to rotate password");
+
+      const userId = await ctx.db.insert("adminUsers", {
+        email,
+        passwordHash,
+        name: args.name,
+        role: args.role,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      return {
+        success: true,
+        isNew: true,
+        userId,
+        email,
+        name: args.name,
+        role: args.role,
+        plainPassword,
+      };
+    }
+  },
+});
+
+// List all staff users with extended operational status (for centralized /admin/staff).
+export const listStaffWithStatus = query({
+  args: { token: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    if (args.token) {
+      await requireRole(ctx, args.token, MANAGER_PLUS);
+    }
+    const users = await ctx.db.query("adminUsers").collect();
+    return users.map((u) => ({
+      _id: u._id,
+      email: u.email,
+      name: u.name,
+      role: u.role,
+      isActive: u.isActive,
+      lastLoginAt: u.lastLoginAt ?? null,
+      createdAt: u.createdAt,
+      updatedAt: u.updatedAt,
+    }));
+  },
+});
+

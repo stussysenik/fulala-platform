@@ -10,14 +10,19 @@
 
 	const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
 
+	import type { Lang } from '$lib/i18n/translations';
+
 	// Date range in the active signage language: "10.–16. června" (cs) vs
-	// "Jun 10–16" (en).
-	function formatDateRange(start: string, end: string, l: 'cs' | 'en'): string {
+	// "Jun 10–16" (en) / "6月10日–16日" (zh).
+	function formatDateRange(start: string, end: string, l: Lang): string {
 		const s = new Date(start);
 		const e = new Date(end);
 		if (l === 'cs') {
 			const month = s.toLocaleString('cs-CZ', { month: 'long' });
 			return `${s.getDate()}.–${e.getDate()}. ${month}`;
+		}
+		if (l === 'zh') {
+			return `${s.getMonth() + 1}月${s.getDate()}日–${e.getDate()}日`;
 		}
 		const month = s.toLocaleString('en-US', { month: 'short' });
 		return `${month} ${s.getDate()}–${e.getDate()}`;

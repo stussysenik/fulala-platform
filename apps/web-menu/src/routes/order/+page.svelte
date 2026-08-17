@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { get } from 'svelte/store';
+	import { page } from '$app/stores';
 	import { useQuery, useMutation } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
 	import type { Doc } from '../../../convex/_generated/dataModel';
+	import { startPresence } from '$lib/presence';
 
 	import LayoutRenderer from '$lib/components/layouts/LayoutRenderer.svelte';
 	import ModifierSelector from '$lib/components/modifiers/ModifierSelector.svelte';
@@ -11,6 +13,7 @@
 	import OrderCart from '$lib/components/order/OrderCart.svelte';
 	import OrderReceipt from '$lib/components/order/OrderReceipt.svelte';
 	import OrderStatus from '$lib/components/order/OrderStatus.svelte';
+	import OrderQueue from '$lib/components/order/OrderQueue.svelte';
 	import { formatOrderNumber } from '$lib/domain/orderNumber';
 	import PriceDisplay from '$lib/components/PriceDisplay.svelte';
 	import LanguageToggle from '$lib/components/LanguageToggle.svelte';
@@ -32,6 +35,16 @@
 		cartItemCount,
 		cartTotal,
 	} from '$lib/stores/order';
+
+	// Track guest presence for the "who's browsing" feed.
+	if (browser) {
+		startPresence({
+			kind: 'guest',
+			path: $page.url.pathname,
+			tableId: $tableId || undefined,
+			tableLabel: $tableNumber || undefined,
+		});
+	}
 
 	// One place that turns the current table binding into the mutation args, so a
 	// scanned guest's order carries its tableId/source and a walk-up falls back to
@@ -360,6 +373,8 @@
 			</div>
 		</div>
 	{/if}
+
+	<OrderQueue />
 
 	<main class="order-content">
 		<LayoutRenderer pageType="order" on:select={handleItemSelect} />

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { page } from '$app/stores';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../convex/_generated/api';
 	import AnalyticsTracker from '$lib/components/AnalyticsTracker.svelte';
@@ -11,6 +12,12 @@
 	import Category from '$lib/components/Category.svelte';
 	import { t, lang, locale } from '$lib/i18n/store';
 	import { readyForDisplay } from '$lib/domain/menuItem';
+	import { startPresence } from '$lib/presence';
+
+	// Track guest presence on the public menu.
+	if (browser) {
+		startPresence({ kind: 'guest', path: $page.url.pathname });
+	}
 
 	const menuQuery = browser ? useQuery(api.menu.getFullMenu) : null;
 	// Hard rail: the public menu only ever shows finished items. Half-built

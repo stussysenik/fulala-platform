@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+const page = await browser.newContext({ viewport: { width: 1280, height: 900 } }).then((c) => c.newPage());
+await page.goto('http://localhost:5173/admin/seating', { waitUntil: 'networkidle' });
+await page.locator('input').first().fill('owner@fulala.test');
+await page.locator('input[type="password"]').first().fill('owner1234');
+await page.locator('button').filter({ hasText: /Přihlásit|Login/ }).first().click();
+await page.waitForTimeout(4000);
+const text = await page.evaluate(() => document.body.innerText.slice(0, 600));
+console.log('PAGE TEXT:', text.slice(0, 400));
+console.log('---');
+console.log('includes Přihlaste se:', text.includes('Přihlaste se'));
+console.log('includes Přihlášení admin:', text.includes('Přihlášení administrátora'));
+console.log('includes Stoly:', text.includes('Stoly'));
+console.log('includes QR:', text.includes('QR'));
+await browser.close();

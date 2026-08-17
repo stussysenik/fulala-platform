@@ -144,6 +144,9 @@ importers:
       '@fontsource/poppins':
         specifier: ^5.2.7
         version: 5.2.7
+      '@types/qrcode':
+        specifier: ^1.5.6
+        version: 1.5.6
       bits-ui:
         specifier: ^2.15.4
         version: 2.18.1(@internationalized/date@3.12.2)(@sveltejs/kit@2.65.1(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.56.3)(vite@7.3.5(@types/node@22.19.21)(jiti@2.7.0)(lightningcss@1.32.0)(sass@1.101.0)))(svelte@5.56.3)(typescript@5.9.3)(vite@7.3.5(@types/node@22.19.21)(jiti@2.7.0)(lightningcss@1.32.0)(sass@1.101.0)))(svelte@5.56.3)
@@ -159,6 +162,9 @@ importers:
       posthog-js:
         specifier: ^1.396.3
         version: 1.396.3
+      qrcode:
+        specifier: ^1.5.4
+        version: 1.5.4
       svelte-motion:
         specifier: ^0.12.2
         version: 0.12.2(svelte@5.56.3)

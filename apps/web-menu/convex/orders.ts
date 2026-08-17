@@ -173,6 +173,41 @@ export const getAllOrders = query({
   },
 });
 
+/**
+ * Per-table order summary for the QR/seating dashboard. One row per table that
+ * has ordered today: order count + total revenue (CZK) + last order time.
+ * Tables with no orders today are absent — the UI fills them as "no orders".
+ * Read-only; no role gate (the guest path is unauthenticated, this feeds the
+ * same dashboard the waiter's board reads).
+ */
+export const tableOrderStats = query({
+  args: {},
+  handler: async (ctx) => {
+    const dayKey = pragueDayKey();
+    const todays = await ctx.db
+      .query("customerOrders")
+      .withIndex("by_day", (q) => q.eq("dayKey", dayKey))
+      .collect();
+    const stats = new Map<
+      string,
+      { orderCount: number; totalCents: number; lastOrderAt: number }
+    >();
+    for (const o of todays) {
+      if (!o.tableId) continue;
+      const key = o.tableId;
+      const cur = stats.get(key) ?? { orderCount: 0, totalCents: 0, lastOrderAt: 0 };
+      cur.orderCount += 1;
+      cur.totalCents += o.total;
+      cur.lastOrderAt = Math.max(cur.lastOrderAt, o.createdAt);
+      stats.set(key, cur);
+    }
+    return Array.from(stats.entries()).map(([tableId, s]) => ({
+      tableId,
+      ...s,
+    }));
+  },
+});
+
 // THE command center feed (CANON: "one central view"). Every open order, of every
 // type, in one round trip — plus the day strip folded from the same rows, so the
 // strip and the board can never disagree about a tick.

@@ -1,10 +1,11 @@
 import { ConvexClient } from "convex/browser";
 import { getContext, setContext, onMount, onDestroy } from "svelte";
 import { readable, type Readable } from "svelte/store";
-import type {
-  FunctionReference,
-  FunctionReturnType,
-  OptionalRestArgs,
+import {
+  getFunctionName,
+  type FunctionReference,
+  type FunctionReturnType,
+  type OptionalRestArgs,
 } from "convex/server";
 import { env as publicEnv } from "$env/dynamic/public";
 import { getToken } from "$lib/auth/session";
@@ -65,7 +66,13 @@ export function useQuery<Query extends FunctionReference<"query">>(
       // the bad query stays `undefined` (callers fall back to defaults) and
       // the rest of the page keeps its live data.
       (error) => {
-        console.error(`Convex query failed: ${query}`, error);
+        let name = "unknown";
+        try {
+          name = getFunctionName(query);
+        } catch {
+          name = String((query as any)?.name ?? "query");
+        }
+        console.error(`Convex query failed: ${name}`, error);
         set(undefined as FunctionReturnType<Query>);
       },
     );

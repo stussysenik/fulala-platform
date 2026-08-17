@@ -298,7 +298,8 @@ export default defineSchema({
     .index("by_status", ["status", "createdAt"])
     .index("by_day", ["dayKey", "dailyNumber"])
     .index("by_due", ["dueAt"])
-    .index("by_type_due", ["orderType", "dueAt"]),
+    .index("by_type_due", ["orderType", "dueAt"])
+    .index("by_table", ["tableId", "createdAt"]),
 
   // Tenders (CANON §"three tenders"). One row per settlement event against an
   // order; `paymentStatus` is DERIVED from the fold of these rows, never stored
@@ -545,6 +546,26 @@ export default defineSchema({
     .index("by_table", ["tableId", "status"])
     .index("by_day", ["dayKey"])
     .index("by_table_day", ["tableId", "dayKey"]),
+
+  // Live presence — who is browsing right now. A heartbeat every ~10s from
+  // every active client (guest on menu/order, admin on dashboard). Rows older
+  // than 30s are considered gone. This is the "who is browsing" feed for the
+  // admin dashboard and the input for capacity/busy signals. Append-only is
+  // wrong here — a presence row is patched in place (lastSeenAt) until it
+  // goes stale, then it is the snapshot a "left" event is folded from.
+  presence: defineTable({
+    sessionId: v.string(),          // anonymous client id (orderSessionId / random)
+    kind: v.union(v.literal("guest"), v.literal("admin")),
+    tableId: v.optional(v.id("tables")), // guest bound to a table via QR
+    tableLabel: v.optional(v.string()),    // denormalized for the feed
+    path: v.string(),               // what page they are on
+    lastSeenAt: v.number(),         // ms epoch — patched on heartbeat
+    startedAt: v.number(),          // when this presence first appeared
+    userAgent: v.optional(v.string()), // device hint for the feed
+  })
+    .index("by_session", ["sessionId"])
+    .index("by_last_seen", ["lastSeenAt"])
+    .index("by_table", ["tableId"]),
 
   // ============================================================
   // web-site CMS consolidation — Phase 1 (additive only).

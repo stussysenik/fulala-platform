@@ -6,6 +6,9 @@ export default defineConfig({
 	// UnoCSS must precede sveltekit so its transform runs first.
 	plugins: [UnoCSS(), sveltekit()],
 	server: {
+		port: 5173,
+		strictPort: true,
+		host: true, // LAN-reachable: phone scans QR → loads this dev server
 		fs: {
 			allow: ['convex']
 		},

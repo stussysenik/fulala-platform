@@ -1,4 +1,4 @@
-// admin surface strings. Owned by the admin-i18n sweep. Add keys in cs+en (symmetric).
+// admin surface strings. Owned by the admin-i18n sweep. Add keys in cs+en+zh (symmetric).
 export const admin = {
   en: {
     // layout / nav chrome
@@ -25,6 +25,9 @@ export const admin = {
     adminNavStates: "Published States",
     adminNavPrintMenu: "Print Menu",
     adminNavAnalytics: "Analytics",
+    adminNavCalendar: "Blackbox Calendar",
+    adminNavStaff: "Staff & Passwords",
+    adminNavGallery: "Gallery & Media",
     // Command palette + bottom command bar
     cmdkPlaceholder: "Type a command or search…",
     cmdkEmpty: "No commands found",
@@ -60,6 +63,9 @@ export const admin = {
     adminNavStates: "Publikované stavy",
     adminNavPrintMenu: "Tisk menu",
     adminNavAnalytics: "Analytika",
+    adminNavCalendar: "Černá skříňka kalendář",
+    adminNavStaff: "Personál a hesla",
+    adminNavGallery: "Galerie a média",
     cmdkPlaceholder: "Zadejte příkaz nebo hledejte…",
     cmdkEmpty: "Žádné příkazy",
     cmdkGroupGoTo: "Přejít na",
@@ -70,4 +76,41 @@ export const admin = {
     cmdkBarCommands: "Příkazy",
     cmdkBarBack: "Zpět",
   },
-} satisfies Record<"en" | "cs", Record<string, string>>;
+  zh: {
+    adminBadge: "管理",
+    adminBackToMenu: "返回菜单",
+    adminLogout: "退出登录",
+    adminLogoutPageSigningOut: "正在退出…",
+    adminNavManage: "管理",
+    adminNavConfigure: "配置",
+    adminNavTools: "工具",
+    adminNavDashboard: "仪表板",
+    adminNavMenuItems: "菜单项",
+    adminNavSeating: "座位和二维码",
+    adminNavOrderBoard: "订单看板",
+    adminNavOrderHistory: "订单历史",
+    adminNavNewOrder: "新订单",
+    adminNavDisplays: "显示屏",
+    adminNavLayout: "布局",
+    adminNavCanvas: "菜单画布",
+    adminNavTheme: "主题",
+    adminNavSchedule: "时间表",
+    adminNavEvents: "活动",
+    adminNavLivePreview: "实时预览",
+    adminNavStates: "已发布状态",
+    adminNavPrintMenu: "打印菜单",
+    adminNavAnalytics: "数据分析",
+    adminNavCalendar: "黑匣子日历",
+    adminNavStaff: "员工与密码管理",
+    adminNavGallery: "图库与媒体",
+    cmdkPlaceholder: "输入命令或搜索…",
+    cmdkEmpty: "未找到命令",
+    cmdkGroupGoTo: "跳转到",
+    cmdkGroupActions: "操作",
+    cmdkActionToggleLang: "切换语言",
+    cmdkActionBackToMenu: "返回菜单",
+    cmdkActionLogout: "退出登录",
+    cmdkBarCommands: "命令",
+    cmdkBarBack: "返回",
+  },
+} satisfies Record<"en" | "cs" | "zh", Record<string, string>>;

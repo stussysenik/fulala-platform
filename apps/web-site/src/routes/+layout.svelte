@@ -3,7 +3,7 @@
   import { page } from '$app/stores';
   import { fade } from 'svelte/transition';
   import { setupConvex } from 'convex-svelte';
-  import { PUBLIC_CONVEX_URL } from '$env/static/public';
+  import { env as publicEnv } from '$env/dynamic/public';
   import Navigation from '$lib/components/Navigation.svelte';
   import IdleHelper from '$lib/components/IdleHelper.svelte';
   import { onMount } from 'svelte';
@@ -13,7 +13,11 @@
   import { initAnalytics, capturePageview } from '$lib/analytics/posthog';
 
   // Setup Convex client
-  setupConvex(PUBLIC_CONVEX_URL);
+  const convexUrl =
+    import.meta.env.VITE_CONVEX_URL ||
+    publicEnv.PUBLIC_CONVEX_URL ||
+    'http://127.0.0.1:3210';
+  setupConvex(convexUrl);
 
   let { children } = $props();
   let mounted = $state(false);

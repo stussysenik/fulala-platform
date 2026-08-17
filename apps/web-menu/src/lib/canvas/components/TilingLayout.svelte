@@ -1,23 +1,37 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	/**
 	 * TilingLayout — Komorebi-style tiling WM built on CSS Grid.
 	 * Layout is a grid: rows × cols, panels span cells, no overlap, no float.
 	 * Resize handle on each panel drags its track; the rest reflows.
 	 * State: flat list of {id, col, row, colSpan, rowSpan} — bindable/persistable.
 	 */
+	interface PanelItem {
+		id: string;
+		col: number;
+		row: number;
+		colSpan: number;
+		rowSpan: number;
+	}
+
 	let {
-		panels = $bindable(),
+		panels = $bindable([]),
 		columns = 12,
 		rows = 8,
 		gap = 8,
+		panel,
+		children,
 	}: {
-		panels: { id: string; col: number; row: number; colSpan: number; rowSpan: number }[];
+		panels?: PanelItem[];
 		columns?: number;
 		rows?: number;
 		gap?: number;
+		panel?: Snippet<[{ p: PanelItem }]>;
+		children?: Snippet;
 	} = $props();
 
-	let dragIdx: number | null = null;
+	let dragIdx = $state<number | null>(null);
 	let dragStart: { x: number; y: number; colSpan: number; rowSpan: number } | null = null;
 
 	function onResizeStart(idx: number, e: PointerEvent) {
@@ -27,8 +41,9 @@
 		window.addEventListener('pointermove', onResizeMove);
 		window.addEventListener('pointerup', onResizeEnd, { once: true });
 	}
+
 	function onResizeMove(e: PointerEvent) {
-		if (dragIdx === null || !dragStart) return;
+		if (dragIdx === null || !dragStart || !panels[dragIdx]) return;
 		const dx = e.clientX - dragStart.x;
 		const dy = e.clientY - dragStart.y;
 		const dCol = Math.round(dx / (1280 / columns));
@@ -41,6 +56,7 @@
 		};
 		panels = next;
 	}
+
 	function onResizeEnd() {
 		dragIdx = null;
 		dragStart = null;
@@ -48,15 +64,25 @@
 	}
 
 	let gridStyle = $derived(`display:grid;grid-template-columns:repeat(${columns},1fr);grid-template-rows:repeat(${rows},1fr);gap:${gap}px;width:100%;height:100%;`);
-	let styleFor = (p: { col: number; row: number; colSpan: number; rowSpan: number }) =>
+	let styleFor = (p: PanelItem) =>
 		`grid-column:${p.col}/span ${p.colSpan};grid-row:${p.row}/span ${p.rowSpan};min-width:0;min-height:0;overflow:hidden;position:relative;`;
 </script>
 
 <div class="tiling-grid" style={gridStyle}>
 	{#each panels as p, i (p.id)}
 		<div class="panel-cell" style={styleFor(p)}>
-			<slot name="panel" {p} />
-			<div class="resize-handle" on:pointerdown={(e) => onResizeStart(i, e)} role="separator"></div>
+			{#if panel}
+				{@render panel({ p })}
+			{:else if children}
+				{@render children()}
+			{/if}
+			<div
+				class="resize-handle"
+				onpointerdown={(e) => onResizeStart(i, e)}
+				role="separator"
+				aria-orientation="vertical"
+				tabindex={0}
+			></div>
 		</div>
 	{/each}
 </div>
@@ -73,11 +99,12 @@
 		position: absolute;
 		right: 0;
 		bottom: 0;
-		width: 14px;
-		height: 14px;
+		width: 16px;
+		height: 16px;
 		cursor: nwse-resize;
-		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cg fill='%23ccc'%3E%3Ccircle cx='12' cy='12' r='1.5'/%3E%3Ccircle cx='6' cy='12' r='1.5'/%3E%3Ccircle cx='12' cy='6' r='1.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat right bottom;
-		opacity: 0.5;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cg fill='%23aaa'%3E%3Ccircle cx='13' cy='13' r='1.5'/%3E%3Ccircle cx='7' cy='13' r='1.5'/%3E%3Ccircle cx='13' cy='7' r='1.5'/%3E%3C/g%3E%3C/svg%3E") no-repeat right bottom;
+		opacity: 0.6;
+		touch-action: none;
 		transition: opacity 0.15s;
 	}
 	.resize-handle:hover { opacity: 1; }

@@ -8,9 +8,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "predev": "node scripts/clean-dev-ports.mjs",
     "dev": "turbo run dev",
-    "dev:menu": "turbo run dev --filter=@fulala/web-menu",
-    "dev:site": "turbo run dev --filter=@fulala/web-site",
+    "dev:menu": "node scripts/clean-dev-ports.mjs && turbo run dev --filter=@fulala/web-menu",
+    "dev:site": "node scripts/clean-dev-ports.mjs && turbo run dev --filter=@fulala/web-site",
     "build": "turbo run build",
     "check": "turbo run check",
     "test": "turbo run test",

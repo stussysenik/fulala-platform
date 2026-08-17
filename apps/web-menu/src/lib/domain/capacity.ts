@@ -1,3 +1,5 @@
+import type { Lang } from '../i18n/store';
+
 /**
  * Capacity — the last gate an order passes before it is written.
  *
@@ -79,9 +81,10 @@ export function capacityErrorFrom(thrown: unknown): CapacityError | null {
  * first, then the Chinese name the item carries, because that is the name half
  * this room orders by.
  */
+
 export function itemLabel(
 	item: Omit<CatalogueEntry, 'isAvailable'>,
-	lang: 'cs' | 'en'
+	lang: Lang
 ): string {
 	const primary = (lang === 'cs' ? item.nameLocal : item.name) || item.name;
 	return item.nameChinese ? `${primary} (${item.nameChinese})` : primary;

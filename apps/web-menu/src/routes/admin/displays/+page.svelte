@@ -4,6 +4,7 @@
   import { api } from "../../../../convex/_generated/api";
   import SectionComposer from "$lib/components/admin/SectionComposer.svelte";
   import { t } from "$lib/i18n/store";
+  import { toastSuccess, toastError } from "$lib/stores/toast";
 
   // In-page composer: clicking "Compose sections" splits this page into a
   // cards rail + composer panel (CSS grid) — no navigation, the live
@@ -54,7 +55,13 @@
   }
 
   async function toggle(slug: string, flag: string) {
-    await updatePageSetting?.({ slug, patch: { [flag]: !flagValue(slug, flag) } });
+    const newValue = !flagValue(slug, flag);
+    try {
+      await updatePageSetting?.({ slug, patch: { [flag]: newValue } });
+      toastSuccess(newValue ? `Display on` : `Display off`);
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : 'Update failed');
+    }
   }
 
   function layoutValue(slug: string): 'list' | 'bento' {

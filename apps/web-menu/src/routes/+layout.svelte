@@ -13,6 +13,7 @@
 
 	import { ConvexClientProvider } from '$lib/convex';
 	import ThemeProvider from '$lib/components/ThemeProvider.svelte';
+	import ToastStack from '$lib/components/ToastStack.svelte';
 	import { lang } from '$lib/i18n/store';
 	import { browser } from '$app/environment';
 	import { afterNavigate } from '$app/navigation';
@@ -36,3 +37,5 @@
 		<slot />
 	</ThemeProvider>
 </ConvexClientProvider>
+
+<ToastStack />
