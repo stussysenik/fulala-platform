@@ -34,11 +34,16 @@
   let openByTable = $derived(new Map(openSessions.map((s) => [s.tableId as string, s])));
   let statsByTable = $derived(new Map(stats.map((s) => [s.tableId as string, s])));
 
-  // ── LAN-IP detection so QR codes encode a phone-reachable URL ──────────────
+  // ── LAN-IP so QR codes encode a phone-reachable URL ──────────────────────
   // The guest's phone opens the QR URL in its browser, which then talks to
   // Convex directly. localhost/127.0.0.1 is unreachable from the phone, so in
-  // local dev we swap in the laptop's LAN IP (WebRTC STUN). Production uses
-  // PUBLIC_QR_BASE_URL (the canonical menu.fulala.cz).
+  // local dev we swap in the laptop's LAN IP. Production uses PUBLIC_QR_BASE_URL
+  // (the canonical menu.fulala.cz).
+  //
+  // Primary source: __LAN_IP__, computed by vite.config.ts from the OS routing
+  // table at server start (deterministic, no browser dependency). WebRTC STUN is
+  // the fallback for environments where the define isn't injected.
+  const injectedLanIp = (globalThis as Record<string, unknown>).__LAN_IP__ as string || '';
   let lanIp = $state('');
   async function detectLanIp(): Promise<string> {
     try {
@@ -57,23 +62,35 @@
     } catch { return ''; }
   }
 
-  // The ordering flow (/t/[token]) lives on web-menu. In local dev we point QR
-  // codes at web-menu's port on the LAN IP; production uses the canonical origin.
+  // The ordering flow (/t/[token]) lives on web-menu. QR codes MUST always
+  // encode web-menu's origin — never web-site's — or the scanned URL 404s.
+  // Local dev: LAN IP (phone-reachable) on web-menu's port.
+  // Production: the canonical menu origin (PUBLIC_QR_BASE_URL).
   const orderingPort = 5173;
   const explicitBase = publicEnv.PUBLIC_QR_BASE_URL || '';
   const isLocalhost = browser && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-  let qrBase = $derived(explicitBase || (isLocalhost && lanIp
-    ? `http://${lanIp}:${orderingPort}`
-    : (browser ? location.origin : '')));
-  $effect(() => { if (browser && isLocalhost && !lanIp) detectLanIp().then((ip) => { lanIp = ip; }); });
+  const devOrigin = injectedLanIp || (browser ? lanIp : '');
+  let qrBase = $derived(
+    explicitBase ||
+    (isLocalhost ? `http://${devOrigin || 'localhost'}:${orderingPort}` : (browser ? location.origin : '')),
+  );
+  $effect(() => { if (browser && isLocalhost && !injectedLanIp && !lanIp) detectLanIp().then((ip) => { lanIp = ip; }); });
 
   let qrSvgs: Record<string, string> = $state({});
+  // When the base URL changes (e.g. LAN IP resolves from localhost), drop the
+  // cached SVGs so they regenerate with the new, phone-reachable origin —
+  // otherwise stale localhost codes persist and scanning from a phone fails.
+  $effect(() => { qrBase; qrSvgs = {}; });
   async function genQr(token: string) {
     const url = `${qrBase}/t/${token}`;
     const svg = await QRCode.toString(url, { type: 'svg', margin: 1, width: 150 });
     qrSvgs = { ...qrSvgs, [token]: svg };
   }
-  $effect(() => { if (browser && qrBase) for (const c of codes) { if (c.token && !qrSvgs[c.token]) genQr(c.token); } });
+  $effect(() => {
+    if (browser && qrBase) for (const c of codes) {
+      if (c.token && !qrSvgs[c.token]) genQr(c.token);
+    }
+  });
 
   // ── Provisioning actions ───────────────────────────────────────────────────
   let busy = false;
@@ -110,10 +127,10 @@
       <p class="text-sm text-neutral-500">
         Codes point to <code class="text-xs bg-neutral-100 px-1.5 py-0.5 rounded">{qrBase}/t/…</code>
       </p>
-      {#if isLocalhost && lanIp}
-        <p class="dev-hint">📱 Dev mode: QR codes point to <strong>http://{lanIp}:{orderingPort}</strong> — scan from any phone on this WiFi.</p>
+      {#if isLocalhost && devOrigin}
+        <p class="dev-hint">📱 Dev mode: QR codes point to <strong>http://{devOrigin}:{orderingPort}</strong> — scan from any phone on this WiFi.</p>
       {:else if isLocalhost}
-        <p class="dev-hint warn">📱 Detecting LAN IP for phone scanning…</p>
+        <p class="dev-hint warn">📱 No LAN IP — QR codes point to localhost, which a phone cannot reach. Connect this machine to WiFi.</p>
       {/if}
     </div>
     <div class="flex gap-2">

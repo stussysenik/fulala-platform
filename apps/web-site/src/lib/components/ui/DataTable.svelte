@@ -93,7 +93,7 @@
     return value;
   }
 
-  const cellPadding = compact ? 'px-3 py-2' : 'px-4 py-3';
+  let cellPadding = $derived(compact ? 'px-3 py-2' : 'px-4 py-3');
 </script>
 
 <div class="overflow-x-auto rounded-lg border border-neutral-200 {className}">
