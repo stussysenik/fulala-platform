@@ -291,6 +291,9 @@ export default defineSchema({
       postcode: v.string(),
       note: v.optional(v.string()),
     })),
+    // Set when a reservation converts to an order — links the order back to the
+    // reservation it fulfilled. Optional: most orders have no reservation.
+    boundReservationId: v.optional(v.id("reservations")),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
@@ -339,6 +342,9 @@ export default defineSchema({
       v.literal("created"),
       v.literal("item_added"),
       v.literal("submitted"),
+      v.literal("reserved"),
+      v.literal("reservation_released"),
+      v.literal("printed"),
       v.literal("kds_advanced"),
       v.literal("paid"),
       v.literal("refunded"),
@@ -613,6 +619,7 @@ export default defineSchema({
   reservations: defineTable({
     reservationType: v.optional(v.union(v.literal("table"), v.literal("space"))),
     tableId: v.optional(v.id("tables")),
+    boundOrderId: v.optional(v.id("customerOrders")), // order this reservation became
     guestName: v.string(),
     phone: v.string(),
     email: v.optional(v.string()),
@@ -620,6 +627,7 @@ export default defineSchema({
     date: v.string(),               // "2026-01-21"
     timeSlot: v.string(),           // "18:00"
     endTime: v.optional(v.string()),
+    heldAt: v.optional(v.number()), // when the hold was placed
     eventType: v.optional(v.string()),
     status: v.union(
       v.literal("pending"),

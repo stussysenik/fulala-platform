@@ -12,6 +12,7 @@
     "dev": "turbo run dev",
     "dev:menu": "node scripts/clean-dev-ports.mjs && turbo run dev --filter=@fulala/web-menu",
     "dev:site": "node scripts/clean-dev-ports.mjs && turbo run dev --filter=@fulala/web-site",
+    "dev:all": "node scripts/clean-dev-ports.mjs && VITE_CONVEX_URL=https://fleet-corgi-5.convex.cloud concurrently -n turbo,convex -c blue,green \"turbo run dev\" \"cd apps/web-menu && CONVEX_DEPLOYMENT=dev:fleet-corgi-5 ./node_modules/.bin/convex dev --typecheck=disable\"",
     "build": "turbo run build",
     "check": "turbo run check",
     "test": "turbo run test",

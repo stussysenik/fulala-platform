@@ -1,4 +1,5 @@
 import { ConvexClient } from "convex/browser";
+import { browser } from "$app/environment";
 import { getContext, setContext, onMount, onDestroy } from "svelte";
 import { readable, type Readable } from "svelte/store";
 import {
@@ -10,20 +11,48 @@ import {
 import { env as publicEnv } from "$env/dynamic/public";
 import { getToken } from "$lib/auth/session";
 
-const CONVEX_URL =
-  import.meta.env.VITE_CONVEX_URL || publicEnv.PUBLIC_CONVEX_URL;
+// Convex runs on the same machine as the dev server. In the browser we derive its
+// URL from the host the page was actually loaded from, so the guest phone flow works
+// on ANY machine with no build-time IP hardcoding (a baked-in LAN IP breaks on every
+// other box — the scan then hangs at "Načítání stolu…"). Production / remote-dev
+// serves from a public domain, so an explicit VITE_CONVEX_URL / PUBLIC_CONVEX_URL wins.
+function isPrivateIp(host: string): boolean {
+  return (
+    host.startsWith('10.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    host.startsWith('192.168.')
+  );
+}
+
+function resolveConvexUrl(): string {
+  const explicit = import.meta.env.VITE_CONVEX_URL || publicEnv.PUBLIC_CONVEX_URL;
+  if (explicit) {
+    try {
+      const eh = new URL(explicit, "http://_").hostname;
+      if (eh !== "localhost" && eh !== "127.0.0.1" && !isPrivateIp(eh)) return explicit;
+    } catch {
+      /* not a parseable URL; fall through to local derivation */
+    }
+  }
+  if (browser) {
+    const h = location.hostname;
+    if (h === "localhost" || h === "127.0.0.1" || isPrivateIp(h)) return `http://${h}:3210`;
+  }
+  return explicit;
+}
 
 // Convex client singleton
 let client: ConvexClient | null = null;
 
 export function getConvexClient(): ConvexClient {
   if (!client) {
-    if (!CONVEX_URL) {
+    const url = resolveConvexUrl();
+    if (!url) {
       throw new Error(
         "Convex URL is not configured. Set VITE_CONVEX_URL or PUBLIC_CONVEX_URL.",
       );
     }
-    client = new ConvexClient(CONVEX_URL);
+    client = new ConvexClient(url);
   }
   return client;
 }

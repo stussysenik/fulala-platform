@@ -1,53 +1,69 @@
 ---
 name: convex
-description:
-  Routes general Convex requests to the right project skill. Use when the user
-  asks which Convex skill to use or gives an underspecified Convex app task.
+displayName: Convex Development
+description: Umbrella skill for all Convex development patterns. Routes to specific skills like convex-functions, convex-realtime, convex-agents, etc.
+version: 1.0.0
+author: Convex
+tags: [convex, backend, database, realtime]
 ---
 
-# Convex
+# Convex Development Skills
 
-Use this as the routing skill for Convex work in this repo.
+This is an index skill for Convex development. Use specific skills for detailed guidance.
 
-If a more specific Convex skill clearly matches the request, use that instead.
+## Project Setup & Auth
 
-## Start Here
+| Skill | Use When |
+|-------|----------|
+| `convex-quickstart` | New project or adding Convex to an app |
+| `convex-setup-auth` | Authentication, identity mapping, access control |
 
-If the project does not already have Convex AI guidance installed, or the
-existing guidance looks stale, strongly recommend installing it first.
+## Core Development
 
-Preferred:
+| Skill | Use When |
+|-------|----------|
+| `convex-functions` | Writing queries, mutations, actions |
+| `convex-schema-validator` | Defining database schemas and validators |
+| `convex-realtime` | Building reactive subscriptions |
+| `convex-http-actions` | Webhooks and HTTP endpoints |
 
-```bash
-npx convex ai-files install
-```
+## Data & Storage
 
-This installs or refreshes the managed Convex AI files. It is the recommended
-starting point for getting the official Convex guidelines in place and following
-the current Convex AI setup described in the docs:
+| Skill | Use When |
+|-------|----------|
+| `convex-file-storage` | File uploads, serving, storage |
+| `convex-migrations` | Schema evolution, data backfills |
+| `convex-migration-helper` | Planning and running migrations |
 
-- [Convex AI docs](https://docs.convex.dev/ai)
+## Advanced Patterns
 
-Simple fallback:
+| Skill | Use When |
+|-------|----------|
+| `convex-agents` | Building AI agents with tools |
+| `convex-cron-jobs` | Scheduled background tasks |
+| `convex-component-authoring` | Reusable Convex packages |
+| `convex-create-component` | Building reusable Convex components |
 
-- [convex_rules.txt](https://convex.link/convex_rules.txt)
+## Security
 
-Prefer `npx convex ai-files install` over copying rules by hand when possible.
+| Skill | Use When |
+|-------|----------|
+| `convex-security-check` | Quick security audit checklist |
+| `convex-security-audit` | Deep security review |
 
-## Route to the Right Skill
+## Performance & Quality
 
-After that, use the most specific Convex skill for the task:
-
-- New project or adding Convex to an app: `convex-quickstart`
-- Authentication setup: `convex-setup-auth`
-- Building a reusable Convex component: `convex-create-component`
-- Planning or running a migration: `convex-migration-helper`
-- Investigating performance issues: `convex-performance-audit`
-
-If one of those clearly matches the user's goal, switch to it instead of staying
-in this skill.
+| Skill | Use When |
+|-------|----------|
+| `convex-performance-audit` | Investigating performance issues |
+| `convex-best-practices` | General patterns and guidelines |
 
 ## When Not to Use
 
 - The user has already named a more specific Convex workflow
 - Another Convex skill obviously fits the request better
+
+## Documentation
+
+- Primary: https://docs.convex.dev
+- LLM-optimized: https://docs.convex.dev/llms.txt

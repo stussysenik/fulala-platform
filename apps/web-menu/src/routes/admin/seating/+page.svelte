@@ -5,9 +5,12 @@
 	import { toastSuccess, toastError } from '$lib/stores/toast';
 	import { env as publicEnv } from '$env/dynamic/public';
 	import { useQuery, useAdminMutation } from '$lib/convex';
+	import { adminSession } from '$lib/auth/session';
 	import { api } from '../../../../convex/_generated/api';
 	import type { Doc, Id } from '../../../../convex/_generated/dataModel';
 	import { statusBadge } from '$lib/ui/variants';
+	import FloorPlanEditor from '$lib/components/admin/FloorPlanEditor.svelte';
+	import TableListView from '$lib/components/admin/TableListView.svelte';
 
 	const floorsQ = browser ? useQuery(api.tables.listFloors) : null;
 	const tablesQ = browser ? useQuery(api.tables.listTables) : null;
@@ -96,6 +99,9 @@
 	function tablesOnFloor(floorId: Id<'floorPlans'>) {
 		return tables.filter((t) => t.floorId === floorId);
 	}
+
+	// 'list' = sortable management cockpit; 'qr' = printable card grid; 'plan' = editor.
+	let view: 'list' | 'qr' | 'plan' = 'list';
 </script>
 
 <svelte:head><title>{$t.aoSeatingDocTitle}</title></svelte:head>
@@ -118,49 +124,65 @@
 			{/if}
 			<button class="btn" disabled={busy} on:click={() => act('Generated', () => bulkGenerate?.({}))}>{$t.aoSeatingGenMissing}</button>
 			<button class="btn btn-ghost" on:click={() => window.print()}>{$t.aoSeatingPrint}</button>
+			<span class="view-toggle">
+				<button class="btn btn-sm" class:active={view === 'list'} on:click={() => (view = 'list')}>{$t.aoListTitle}</button>
+				<button class="btn btn-sm" class:active={view === 'qr'} on:click={() => (view = 'qr')}>{$t.aoSeatingTitle}</button>
+				<button class="btn btn-sm" class:active={view === 'plan'} on:click={() => (view = 'plan')}>{$t.aoFloorPlan}</button>
+			</span>
 		</div>
 	</header>
 
-	{#each floors as floor (floor._id)}
-		<section class="floor">
-			<h2 class="floor-name">{floor.name} <span class="muted">· {tablesOnFloor(floor._id).length} {$t.aoSeatingTables}</span></h2>
-			<div class="grid">
-				{#each tablesOnFloor(floor._id) as table (table._id)}
-					{@const code = codeByTable.get(table._id)}
-					<article class="card">
-						<div class="card-top">
-							<span class="label">
-								{table.label}
-								{#if openSessionByTable.has(table._id)}
-									<span class="session-dot" title="Open session"></span>
-								{/if}
-							</span>
-							<span class={statusBadge({ status: table.status })}>{table.status}</span>
-						</div>
-						<p class="muted small">{$t.aoSeatingCapacity} {table.capacity}</p>
-
-						<div class="qr">
-							{#if code && qrSvgs[code.token]}
-								{@html qrSvgs[code.token]}
-							{:else}
-								<div class="qr-empty muted small">{$t.aoSeatingNoQr}</div>
-							{/if}
-						</div>
-
-						{#if code}
-							<p class="muted small">v{code.version} · {code.scansCount} {$t.aoSeatingScans}</p>
-							<div class="row">
-								<button class="btn btn-sm" disabled={busy} on:click={() => act('QR rotated', () => rotate?.({ tableId: table._id }))}>{$t.aoSeatingRotate}</button>
-								<button class="btn btn-sm btn-danger" disabled={busy} on:click={() => act('QR deactivated', () => deactivate?.({ qrCodeId: code._id }))}>{$t.aoSeatingDeactivate}</button>
+	{#if view === 'list'}
+		<TableListView {floors} {tables} codes={codes} openSessions={openSessions} role={$adminSession?.user.role ?? 'kitchen'} />
+	{:else if view === 'plan'}
+		<FloorPlanEditor
+			{floors}
+			{tables}
+			activeCodeByTable={codeByTable}
+			openSessionByTable={openSessionByTable}
+		/>
+	{:else}
+		{#each floors as floor (floor._id)}
+			<section class="floor">
+				<h2 class="floor-name">{floor.name} <span class="muted">· {tablesOnFloor(floor._id).length} {$t.aoSeatingTables}</span></h2>
+				<div class="grid">
+					{#each tablesOnFloor(floor._id) as table (table._id)}
+						{@const code = codeByTable.get(table._id)}
+						<article class="card">
+							<div class="card-top">
+								<span class="label">
+									{table.label}
+									{#if openSessionByTable.has(table._id)}
+										<span class="session-dot" title="Open session"></span>
+									{/if}
+								</span>
+								<span class={statusBadge({ status: table.status })}>{table.status}</span>
 							</div>
-						{:else}
-							<button class="btn btn-sm" disabled={busy} on:click={() => act('QR generated', () => generateForTable?.({ tableId: table._id }))}>{$t.aoSeatingGenerateQr}</button>
-						{/if}
-					</article>
-				{/each}
-			</div>
-		</section>
-	{/each}
+							<p class="muted small">{$t.aoSeatingCapacity} {table.capacity}</p>
+
+							<div class="qr">
+								{#if code && qrSvgs[code.token]}
+									{@html qrSvgs[code.token]}
+								{:else}
+									<div class="qr-empty muted small">{$t.aoSeatingNoQr}</div>
+								{/if}
+							</div>
+
+							{#if code}
+								<p class="muted small">v{code.version} · {code.scansCount} {$t.aoSeatingScans}</p>
+								<div class="row">
+									<button class="btn btn-sm" disabled={busy} on:click={() => act('QR rotated', () => rotate?.({ tableId: table._id }))}>{$t.aoSeatingRotate}</button>
+									<button class="btn btn-sm btn-danger" disabled={busy} on:click={() => act('QR deactivated', () => deactivate?.({ qrCodeId: code._id }))}>{$t.aoSeatingDeactivate}</button>
+								</div>
+							{:else}
+								<button class="btn btn-sm" disabled={busy} on:click={() => act('QR generated', () => generateForTable?.({ tableId: table._id }))}>{$t.aoSeatingGenerateQr}</button>
+							{/if}
+						</article>
+					{/each}
+				</div>
+			</section>
+		{/each}
+	{/if}
 </div>
 
 <style>
@@ -169,7 +191,10 @@
 	h1 { font-size: var(--text-2xl, 1.5rem); margin: 0; }
 	.muted { color: var(--text-muted, #525252); }
 	.small { font-size: var(--text-sm, 0.875rem); }
-	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+	.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+	.view-toggle { display: inline-flex; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); overflow: hidden; }
+	.view-toggle .btn { border: none; border-radius: 0; background: var(--bg, #fff); color: var(--text-muted, #525252); }
+	.view-toggle .btn.active { background: var(--text, #1a1a1a); color: #fff; }
 	.btn { padding: 0.5rem 0.85rem; border: 1px solid var(--border, #e5e5e5); border-radius: var(--radius-md, 0.5rem); background: var(--text, #1a1a1a); color: #fff; font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
 	.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 	.btn-ghost { background: #fff; color: var(--text, #1a1a1a); }

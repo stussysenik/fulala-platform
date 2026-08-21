@@ -7,7 +7,32 @@ export const seedMenu = mutation({
     // Check if already seeded
     const existingCategories = await ctx.db.query("categories").collect();
     if (existingCategories.length > 0) {
-      return { message: "Database already has data. Skipping seed." };
+      // Idempotent image backfill: items seeded before images existed (or that
+      // lost them) get their canonical photo restored. Skips anything that
+      // already has an imageUrl or imageStorageId so curated uploads survive.
+      const imageByName: Record<string, string> = {
+        "Har Gow s krevetami": "/images/menu/0759_MQ.webp",
+        "Steamed Pork & Chinese Cabbage Dumplings": "/images/menu/0560_MQ.webp",
+        "Steamed Beef & Onion Dumplings": "/images/menu/0579_MQ.webp",
+        "Chicken, Spinach & Corn Dumplings w/ Cheese": "/images/menu/0779_MQ.webp",
+        "Steamed Custard Bun": "/images/menu/0697_MQ.webp",
+        "Peach-Shaped Steamed Bun w/ Red Bean Paste": "/images/menu/0795_MQ.webp",
+        "Fresh Noodles with Braised Beef Brisket": "/images/menu/0622_MQ.webp",
+        "Fresh Noodles with Minced Pork & Seasonal Vegetables": "/images/menu/0642_MQ.webp",
+        "Fresh Noodles with Eggplant (Vegetarian)": "/images/menu/0704_MQ.webp",
+        "Diced Chicken with Red & Green Peppers Noodles": "/images/menu/0723_MQ.webp",
+        "Gluten-Free Thick Rice Noodles with Minced Pork": "/images/menu/0659_MQ.webp",
+      };
+      const items = await ctx.db.query("menuItems").collect();
+      let backfilled = 0;
+      for (const item of items) {
+        if (item.imageUrl || item.imageStorageId) continue;
+        const photo = imageByName[item.name];
+        if (!photo) continue;
+        await ctx.db.patch(item._id, { imageUrl: photo, lastModifiedAt: Date.now() });
+        backfilled++;
+      }
+      return { message: "Database already seeded — image backfill run.", backfilled };
     }
 
     const now = Date.now();

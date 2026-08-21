@@ -51,6 +51,25 @@ export const listActive = query({
   },
 });
 
+/**
+ * Latest code per table (active or not), so the management UI can show every
+ * spot's QR state. A table whose code was deactivated still has a "current"
+ * code that can be turned back on — it does not vanish from the view. Results
+ * are the highest-version code for each table, sorted by label.
+ */
+export const listAll = query({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("qrCodes").collect();
+    const byTable = new Map<string, (typeof all)[number]>();
+    for (const code of all) {
+      const prev = byTable.get(code.tableId);
+      if (!prev || code.version > prev.version) byTable.set(code.tableId, code);
+    }
+    return [...byTable.values()].sort((a, b) => a.label.localeCompare(b.label, "cs"));
+  },
+});
+
 /** Generate (or replace) the active code for one table. */
 export const generateForTable = mutation({
   args: { tableId: v.id("tables"), token: v.optional(v.string()) },
@@ -101,6 +120,29 @@ export const deactivate = mutation({
     if (table && table.activeQrCodeId === qrCodeId) {
       await ctx.db.patch(code.tableId, { activeQrCodeId: undefined, updatedAt: Date.now() });
     }
+  },
+});
+
+/**
+ * Reactivate a deactivated code — flip it back to active so scans work again.
+ * Refuses if the table already has a *different* active code (deactivate that
+ * first). The code's token is unchanged, so a printed sticker keeps working.
+ */
+export const reactivate = mutation({
+  args: { qrCodeId: v.id("qrCodes"), token: v.optional(v.string()) },
+  handler: async (ctx, { token, qrCodeId }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
+    const code = await ctx.db.get(qrCodeId);
+    if (!code || code.isActive) return;
+    const active = await ctx.db
+      .query("qrCodes")
+      .withIndex("by_table", (q) => q.eq("tableId", code.tableId).eq("isActive", true))
+      .first();
+    if (active && active._id !== qrCodeId) {
+      throw new Error("Table already has an active code — deactivate it first.");
+    }
+    await ctx.db.patch(qrCodeId, { isActive: true, rotatedAt: undefined });
+    await ctx.db.patch(code.tableId, { activeQrCodeId: qrCodeId, updatedAt: Date.now() });
   },
 });
 

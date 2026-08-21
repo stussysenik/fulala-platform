@@ -4,6 +4,19 @@ This file is the **law** — what must be true. [`docs/FACTORY.md`](docs/FACTORY
 **mechanism** — how the law is executed and how to verify it was. Where they disagree,
 this file wins and FACTORY.md is the bug.
 
+## Svelte MCP (mandatory use)
+
+You have access to the official Svelte MCP server (`@sveltejs/mcp`) with tools, prompts and resources that pull current Svelte 5 / SvelteKit documentation and statically analyze generated code. The skills `svelte-code-writer` and `svelte-core-bestpractices` are also loaded in `.claude/skills/`.
+
+**Required tool usage:**
+
+1. **`list-sections`** — call this FIRST on any Svelte/SvelteKit topic to discover available docs sections.
+2. **`get-documentation`** — after `list-sections`, fetch ALL sections whose `use_cases` match the task. Never guess Svelte 5 syntax when docs are a tool call away.
+3. **`svelte-autofixer`** — run on any Svelte code before showing it to the user. Loop until no issues or suggestions remain.
+4. **`playground-link`** — only if the user asks for a playground link AND the code was not written to project files.
+
+Run `npx @sveltejs/mcp --help` for the full CLI. The autofixer targets Svelte 5 by default; pass `--svelte-version 4` only when explicitly asked.
+
 ## Session Start (mandatory)
 
 1. **Read [`docs/CANON.md`](docs/CANON.md)** — what Fulala is, the channel model, the

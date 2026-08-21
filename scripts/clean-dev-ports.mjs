@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 
-const PORTS = [5173, 5174, 5175, 5176];
+const PORTS = [5173, 5174, 5175, 5176, 3210, 3211];
 
 for (const port of PORTS) {
   try {

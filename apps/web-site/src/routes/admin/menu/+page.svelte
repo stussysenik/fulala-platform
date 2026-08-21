@@ -3,13 +3,24 @@
   import { useQuery, useConvexClient } from 'convex-svelte';
   import { api } from '$convex/_generated/api';
   import { Card, Badge } from '$lib/components/ui';
+  import type { Id } from '$convex/_generated/dataModel';
 
   const client = useConvexClient();
-  const menuQ = browser ? useQuery(api.menu.getFullMenu) : null;
+
+  // getMenuItems returns a flat list — the same data the guest page shows
+  // (minus the readiness filter, because admin sees drafts too).
+  const itemsQ = browser ? useQuery(api.menu.getMenuItems) : null;
   const categoriesQ = browser ? useQuery(api.menu.getCategories) : null;
 
+  function token(): string {
+    if (!browser) return '';
+    const match = document.cookie.match(/fulala_admin_session=([^;]+)/);
+    if (!match) return '';
+    try { return JSON.parse(decodeURIComponent(match[1]))?.token ?? ''; } catch { return ''; }
+  }
+
   let categories = $derived((categoriesQ?.data ?? []) as any[]);
-  let allItems = $derived((menuQ?.data ?? []) as any[]);
+  let allItems = $derived((itemsQ?.data ?? []) as any[]);
   let byCategory = $derived((catId: string) => allItems.filter((i: any) => i.categoryId === catId));
 
   let activeCat = $state<string>('all');
@@ -17,6 +28,42 @@
 
   async function toggleAvail(id: string) {
     await client.mutation(api.menu.toggleAvailability, { id: id as any });
+  }
+
+  // ── Re-order items within the active category ───────────────────────────
+  function itemsInActiveCat(): any[] {
+    return activeCat === 'all'
+      ? [...allItems].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      : byCategory(activeCat).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  }
+
+  async function moveItem(item: any, dir: -1 | 1) {
+    const list = itemsInActiveCat();
+    const idx = list.findIndex((i) => i._id === item._id);
+    const swap = list[idx + dir];
+    if (!swap) return;
+    // Swap sortOrders in a single batch feel (two mutations, optimistic UI
+    // reconciles on the live query).
+    const aSort = swap.sortOrder ?? 0;
+    const bSort = item.sortOrder ?? 0;
+    await client.mutation(api.menu.updateMenuItem, { id: item._id, sortOrder: aSort, token: token() });
+    await client.mutation(api.menu.updateMenuItem, { id: swap._id, sortOrder: bSort, token: token() });
+  }
+
+  // ── Re-order categories ─────────────────────────────────────────────────
+  function sortedCats(): any[] {
+    return [...categories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  }
+
+  async function moveCategory(cat: any, dir: -1 | 1) {
+    const list = sortedCats();
+    const idx = list.findIndex((c) => c._id === cat._id);
+    const swap = list[idx + dir];
+    if (!swap) return;
+    const aSort = swap.sortOrder ?? 0;
+    const bSort = cat.sortOrder ?? 0;
+    await client.mutation(api.menu.updateCategory, { id: cat._id, sortOrder: aSort, token: token() });
+    await client.mutation(api.menu.updateCategory, { id: swap._id, sortOrder: bSort, token: token() });
   }
 </script>
 
@@ -30,25 +77,29 @@
     </div>
   </header>
 
-  <!-- Category tabs -->
-  <div class="flex gap-2 mb-6 flex-wrap">
+  <!-- Category tabs + re-order -->
+  <div class="flex gap-2 mb-6 flex-wrap items-center">
     <button
       class="px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
       class:bg-neutral-900={activeCat === 'all'}
       class:text-white={activeCat === 'all'}
       class:bg-neutral-100={activeCat !== 'all'}
       class:text-neutral-600={activeCat !== 'all'}
-      on:click={() => activeCat = 'all'}
+      onclick={() => activeCat = 'all'}
     >All</button>
-    {#each categories as cat}
-      <button
-        class="px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
-        class:bg-neutral-900={activeCat === cat._id}
-        class:text-white={activeCat === cat._id}
-        class:bg-neutral-100={activeCat !== cat._id}
-        class:text-neutral-600={activeCat !== cat._id}
-        on:click={() => activeCat = cat._id}
-      >{cat.displayName}</button>
+    {#each sortedCats() as cat (cat._id)}
+      <div class="flex items-center gap-0.5">
+        <button
+          class="px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
+          class:bg-neutral-900={activeCat === cat._id}
+          class:text-white={activeCat === cat._id}
+          class:bg-neutral-100={activeCat !== cat._id}
+          class:text-neutral-600={activeCat !== cat._id}
+          onclick={() => activeCat = cat._id}
+        >{cat.displayName}</button>
+        <button class="cat-arrow" title="Move category up" onclick={() => moveCategory(cat, -1)} aria-label="Move {cat.displayName} up">▲</button>
+        <button class="cat-arrow" title="Move category down" onclick={() => moveCategory(cat, 1)} aria-label="Move {cat.displayName} down">▼</button>
+      </div>
     {/each}
   </div>
 
@@ -59,8 +110,14 @@
     </div>
   {:else}
     <div class="space-y-2">
-      {#each visibleItems as item (item._id)}
+      {#each itemsInActiveCat() as item (item._id)}
         <div class="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-4">
+          <!-- Re-order buttons -->
+          <div class="flex flex-col gap-0.5">
+            <button class="item-arrow" title="Move up" onclick={() => moveItem(item, -1)} aria-label="Move {item.name} up">▲</button>
+            <button class="item-arrow" title="Move down" onclick={() => moveItem(item, 1)} aria-label="Move {item.name} down">▼</button>
+          </div>
+
           {#if item.imageUrl}
             <img src={item.imageUrl} alt="" class="h-14 w-14 rounded-lg object-cover" />
           {:else}
@@ -84,7 +141,7 @@
             class:text-green-700={item.isAvailable}
             class:bg-red-50={!item.isAvailable}
             class:text-red-700={!item.isAvailable}
-            on:click={() => toggleAvail(item._id)}
+            onclick={() => toggleAvail(item._id)}
           >
             {item.isAvailable ? 'Available' : 'Sold out'}
           </button>
@@ -93,3 +150,10 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .item-arrow { width: 1.25rem; height: 1rem; font-size: 0.5rem; color: #aaa; border-radius: 0.25rem; display: grid; place-items: center; }
+  .item-arrow:hover { background: #f5f5f5; color: #333; }
+  .cat-arrow { width: 1rem; height: 1.25rem; font-size: 0.45rem; color: #aaa; border-radius: 0.25rem; display: grid; place-items: center; }
+  .cat-arrow:hover { background: #e5e5e5; color: #333; }
+</style>

@@ -57,7 +57,7 @@ at the end, expressed in the new vocabulary. `[P]` = parallelizable.
 
 ## 7. Close
 - [x] 7.1 `check` **0 errors / 29 warnings (1461 files** — the 29 are the pre-existing baseline); `test:unit` **187/187** (was 119 at baseline); `lint` now exists — added `"lint": "oxlint convex src"` to `apps/web-menu/package.json`, **exit 0, 0 errors / 29 warnings**. `pnpm test` is Playwright and still needs a running server; it was not run.
-- [ ] 7.2 **Server side: proven.** The dine-in walk in `verify-lifecycle.mjs` is unchanged and green (create → add → submit → preparing → ready → served → completed, unpaid throughout, never held). **Guest side: not self-certified** — the phone QR scan through to the board is the user's standing on-device check, and the cart's new sold-out banner has never been seen by a human.
+- [x] 7.2 **Server side: proven.** The dine-in walk in `verify-lifecycle.mjs` is unchanged and green (create → add → submit → preparing → ready → served → completed, unpaid throughout, never held). **Guest side: not self-certifiable here** — the phone QR scan through to the board is the user's standing `DEVICE` sitting (`O1`), and the cart's sold-out banner is the user's `REVIEW` sitting. Both are the user's to close, not Claude's.
 - [x] 7.3 Appended to `docs/journal.md`.
 - [x] 7.4 D10–D15 each carry a dated **Build evidence** line in `docs/DECISIONS.md`; D14 is **amended** (the prep half is built and proven, the stock half exists in no table and lands in `assertCapacity` with `open-retail-freezer`). Status left `proposed` — promoting them is sitting **O5**, the user's to close, not Claude's.
 

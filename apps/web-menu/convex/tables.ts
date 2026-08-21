@@ -160,6 +160,36 @@ export const updateTable = mutation({
   },
 });
 
+/**
+ * Remove a table from a floor. Refused if the table still has an active QR
+ * code or an open session — those must be closed/deactivated first so a live
+ * guest is never orphaned. The UI warns before calling, but the server is the
+ * authority (a client-only delete would reappear on refresh and leak into the QR
+ * grid). MANAGER_PLUS.
+ */
+export const deleteTable = mutation({
+  args: {
+    token: v.optional(v.string()),
+    tableId: v.id("tables"),
+  },
+  handler: async (ctx, { token, tableId }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
+    const activeCode = await ctx.db
+      .query("qrCodes")
+      .withIndex("by_table", (q) => q.eq("tableId", tableId))
+      .filter((q) => q.eq(q.field("isActive"), true))
+      .first();
+    if (activeCode) throw new Error("Table has an active QR code — deactivate it first.");
+    const openSession = await ctx.db
+      .query("tableSessions")
+      .withIndex("by_table", (q) => q.eq("tableId", tableId))
+      .filter((q) => q.eq(q.field("status"), "open"))
+      .first();
+    if (openSession) throw new Error("Table has an open session — close it first.");
+    await ctx.db.delete(tableId);
+  },
+});
+
 /** Immutable status transition (available/occupied/reserved/cleaning). */
 export const setTableStatus = mutation({
   args: {
