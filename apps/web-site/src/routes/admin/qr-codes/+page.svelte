@@ -96,7 +96,15 @@
   const onOne = (qrCodeId: Id<'qrCodes'>) => act(() => client.mutation(api.qrCodes.reactivate, { qrCodeId, token: token() }));
 
   // ── Lightbox ──────────────────────────────────────────────────────────────
-  let lightboxCode = $derived<{ token: string; label: string } | null>(null);
+  let lightboxCode = $state<{ token: string; label: string } | null>(null);
+  $effect(() => {
+    if (lightboxCode && browser) {
+      const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') lightboxCode = null; };
+      window.addEventListener('keydown', handler);
+      document.body.style.overflow = 'hidden';
+      return () => { window.removeEventListener('keydown', handler); document.body.style.overflow = ''; };
+    }
+  });
 
   function tablesOnFloor(floorId: string) {
     return tables.filter((t) => t.floorId === floorId);
