@@ -41,9 +41,13 @@ export const actions: Actions = {
       user: result.user,
     };
 
+    // Not httpOnly — the client must read this token to attach it to
+    // auth-gated Convex mutations (QR provisioning, board advances, etc.).
+    // The server re-validates the token via requireRole on every call, so
+    // the security boundary stays server-side.
     cookies.set('fulala_admin_session', JSON.stringify(sessionData), {
       path: '/',
-      httpOnly: true,
+      httpOnly: false,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60, // 7 days

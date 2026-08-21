@@ -15,8 +15,8 @@ export const load: LayoutServerLoad = async ({ cookies, url }) => {
   }
 
   // The cookie holds { token, expiresAt, user } from Convex auth:login.
-  // Client-side getToken() reads the same cookie to attach the token to
-  // auth-gated mutations. We also surface the user for the admin layout.
+  // It is NOT httpOnly so the client can read the token and attach it to
+  // auth-gated Convex mutations. We also surface the user for the admin layout.
   try {
     const session = JSON.parse(sessionToken);
     if (!session?.token || session.expiresAt < Date.now()) {
