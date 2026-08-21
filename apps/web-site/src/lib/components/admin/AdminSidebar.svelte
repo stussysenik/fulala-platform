@@ -92,41 +92,41 @@
 </script>
 
 <aside
-  class="fixed left-0 top-0 z-40 h-screen bg-white border-r border-neutral-200 transition-all duration-300 {collapsed
+  class="fixed left-0 top-0 z-40 h-screen bg-white border-r border-neutral-100 transition-all duration-300 {collapsed
     ? 'w-16'
-    : 'w-64'}"
+    : 'w-60'}"
 >
   <!-- Logo -->
-  <div class="flex h-16 items-center justify-between border-b border-neutral-200 px-4">
+  <div class="flex h-14 items-center justify-between border-b border-neutral-100 px-4">
     {#if !collapsed}
       <a href="/admin" class="flex items-center gap-2">
-        <span class="text-2xl">🥟</span>
-        <span class="font-heading text-xl text-fulala-red">FULALA Admin</span>
+        <span class="text-xl">🥟</span>
+        <span class="font-body text-base font-semibold tracking-tight text-black">FULALA</span>
       </a>
     {:else}
       <a href="/admin" class="mx-auto">
-        <span class="text-2xl">🥟</span>
+        <span class="text-xl">🥟</span>
       </a>
     {/if}
   </div>
 
   <!-- Navigation -->
-  <nav class="h-[calc(100vh-4rem)] overflow-y-auto p-4">
+  <nav class="h-[calc(100vh-3.5rem)] overflow-y-auto px-3 py-4">
     {#each navGroups as group}
       {#if !collapsed}
-        <p class="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+        <p class="mb-1.5 px-2 text-[0.6875rem] font-medium uppercase tracking-widest text-neutral-300">
           {group.title}
         </p>
       {/if}
-      <ul class="mb-4 space-y-1">
+      <ul class="mb-3 space-y-0.5">
         {#each group.items as item}
           {@const active = isActive(item.href)}
           <li>
             <a
               href={item.href}
-              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors {active
-                ? 'bg-fulala-red/10 text-fulala-red'
-                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'}"
+              class="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition-colors {active
+                ? 'bg-fulala-red text-white'
+                : 'text-neutral-500 hover:bg-neutral-100 hover:text-black'}"
               title={collapsed ? item.label : undefined}
             >
               <svg
