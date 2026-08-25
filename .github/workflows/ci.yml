@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, typecheck, test, build
+    name: Lint, typecheck, unit test, build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -47,27 +47,90 @@ jobs:
       - name: Build
         run: pnpm --filter @fulala/web-menu build
         env:
-          # validate:env only checks presence; a dummy URL satisfies the gate.
           VITE_CONVEX_URL: https://example.convex.cloud
 
-  # Optional end-to-end job — intentionally disabled in base CI.
-  # Playwright needs browser downloads (heavy) and a running app, so keep it
-  # out of the fast quality gate. Enable on a schedule or a dedicated runner.
-  #
-  # e2e:
-  #   name: Playwright E2E
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: pnpm/action-setup@v4
-  #       with:
-  #         version: 9.15.0
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #         cache: pnpm
-  #     - run: pnpm install --frozen-lockfile
-  #     - run: pnpm --filter @fulala/web-menu exec playwright install --with-deps
-  #     - run: pnpm --filter @fulala/web-menu test:e2e
-  #       env:
-  #         VITE_CONVEX_URL: https://example.convex.cloud
+  e2e-menu:
+    name: E2E — web-menu (Cypress)
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Cypress binary
+        run: pnpm --filter @fulala/web-menu exec cypress install
+
+      - name: Build web-menu
+        run: pnpm --filter @fulala/web-menu build
+        env:
+          VITE_CONVEX_URL: https://example.convex.cloud
+
+      - name: Run Cypress E2E (web-menu)
+        uses: cypress-io/github-action@v6
+        with:
+          working-directory: apps/web-menu
+          start: pnpm --filter @fulala/web-menu exec vite preview --port 5173
+          wait-on: 'http://localhost:5173'
+          wait-on-timeout: 60
+          browser: chrome
+          record: false
+        env:
+          VITE_CONVEX_URL: https://example.convex.cloud
+
+  e2e-site:
+    name: E2E — web-site (Cypress)
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Cypress binary
+        run: pnpm --filter @fulala/web-site exec cypress install
+
+      - name: Build web-site
+        run: pnpm --filter @fulala/web-site build
+        env:
+          PUBLIC_CONVEX_URL: https://example.convex.cloud
+          PUBLIC_CONVEX_SITE_URL: https://example.convex.site
+
+      - name: Run Cypress E2E (web-site)
+        uses: cypress-io/github-action@v6
+        with:
+          working-directory: apps/web-site
+          start: pnpm --filter @fulala/web-site exec vite preview --port 5175
+          wait-on: 'http://localhost:5175'
+          wait-on-timeout: 60
+          browser: chrome
+          record: false
+        env:
+          PUBLIC_CONVEX_URL: https://example.convex.cloud
+          PUBLIC_CONVEX_SITE_URL: https://example.convex.site
