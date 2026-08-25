@@ -1,3 +1,4 @@
-// Disable SSR — all Convex queries are browser-only, server renders an empty shell.
-// Client-side skeleton loads instantly without the wasteful server round-trip.
-export const ssr = false;
+// The menu page is prerendered as static HTML at build time (+page.server.ts
+// fetches real menu data during the build). The browser then hydrates with
+// live Convex subscriptions for real-time updates. This file just removes
+// the old `ssr = false` — prerender is now driven by +page.server.ts.

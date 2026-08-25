@@ -10,23 +10,30 @@
 	import AllergenLegend from '$lib/components/AllergenLegend.svelte';
 	import Category from '$lib/components/Category.svelte';
 	import { t, lang, locale } from '$lib/i18n/store';
-	import { readyForDisplay } from '$lib/domain/menuItem';
+	import { readyForDisplay } from '@fulala/domain';
+	import type { PageData } from './$types';
+
+	// Server-loaded data from +page.server.ts — real menu rendered into the
+	// static HTML at build time. Live Convex queries hydrate over it after
+	// mount, so the page shows items instantly then stays real-time.
+	let { data } = $props<{ data: PageData }>();
 
 	const menuQuery = browser ? useQuery(api.menu.getFullMenu) : null;
 	// Hard rail: the public menu only ever shows finished items. Half-built
 	// drafts stay in the admin (which reads the same data unfiltered).
-	$: menu = ($menuQuery ?? []).map((c) => ({ ...c, items: readyForDisplay(c.items) }));
+	// Fall back to server data until the live query resolves.
+	const menu = $derived(($menuQuery ?? data.menu ?? []).map((c: any) => ({ ...c, items: readyForDisplay(c.items) })));
 
 	const scheduleQuery = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
-	$: schedule = $scheduleQuery;
+	const schedule = $derived($scheduleQuery ?? data.schedule);
 
 	// Per-page display settings for the digital menu (slug: home).
 	// Every flag defaults to true so an unconfigured page renders as before.
 	const pageSettingsQuery = browser ? useQuery(api.settings.getPageSettings) : null;
-	$: pageSettings = $pageSettingsQuery?.['home'] ?? {};
-	$: showImages = pageSettings.showImages ?? true;
-	$: showChinese = pageSettings.showChinese ?? true;
-	$: showAllergens = pageSettings.showAllergens ?? true;
+	const pageSettings = $derived($pageSettingsQuery?.['home'] ?? data.pageSettings ?? {});
+	const showImages = $derived(pageSettings.showImages ?? true);
+	const showChinese = $derived(pageSettings.showChinese ?? true);
+	const showAllergens = $derived(pageSettings.showAllergens ?? true);
 
 	// Dynamic tab title with schedule dates
 	function formatTabTitle(sched: any, currentLang: string): string {
@@ -40,7 +47,7 @@
 		return `FULALA.CZ | Menu · ${weekLabel} #${sched.weekNumber} · ${dateStr}`;
 	}
 
-	$: tabTitle = formatTabTitle($scheduleQuery, $lang);
+	const tabTitle = $derived(formatTabTitle(schedule, $lang));
 </script>
 
 <svelte:head>
