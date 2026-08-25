@@ -9,8 +9,8 @@
 	 * longer disagree with the menu data (e.g. the Pork 79 vs 69 Kč drift).
 	 */
 	import { browser } from '$app/environment';
-	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { useQuery } from '@fulala/convex';
+	import { api } from '$convex/_generated/api';
 	import { isReadyForDisplay, displayName, secondaryName } from '@fulala/domain';
 
 	/** Heading shown above the list. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getAllergenByCode } from '@fulala/domain';
-  import { lang, t } from '$lib/i18n/store';
+  import { getGuestI18n } from '../i18n/guest';
+const { lang, t } = getGuestI18n();
 
   export let code: string;
 

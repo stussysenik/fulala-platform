@@ -3,8 +3,9 @@
 	import BilingualName from '../atoms/BilingualName.svelte';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import PriceTag from '../atoms/PriceTag.svelte';
-	import { t } from '$lib/i18n/store';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import { getGuestI18n } from '../../i18n/guest';
+const { t } = getGuestI18n();
+	import type { Doc } from '$convex/_generated/dataModel';
 
 	export let item: Doc<'menuItems'>;
 

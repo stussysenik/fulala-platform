@@ -15,12 +15,13 @@
    * Query binds at init, so the parent keys this block on categoryName.
    */
   import { browser } from "$app/environment";
-  import { useQuery, useMutation } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
-  import type { Id } from "../../../../convex/_generated/dataModel";
+  import { useQuery, useMutation } from "@fulala/convex";
+  import { api } from "$convex/_generated/api";
+  import type { Id } from "$convex/_generated/dataModel";
   import ImagePicker from "./ImagePicker.svelte";
   import { menuItemReadiness, readinessSummary } from "@fulala/domain";
-  import { t } from "$lib/i18n/store";
+  import { getGuestI18n } from "../../i18n/guest";
+const { t } = getGuestI18n();
 
   export let categoryName: string;
   export let uploadImage:

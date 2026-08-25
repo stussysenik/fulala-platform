@@ -10,8 +10,8 @@
 	 * items lack photography.
 	 */
 	import { browser } from '$app/environment';
-	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { useQuery } from '@fulala/convex';
+	import { api } from '$convex/_generated/api';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import SectionTitle from '../atoms/SectionTitle.svelte';
 	import { isReadyForDisplay, displayName, secondaryName } from '@fulala/domain';

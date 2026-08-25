@@ -23,10 +23,11 @@
   import { slide } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
   import { Collapsible } from "bits-ui";
-  import { useQuery, useMutation } from "$lib/convex";
-  import { api } from "../../../../convex/_generated/api";
-  import type { Id } from "../../../../convex/_generated/dataModel";
-  import { t } from "$lib/i18n/store";
+  import { useQuery, useMutation } from "@fulala/convex";
+  import { api } from "$convex/_generated/api";
+  import type { Id } from "$convex/_generated/dataModel";
+  import { getGuestI18n } from "../../i18n/guest";
+const { t } = getGuestI18n();
   import { get } from "svelte/store";
   import { SECTION_REGISTRY } from "../sections/registry";
   import SectionItemsEditor from "./SectionItemsEditor.svelte";

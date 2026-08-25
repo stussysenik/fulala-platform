@@ -8,8 +8,8 @@
 	 * coding is derived from the title keywords.
 	 */
 	import { browser } from '$app/environment';
-	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { useQuery } from '@fulala/convex';
+	import { api } from '$convex/_generated/api';
 
 	const customerInfo = browser ? useQuery(api.settings.getCustomerInfo, {}) : null;
 

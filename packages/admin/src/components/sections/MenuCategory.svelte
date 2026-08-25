@@ -10,8 +10,8 @@
 	 * SectionRenderer, so the per-page kill switches still win.
 	 */
 	import { browser } from '$app/environment';
-	import { useQuery } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
+	import { useQuery } from '@fulala/convex';
+	import { api } from '$convex/_generated/api';
 	import TvCategory from '$lib/components/tv/TvCategory.svelte';
 	import { readyForDisplay } from '@fulala/domain';
 
