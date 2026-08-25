@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { EU_ALLERGENS } from '$lib/allergens';
+  import { EU_ALLERGENS } from '@fulala/domain';
   import { lang, t } from '$lib/i18n/store';
 </script>
 

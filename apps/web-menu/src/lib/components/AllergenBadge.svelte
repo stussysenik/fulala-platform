@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getAllergenByCode } from '$lib/allergens';
+  import { getAllergenByCode } from '@fulala/domain';
   import { lang, t } from '$lib/i18n/store';
 
   export let code: string;
