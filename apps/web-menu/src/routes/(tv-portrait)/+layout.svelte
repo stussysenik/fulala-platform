@@ -9,7 +9,9 @@
 	import { api } from '../../../convex/_generated/api';
 	import { activeHolidays } from '$lib/domain/holidays';
 	import { keepAwake } from '$lib/tv/webos';
+	import { activeSeason } from '$lib/tv/seasonStore';
 	import TvLiveCanvas from '$lib/components/tv/TvLiveCanvas.svelte';
+	import SeasonDecor from '$lib/components/tv/SeasonDecor.svelte';
 	import type { CanvasDoc } from '$lib/canvas/document';
 
 	let currentTime = '';
@@ -85,10 +87,20 @@
 		<div
 			class="tv-portrait-page"
 			class:tv-grid-debug={gridDebug}
-			style:--color-accent={holiday?.accentColor || undefined}
+			style:--color-bg={$activeSeason?.skin?.palette?.bg || undefined}
+			style:--color-surface={$activeSeason?.skin?.palette?.surface || undefined}
+			style:--color-accent={$activeSeason?.skin?.palette?.accent || holiday?.accentColor || undefined}
+			style:--color-text={$activeSeason?.skin?.palette?.text || undefined}
+			style:--color-muted={$activeSeason?.skin?.palette?.muted || undefined}
+			style:--color-price={$activeSeason?.skin?.palette?.price || undefined}
 		>
 			{#if displayActive}
-				<TvPortraitHeader {currentTime} holidayEmoji={holiday?.emoji ?? ''} />
+				<TvPortraitHeader
+					{currentTime}
+					holidayEmoji={holiday?.emoji ?? ''}
+					greeting={$activeSeason?.skin?.greeting ?? ''}
+				/>
+				<SeasonDecor decor={$activeSeason?.skin?.decor ?? 'none'} />
 				<main class="tv-portrait-content">
 					<slot />
 				</main>

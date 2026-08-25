@@ -3,11 +3,9 @@ import { v } from "convex/values";
 import { requireRole, MANAGER_PLUS } from "./auth";
 import {
 	validateSectionConfig,
-	type DisplaySectionConfig,
-} from "@fulala/domain";
-import {
-	getActiveSeason,
+	getActiveSeason as getActiveSeasonPure,
 	seasonStatus,
+	type DisplaySectionConfig,
 	type Season,
 	type SeasonStatus,
 } from "@fulala/domain";
@@ -145,7 +143,7 @@ export const getActiveSeason = query({
 		}
 
 		const occurrences = holidayOccurrencesFor(catalog, now);
-		return getActiveSeason(args.slug, now, catalog, assignments, occurrences);
+		return getActiveSeasonPure(args.slug, now, catalog, assignments, occurrences);
 	},
 });
 

@@ -44,6 +44,7 @@ import type * as qerko from "../qerko.js";
 import type * as qrCodes from "../qrCodes.js";
 import type * as reservations from "../reservations.js";
 import type * as screenRegistry from "../screenRegistry.js";
+import type * as seasons from "../seasons.js";
 import type * as seating from "../seating.js";
 import type * as seed from "../seed.js";
 import type * as settings from "../settings.js";
@@ -95,6 +96,7 @@ declare const fullApi: ApiFromModules<{
   qrCodes: typeof qrCodes;
   reservations: typeof reservations;
   screenRegistry: typeof screenRegistry;
+  seasons: typeof seasons;
   seating: typeof seating;
   seed: typeof seed;
   settings: typeof settings;

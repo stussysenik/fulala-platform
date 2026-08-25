@@ -7,6 +7,8 @@
 	export let currentTime: string = '';
 	/** Holiday decor: extra emoji after the brand while a holiday is enabled. */
 	export let holidayEmoji: string = '';
+	/** Seasonal greeting subtitle (e.g. "Happy Valentine's Day"). */
+	export let greeting: string = '';
 
 	const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
 
@@ -31,6 +33,9 @@
 				FULALA.CZ <span class="tv-tiger">🐯</span>{#if holidayEmoji}
 					<span class="tv-holiday-emoji">{holidayEmoji}</span>{/if}
 			</h1>
+			{#if greeting}
+				<p class="tv-greeting">{greeting}</p>
+			{/if}
 		</div>
 		{#if currentTime}
 			<time class="tv-clock">{currentTime}</time>
@@ -74,6 +79,15 @@
 
 	.tv-tiger {
 		color: #E88636;
+	}
+
+	.tv-greeting {
+		font-family: var(--font-headline, 'Cormorant Garamond', serif);
+		font-size: var(--tv-greeting-size, 28px);
+		font-weight: 600;
+		color: var(--color-accent, #E83636);
+		margin-top: 6px;
+		letter-spacing: 0.02em;
 	}
 
 	.tv-clock {
