@@ -1,7 +1,7 @@
 <script lang="ts">
 	import TvMenuItem from './TvMenuItem.svelte';
-	import { autofit } from '$lib/actions/autofit';
-	import type { Doc } from '../../../../convex/_generated/dataModel';
+	import { autofit } from '../../actions/autofit';
+	import type { Doc } from '$convex/_generated/dataModel';
 
 	export let category: Doc<'categories'>;
 	export let items: Doc<'menuItems'>[];
