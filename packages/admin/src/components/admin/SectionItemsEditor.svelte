@@ -21,7 +21,8 @@
   import ImagePicker from "./ImagePicker.svelte";
   import { menuItemReadiness, readinessSummary } from "@fulala/domain";
   import { getGuestI18n } from "../../i18n/guest";
-const { t } = getGuestI18n();
+
+  const { t } = getGuestI18n();
 
   export let categoryName: string;
   export let uploadImage:

@@ -2,7 +2,8 @@
   import { createEventDispatcher } from "svelte";
   import { Tabs } from "bits-ui";
   import { getGuestI18n } from "../../i18n/guest";
-const { t } = getGuestI18n();
+
+  const { t } = getGuestI18n();
   import { get } from "svelte/store";
 
   const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

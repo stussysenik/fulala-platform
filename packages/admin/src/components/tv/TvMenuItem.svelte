@@ -4,6 +4,7 @@
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import PriceTag from '../atoms/PriceTag.svelte';
 	import { getGuestI18n } from '../../i18n/guest';
+
 const { t } = getGuestI18n();
 	import type { Doc } from '$convex/_generated/dataModel';
 

@@ -27,7 +27,8 @@
   import { api } from "$convex/_generated/api";
   import type { Id } from "$convex/_generated/dataModel";
   import { getGuestI18n } from "../../i18n/guest";
-const { t } = getGuestI18n();
+
+  const { t } = getGuestI18n();
   import { get } from "svelte/store";
   import { SECTION_REGISTRY } from "../sections/registry";
   import SectionItemsEditor from "./SectionItemsEditor.svelte";
