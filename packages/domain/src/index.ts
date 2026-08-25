@@ -13,3 +13,4 @@ export * from "./sectionConfig";
 export * from "./sectionConfig";
 export * from "./menuItem";
 export * from "./allergens";
+export * from "./seasons";
