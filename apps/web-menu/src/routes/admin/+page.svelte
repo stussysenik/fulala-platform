@@ -3,7 +3,7 @@
   import { t } from "$lib/i18n/store";
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../convex/_generated/api";
-  import CommandBoard from "$lib/components/board/CommandBoard.svelte";
+  import { CommandBoard } from "@fulala/admin";
   import QrTreeGraph from "$lib/components/admin/QrTreeGraph.svelte";
   import {
     activeHolidays,

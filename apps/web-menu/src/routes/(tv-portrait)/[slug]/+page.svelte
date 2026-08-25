@@ -4,7 +4,7 @@
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import SectionRenderer from '$lib/components/sections/SectionRenderer.svelte';
-	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
+	import { DEFAULT_SECTION_CONFIGS } from '@fulala/domain';
 
 	// TV screens are fixed to one URL — they don't navigate between slugs.
 	// Reading the param once at init is correct; a reload picks up any change.

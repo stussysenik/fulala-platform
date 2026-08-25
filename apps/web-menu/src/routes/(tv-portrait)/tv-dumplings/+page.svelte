@@ -12,7 +12,7 @@
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import SectionRenderer from '$lib/components/sections/SectionRenderer.svelte';
-	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
+	import { DEFAULT_SECTION_CONFIGS } from '@fulala/domain';
 	import { t } from '$lib/i18n/store';
 
 	const SLUG = 'tv-dumplings';

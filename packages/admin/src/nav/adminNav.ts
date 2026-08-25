@@ -1,4 +1,4 @@
-import type { Role } from '$lib/auth/session';
+import type { Role } from '@fulala/convex';
 
 export interface NavItem {
 	href: string;
@@ -27,6 +27,9 @@ export const adminNav: NavGroup[] = [
 			{ href: '/admin/menu', key: 'adminNavMenuItems', icon: 'grid', roles: ['owner', 'manager'] },
 			{ href: '/admin/seating', key: 'adminNavSeating', icon: 'grid', roles: ['owner', 'manager'] },
 			{ href: '/admin/board', key: 'adminNavOrderBoard', icon: 'grid', roles: ['owner', 'manager', 'waiter', 'kitchen'] },
+			{ href: '/admin/gallery', key: 'adminNavGallery', icon: 'grid', roles: ['owner', 'manager'] },
+			{ href: '/admin/media', key: 'adminNavMedia', icon: 'grid', roles: ['owner', 'manager'] },
+			{ href: '/admin/reservations', key: 'adminNavReservations', icon: 'calendar', roles: ['owner', 'manager'] },
 			{ href: '/admin/history', key: 'adminNavOrderHistory', icon: 'chart', roles: ['owner', 'manager'] },
 			{ href: '/admin/order-entry', key: 'adminNavNewOrder', icon: 'grid', roles: ['owner', 'manager', 'waiter'] },
 			{ href: '/admin/displays', key: 'adminNavDisplays', icon: 'tv', roles: ['owner', 'manager'] },

@@ -1,0 +1,32 @@
+{
+  "name": "@fulala/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Fulala admin surface — command center, CMS, shell, nav, and admin-scoped i18n. A platform primitive consumed by both apps.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./i18n": {
+      "types": "./src/i18n/store.ts",
+      "svelte": "./src/i18n/store.ts",
+      "default": "./src/i18n/store.ts"
+    },
+    "./components/*.svelte": {
+      "types": "./src/components/*.svelte",
+      "svelte": "./src/components/*.svelte",
+      "default": "./src/components/*.svelte"
+    }
+  },
+  "files": ["src"],
+  "peerDependencies": {
+    "svelte": ">=5.0.0"
+  },
+  "dependencies": {
+    "@fulala/convex": "workspace:*",
+    "@fulala/domain": "workspace:*"
+  }
+}

@@ -8,8 +8,7 @@
 	 * motion library (CANON D16).
 	 */
 	import { flip } from 'svelte/animate';
-	import type { BoardRow } from '$lib/domain/board';
-	import type { Role, StaffAction } from '$lib/domain/staffActions';
+	import type { BoardRow, Role, StaffAction } from '@fulala/domain';
 	import OrderRow from './OrderRow.svelte';
 
 	const {

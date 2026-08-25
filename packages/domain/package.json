@@ -1,0 +1,26 @@
+{
+  "name": "@fulala/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Fulala domain logic — order state machine, board transforms, urgency, staff actions. Consumed by both the admin UI and Convex backend.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^3.0.0"
+  }
+}

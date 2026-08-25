@@ -7,11 +7,11 @@
 	 * at the top of its lane with a filled marker. Colour only agrees with what
 	 * the words already said (spec: "colour is not the only signal").
 	 */
-	import { t } from '$lib/i18n/store';
-	import { formatOrderNumber } from '$lib/domain/orderNumber';
-	import type { Urgency } from '$lib/domain/urgency';
-	import type { BoardRow } from '$lib/domain/board';
-	import { legalActions, type Role, type StaffAction } from '$lib/domain/staffActions';
+	import { t } from '../../i18n/store';
+	import { formatOrderNumber, legalActions } from '@fulala/domain';
+	import type { Urgency } from '@fulala/domain';
+	import type { BoardRow } from '@fulala/domain';
+	import type { Role, StaffAction } from '@fulala/domain';
 
 	const {
 		row,

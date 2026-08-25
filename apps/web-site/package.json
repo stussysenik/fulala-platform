@@ -24,6 +24,7 @@
 		"@tailwindcss/typography": "^0.5.19",
 		"@tailwindcss/vite": "^4.1.18",
 		"@testing-library/svelte": "^5.3.1",
+		"cypress": "^15.21.0",
 		"svelte": "^5.45.6",
 		"svelte-check": "^4.3.4",
 		"tailwindcss": "^4.1.18",
@@ -34,6 +35,8 @@
 	"dependencies": {
 		"@fontsource/outfit": "^5.2.8",
 		"@fontsource/poppins": "^5.2.7",
+		"@fulala/admin": "workspace:*",
+		"@fulala/convex": "workspace:*",
 		"bits-ui": "^2.15.4",
 		"clsx": "^2.1.1",
 		"convex": "^1.31.5",

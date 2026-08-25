@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { t } from '$lib/i18n/store';
-	import { openCommandPalette } from '$lib/stores/commandPalette';
+	import { t } from '../../i18n/store';
+	import { openCommandPalette } from '../../stores/commandPalette';
 
 	// The current section's name, shown in mono on the left of the bar.
 	export let sectionLabel = '';

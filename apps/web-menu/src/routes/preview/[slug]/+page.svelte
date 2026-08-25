@@ -12,7 +12,7 @@
 	import { api } from '../../../../convex/_generated/api';
 	import LockedMenuPage from '$lib/components/locked/LockedMenuPage.svelte';
 	import PreviewStage from '$lib/components/locked/PreviewStage.svelte';
-	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
+	import { DEFAULT_SECTION_CONFIGS } from '@fulala/domain';
 
 	// Captured at init — the route remounts per slug, so this is stable.
 	const slug = $page.params.slug ?? '';

@@ -1,13 +1,14 @@
 <script lang="ts">
-  import { useQuery } from 'convex-svelte';
+  import { useQuery } from '@fulala/convex';
   import { api } from '$convex/_generated/api';
   import { AdminHeader, DashboardMetric } from '$lib/components/admin';
   import { Card } from '$lib/components/ui';
 
   // web-site's admin owns the CMS surfaces (reservations, gallery, media).
   // Order/table/KDS dashboards live in the platform app (web-menu), not here.
-  const reservationStatsQuery = useQuery(api.reservations.getStats, () => ({}));
-  const reservationStats = $derived(reservationStatsQuery.data);
+  // The shared useQuery returns a Readable<T | undefined> store — read it via `$`.
+  const reservationStatsQuery = useQuery(api.reservations.getStats, {});
+  const reservationStats = $derived($reservationStatsQuery);
 
   const quickActions = [
     {

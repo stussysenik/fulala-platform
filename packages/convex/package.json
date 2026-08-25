@@ -1,0 +1,21 @@
+{
+  "name": "@fulala/convex",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Convex client for Fulala — client hooks, provider, and admin session. A platform primitive consumed by both apps.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "peerDependencies": {
+    "convex": ">=1.10.0",
+    "svelte": ">=5.0.0"
+  }
+}

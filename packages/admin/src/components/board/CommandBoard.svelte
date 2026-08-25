@@ -11,14 +11,21 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
-	import { t } from '$lib/i18n/store';
-	import { ORDER_TYPES, type OrderType } from '$lib/domain/orderType';
-	import { useAdminQuery, useAdminMutation } from '$lib/convex';
-	import { api } from '../../../../convex/_generated/api';
-	import { bandRows, summariseDay, type BoardRow, type ServerRow } from '$lib/domain/board';
-	import type { OrderStatus } from '$lib/domain/orderStateMachine';
-	import type { PaymentStatus } from '$lib/domain/orderPayments';
-	import type { Role, StaffAction } from '$lib/domain/staffActions';
+	import { t } from '../../i18n/store';
+	import {
+		ORDER_TYPES,
+		bandRows,
+		summariseDay,
+		type OrderType,
+		type BoardRow,
+		type ServerRow,
+		type OrderStatus,
+		type PaymentStatus,
+		type Role,
+		type StaffAction,
+	} from '@fulala/domain';
+	import { useAdminQuery, useAdminMutation } from '@fulala/convex';
+	import { api } from '$convex/_generated/api';
 	import Lane from './Lane.svelte';
 
 	const boardQ = useAdminQuery(api.orders.boardQuery, {});

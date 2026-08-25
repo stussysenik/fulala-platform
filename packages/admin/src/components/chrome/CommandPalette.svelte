@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { t } from '$lib/i18n/store';
+	import { t } from '../../i18n/store';
 	import {
 		commandPaletteOpen,
 		closeCommandPalette,
 		toggleCommandPalette,
 		fuzzyMatch,
 		type Command
-	} from '$lib/stores/commandPalette';
+	} from '../../stores/commandPalette';
 
 	// Pure data in, behaviour out. The layout builds the role-filtered command
 	// list (nav targets + actions); this component only searches, renders, runs.
