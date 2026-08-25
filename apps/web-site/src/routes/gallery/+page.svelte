@@ -61,12 +61,12 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<main class="min-h-screen bg-tiger-orange/30 pt-24 pb-16">
+<main class="min-h-screen bg-tiger-orange/30 pt-20 pb-12">
   <div class="mx-auto max-w-7xl px-4">
-    <!-- Header -->
-    <div class="mb-12 text-center">
-      <h1 class="font-heading text-5xl text-fulala-red md:text-6xl">Gallery</h1>
-      <p class="mt-4 text-lg text-soy-brown">
+    <!-- Header: compact -->
+    <div class="mb-6 text-center">
+      <h1 class="font-heading text-4xl text-fulala-red md:text-5xl">Gallery</h1>
+      <p class="mt-2 text-sm text-soy-brown">
         A glimpse into the FULALA experience
       </p>
     </div>

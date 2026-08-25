@@ -1,145 +1,74 @@
 <script lang="ts">
-  import { fly, fade } from 'svelte/transition';
-  import { onMount } from 'svelte';
   import { getT } from '$lib/i18n/store.svelte';
 
-  let mounted = $state(false);
-
-  onMount(() => {
-    mounted = true;
-  });
+  const features = [
+    { icon: '🥟', titleKey: 'featureHandmadeTitle' as const, descKey: 'featureHandmadeDesc' as const },
+    { icon: '🔥', titleKey: 'featureFreshTitle' as const, descKey: 'featureFreshDesc' as const },
+    { icon: '❤️', titleKey: 'featureLoveTitle' as const, descKey: 'featureLoveDesc' as const },
+  ];
 </script>
 
-<!-- Hero Section -->
-<section class="min-h-[calc(100vh-80px)] flex items-center">
-  <div class="max-w-4xl mx-auto px-6 py-16 w-full">
-    <div class="flex flex-col items-center text-center">
-      <!-- Tier 0: Brand Logo — identity anchor, not the focal point -->
-      {#if mounted}
-        <div in:fade={{ duration: 600, delay: 100 }} class="mb-8 md:mb-10">
-          <img
-            src="/logo-horizontal.jpg"
-            alt="FULALA - Fresh Noodles & Dumplings & Snacks"
-            class="w-full max-w-sm md:max-w-lg lg:max-w-2xl mx-auto"
-          />
-        </div>
-      {/if}
+<!-- Single-viewport home: everything visible at once, read like a poster.
+     No scroll chase — logo, tagline, CTAs, and proof points compose one frame. -->
+<section class="min-h-[calc(100vh-72px)] grid grid-rows-[1fr_auto] gap-6 px-6 py-8 md:py-12">
+  <!-- Main composition: centered identity + action -->
+  <div class="flex flex-col items-center justify-center text-center">
+    <img
+      src="/logo-horizontal.jpg"
+      alt="FULALA - Fresh Noodles & Dumplings & Snacks"
+      class="w-full max-w-xs md:max-w-md lg:max-w-lg mx-auto mb-6"
+    />
 
-      <!-- Tier 1: Primary headline — the emotional hook, largest text -->
-      {#if mounted}
-        <div in:fly={{ y: 20, duration: 500, delay: 300 }} class="mb-5 md:mb-6">
-          <h1
-            class="text-4xl md:text-6xl lg:text-7xl text-fulala-red text-shadow leading-[0.95]"
-          >
-            {getT().heroTagline1}<br />
-            <span class="text-ink-black">{getT().heroTagline2}</span>
-          </h1>
-        </div>
+    <h1 class="text-3xl md:text-5xl lg:text-6xl text-fulala-red text-shadow leading-[0.95] mb-3">
+      {getT().heroTagline1}<br />
+      <span class="text-ink-black">{getT().heroTagline2}</span>
+    </h1>
 
-        <!-- Tier 2: Supporting copy — context, clearly secondary -->
-        <div in:fly={{ y: 20, duration: 500, delay: 400 }} class="mb-10 md:mb-12">
-          <p class="text-base md:text-lg text-soy-brown/70 max-w-md mx-auto leading-relaxed">
-            {getT().heroDescription}
-          </p>
-        </div>
+    <p class="text-sm md:text-base text-soy-brown/70 max-w-sm mx-auto leading-relaxed mb-6">
+      {getT().heroDescription}
+    </p>
 
-        <!-- Tier 3: CTAs — clear primary action + secondary -->
-        <div in:fly={{ y: 20, duration: 500, delay: 500 }} class="flex flex-wrap gap-4 justify-center">
-          <a href="/menu" class="btn-primary text-lg px-8 py-3">
-            {getT().viewMenu}
-          </a>
-          <a href="/story" class="btn-secondary px-8 py-3">
-            {getT().ourStory}
-          </a>
-        </div>
-      {/if}
+    <div class="flex flex-wrap gap-3 justify-center">
+      <a href="/menu" class="btn-primary text-base px-6 py-2.5">
+        {getT().viewMenu}
+      </a>
+      <a href="/story" class="btn-secondary px-6 py-2.5">
+        {getT().ourStory}
+      </a>
     </div>
   </div>
-</section>
 
-<!-- Tiger Mascot Section -->
-{#if mounted}
-  <section class="py-12 px-6">
-    <div in:fly={{ y: 30, duration: 500, delay: 600 }} class="max-w-md mx-auto text-center">
-      <div class="tiger-mascot">
-        <span class="tiger-emoji">🐯</span>
+  <!-- Proof points: three features in a compact row, always visible -->
+  <div class="grid grid-cols-3 gap-3 md:gap-4 max-w-2xl mx-auto w-full">
+    {#each features as f}
+      <div class="text-center p-3 md:p-4 rounded-xl bg-tiger-orange/20 border border-tiger-orange/40">
+        <div class="text-2xl md:text-3xl mb-1">{f.icon}</div>
+        <h3 class="text-xs md:text-sm font-medium text-ink-black">{getT()[f.titleKey]}</h3>
       </div>
-      <p class="text-lg text-soy-brown/70 mt-4 italic">
-        {getT().tigerTagline}
-      </p>
-    </div>
-  </section>
-{/if}
-
-<!-- Quick Features Section -->
-<section class="py-16 px-6 bg-tiger-orange/30">
-  <div class="max-w-6xl mx-auto">
-    <div class="grid md:grid-cols-3 gap-8">
-      {#if mounted}
-        {@const features = [
-          { icon: '🥟', title: getT().featureHandmadeTitle, desc: getT().featureHandmadeDesc },
-          { icon: '🔥', title: getT().featureFreshTitle, desc: getT().featureFreshDesc },
-          { icon: '❤️', title: getT().featureLoveTitle, desc: getT().featureLoveDesc },
-        ]}
-        {#each features as feature, i}
-          <div
-            in:fly={{ y: 30, duration: 400, delay: 500 + i * 100 }}
-            class="text-center p-6"
-          >
-            <div class="text-5xl mb-4">{feature.icon}</div>
-            <h3 class="text-xl text-ink-black mb-2">{feature.title}</h3>
-            <p class="text-sm text-soy-brown/70">{feature.desc}</p>
-          </div>
-        {/each}
-      {/if}
-    </div>
+    {/each}
   </div>
 </section>
 
-<!-- CTA Section -->
-<section class="py-20 px-6">
-  <div class="max-w-2xl mx-auto text-center">
-    {#if mounted}
-      <div in:fly={{ y: 30, duration: 400, delay: 800 }}>
-        <h2 class="text-4xl md:text-5xl text-fulala-red text-shadow-sm mb-6">
-          {getT().ctaTitle}
-        </h2>
-        <p class="text-lg text-soy-brown/80 mb-8">
-          {getT().ctaDescription}
-        </p>
-        <div class="flex flex-col sm:flex-row gap-4 justify-center">
-          <a href="/menu" class="btn-primary">
-            {getT().exploreMenu}
-          </a>
-          <a href="/contact" class="btn-secondary">
-            {getT().findUs}
-          </a>
-        </div>
-      </div>
-    {/if}
+<!-- Tiger mascot: small accent, not a full section -->
+<!-- <section class="px-6 py-5 text-center">
+  <div class="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-tiger-orange/30">
+    <span class="text-3xl">🐯</span>
+    <p class="text-sm text-soy-brown/70 italic">{getT().tigerTagline}</p>
   </div>
-</section>
+</section> -->
 
-<style>
-  .tiger-mascot {
-    width: 120px;
-    height: 120px;
-    margin: 0 auto;
-    background: var(--color-tiger-orange, #FCEBDC);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: tiger-breathe 3s ease-in-out infinite;
-  }
-
-  .tiger-emoji {
-    font-size: 4rem;
-    line-height: 1;
-  }
-
-  @keyframes tiger-breathe {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.08); }
-  }
-</style>
+<!-- Closing CTA: compact, inline -->
+<!-- <section class="px-6 py-6">
+  <div class="max-w-2xl mx-auto text-center p-5 rounded-2xl bg-tiger-orange/20 border border-tiger-orange/40">
+    <h2 class="text-2xl md:text-3xl text-fulala-red text-shadow-sm mb-2">
+      {getT().ctaTitle}
+    </h2>
+    <p class="text-sm text-soy-brown/80 mb-4">
+      {getT().ctaDescription}
+    </p>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a href="/menu" class="btn-primary">{getT().exploreMenu}</a>
+      <a href="/contact" class="btn-secondary">{getT().findUs}</a>
+    </div>
+  </div>
+</section> -->

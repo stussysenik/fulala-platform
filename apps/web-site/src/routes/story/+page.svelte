@@ -1,39 +1,14 @@
 <script lang="ts">
-  import { fly, fade } from 'svelte/transition';
-  import { onMount } from 'svelte';
   import { getT } from '$lib/i18n/store.svelte';
 
-  let mounted = $state(false);
+  const sections = [
+    { emoji: '🥟', titleKey: 'storyIntroTitle' as const, contentKey: 'storyIntroContent' as const },
+    { emoji: '🏠', titleKey: 'storyOriginTitle' as const, contentKey: 'storyOriginContent' as const },
+    { emoji: '🐯', titleKey: 'storyMascotTitle' as const, contentKey: 'storyMascotContent' as const },
+    { emoji: '❤️', titleKey: 'storyValuesTitle' as const, contentKey: 'storyValuesContent' as const },
+  ];
 
-  onMount(() => {
-    mounted = true;
-  });
-
-  function getStoryContent() {
-    const t = getT();
-    return [
-      {
-        section: 'intro',
-        title: t.storyIntroTitle,
-        content: t.storyIntroContent,
-      },
-      {
-        section: 'origin',
-        title: t.storyOriginTitle,
-        content: t.storyOriginContent,
-      },
-      {
-        section: 'mascot',
-        title: t.storyMascotTitle,
-        content: t.storyMascotContent,
-      },
-      {
-        section: 'values',
-        title: t.storyValuesTitle,
-        content: t.storyValuesContent,
-      },
-    ];
-  }
+  const bts = ['🥢', '🔥', '🧑‍🍳', '🥟'];
 </script>
 
 <svelte:head>
@@ -41,113 +16,52 @@
   <meta name="description" content="The story behind FULALA - where traditional Chinese comfort food meets modern Prague." />
 </svelte:head>
 
-<div class="max-w-4xl mx-auto px-6 py-12">
-  <!-- Hero Section -->
-  {#if mounted}
-    <div in:fly={{ y: -20, duration: 400 }} class="text-center mb-16">
-      <h1 class="text-5xl md:text-7xl text-fulala-red text-shadow mb-4">
-        {getT().storyPageTitle}
-      </h1>
-      <p class="text-lg text-soy-brown/70 max-w-2xl mx-auto">
-        {getT().storySubtitle}
-      </p>
-    </div>
-  {/if}
+<!-- Story as a scannable grid, not a vertical scroll. Header + 2x2 card grid +
+     compact BTS strip + inline CTA — all visible in one viewport on desktop. -->
+<div class="max-w-5xl mx-auto px-6 py-8 md:py-12">
+  <!-- Header: compact, no wasted space -->
+  <header class="text-center mb-8">
+    <h1 class="text-4xl md:text-5xl text-fulala-red text-shadow mb-2">
+      {getT().storyPageTitle}
+    </h1>
+    <p class="text-sm text-soy-brown/70">
+      {getT().storySubtitle}
+    </p>
+  </header>
 
-  <!-- Story Sections -->
-  <div class="space-y-20">
-    {#each getStoryContent() as section, index}
-      {#if mounted}
-        <section
-          in:fly={{ y: 40, duration: 500, delay: 200 + index * 150 }}
-          class="grid md:grid-cols-2 gap-8 items-center {index % 2 === 1 ? 'md:flex-row-reverse' : ''}"
-        >
-          <!-- Text Content -->
-          <div class="{index % 2 === 1 ? 'md:order-2' : ''}">
-            <h2 class="text-3xl md:text-4xl text-ink-black mb-4">
-              {section.title}
-            </h2>
-            <p class="text-soy-brown/80 leading-relaxed">
-              {section.content}
-            </p>
-          </div>
-
-          <!-- Visual Element -->
-          <div class="{index % 2 === 1 ? 'md:order-1' : ''}">
-            <div class="aspect-square bg-tiger-orange/50 rounded-3xl flex items-center justify-center relative overflow-hidden">
-              <!-- Decorative elements -->
-              <div class="absolute inset-4 border-2 border-solid border-fulala-red/30 rounded-2xl"></div>
-
-              <!-- Section-specific visuals -->
-              {#if section.section === 'intro'}
-                <div class="text-8xl">🥟</div>
-              {:else if section.section === 'origin'}
-                <div class="text-8xl">🏠</div>
-              {:else if section.section === 'mascot'}
-                <div class="text-8xl">🐯</div>
-              {:else if section.section === 'values'}
-                <div class="text-8xl">❤️</div>
-              {/if}
-
-              <!-- Floating accent -->
-              <div class="absolute top-4 right-4 text-2xl animate-bounce">
-                ✨
-              </div>
-            </div>
-          </div>
-        </section>
-      {/if}
+  <!-- Story cards: 2x2 grid, dense and scannable -->
+  <div class="grid md:grid-cols-2 gap-4 mb-8">
+    {#each sections as s}
+      <div class="p-5 rounded-xl bg-tiger-orange/15 border border-tiger-orange/30">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-xl">{s.emoji}</span>
+          <h2 class="text-lg text-ink-black font-semibold">{getT()[s.titleKey]}</h2>
+        </div>
+        <p class="text-sm text-soy-brown/80 leading-relaxed">{getT()[s.contentKey]}</p>
+      </div>
     {/each}
   </div>
 
-  <!-- Behind the Scenes Section -->
-  {#if mounted}
-    <section
-      in:fly={{ y: 40, duration: 500, delay: 800 }}
-      class="mt-24 text-center"
-    >
-      <h2 class="text-4xl md:text-5xl text-fulala-red text-shadow-sm mb-8">
-        {getT().storyBtsTitle}
-      </h2>
-      <p class="text-lg text-soy-brown/70 max-w-2xl mx-auto mb-12">
-        {getT().storyBtsContent}
-      </p>
+  <!-- Behind the scenes: compact strip, not a full section -->
+  <!-- <div class="mb-8 p-5 rounded-xl bg-tiger-orange/10 border border-tiger-orange/20">
+    <h2 class="text-xl text-fulala-red text-shadow-sm text-center mb-2">{getT().storyBtsTitle}</h2>
+    <p class="text-sm text-soy-brown/70 text-center mb-4">{getT().storyBtsContent}</p>
+    <div class="flex justify-center gap-3">
+      {#each bts as emoji}
+        <div class="w-14 h-14 rounded-xl bg-tiger-orange/30 flex items-center justify-center text-2xl">
+          {emoji}
+        </div>
+      {/each}
+    </div>
+  </div> -->
 
-      <!-- BTS Gallery Placeholder -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {#each ['🥢', '🔥', '🧑‍🍳', '🥟'] as emoji, i}
-          <div
-            class="aspect-square bg-tiger-orange/30 rounded-xl flex items-center justify-center text-5xl
-                   hover:scale-105 transition-transform duration-300"
-            in:fade={{ delay: 1000 + i * 100 }}
-          >
-            {emoji}
-          </div>
-        {/each}
-      </div>
-    </section>
-  {/if}
-
-  <!-- CTA Section -->
-  {#if mounted}
-    <section
-      in:fly={{ y: 40, duration: 500, delay: 1200 }}
-      class="mt-24 text-center p-8 bg-tiger-orange/30 rounded-2xl"
-    >
-      <h3 class="text-2xl text-ink-black mb-4">
-        {getT().storyCtaTitle}
-      </h3>
-      <p class="text-soy-brown/70 mb-6">
-        {getT().storyCtaContent}
-      </p>
-      <div class="flex flex-wrap justify-center gap-4">
-        <a href="/menu" class="btn-primary">
-          {getT().viewMenu}
-        </a>
-        <a href="/contact" class="btn-secondary">
-          {getT().findUs}
-        </a>
-      </div>
-    </section>
-  {/if}
+  <!-- CTA: inline, compact -->
+  <div class="text-center p-5 rounded-xl bg-tiger-orange/20 border border-tiger-orange/40">
+    <h3 class="text-xl text-ink-black mb-1">{getT().storyCtaTitle}</h3>
+    <p class="text-sm text-soy-brown/70 mb-4">{getT().storyCtaContent}</p>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a href="/menu" class="btn-primary">{getT().viewMenu}</a>
+      <a href="/contact" class="btn-secondary">{getT().findUs}</a>
+    </div>
+  </div>
 </div>

@@ -24,6 +24,16 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  /* Native smooth scroll — the Lenis alternative. No JS dependency, GPU-
+     composited, respects prefers-reduced-motion. Anchors and programmatic
+     scrolls both glide instead of jumping. */
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
