@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import {
   derivePaymentStatus,
   type PaymentStatus,
-} from "../../src/lib/domain/orderPayments";
+} from "@fulala/domain";
 
 /**
  * Payment status, read from the settlement rows and nowhere else.

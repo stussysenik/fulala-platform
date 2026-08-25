@@ -4,8 +4,8 @@ import { stageSummary } from "../src/lib/domain/ledger";
 import {
   assertTransitionForType,
   projectStatus,
-} from "../src/lib/domain/orderStateMachine";
-import { kitchenHoldState, heldForPayment } from "../src/lib/domain/orderType";
+} from "@fulala/domain";
+import { kitchenHoldState, heldForPayment } from "@fulala/domain";
 import { appendLedgerEvent } from "./orderLedger";
 import { requireRole, KITCHEN_PLUS } from "./auth";
 import { paymentStatusOf } from "./lib/payments";

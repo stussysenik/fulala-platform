@@ -6,7 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { paidSummary, refundedSummary } from "../src/lib/domain/ledger";
 import { appendLedgerEvent } from "./orderLedger";
 import { requireRole, MANAGER_PLUS } from "./auth";
-import { isDuplicateReference, type Tender } from "../src/lib/domain/orderPayments";
+import { isDuplicateReference, type Tender } from "@fulala/domain";
 import { paymentStatusOf } from "./lib/payments";
 
 /**

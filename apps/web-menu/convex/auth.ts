@@ -18,7 +18,7 @@ import {
   KITCHEN_PLUS,
   OWNER_ONLY,
   type Role,
-} from "../src/lib/domain/staffActions";
+} from "@fulala/domain";
 export { ROLES, MANAGER_PLUS, WAITER_PLUS, KITCHEN_PLUS, OWNER_ONLY };
 export type { Role };
 

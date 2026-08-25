@@ -345,7 +345,7 @@ export const availableItems = query({
 		}
 
 		// Import lazily to avoid a cycle at module-init time; both are pure.
-		const { isAvailableFromMirror } = await import('../src/lib/domain/menuItem');
+		const { isAvailableFromMirror } = await import('@fulala/domain');
 
 		return items
 			.filter((item) => {

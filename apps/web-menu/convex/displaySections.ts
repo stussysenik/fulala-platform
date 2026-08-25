@@ -4,7 +4,7 @@ import { requireRole, MANAGER_PLUS } from "./auth";
 import {
   validateSectionConfig,
   type DisplaySectionConfig,
-} from "../src/lib/domain/sectionConfig";
+} from "@fulala/domain";
 
 // ---------------------------------------------------------------------------
 // Display section composition — storage and publish pipeline.

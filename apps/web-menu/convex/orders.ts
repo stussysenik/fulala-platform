@@ -16,10 +16,10 @@ import {
 import {
   assertTransitionForType,
   projectStatus,
-} from "../src/lib/domain/orderStateMachine";
-import { validateOrderShape, DEFAULT_FULFILMENT } from "../src/lib/domain/orderType";
-import { urgencyOf, URGENCY_RANK, promisedAt } from "../src/lib/domain/urgency";
-import { summariseDay } from "../src/lib/domain/board";
+} from "@fulala/domain";
+import { validateOrderShape, DEFAULT_FULFILMENT } from "@fulala/domain";
+import { urgencyOf, URGENCY_RANK, promisedAt } from "@fulala/domain";
+import { summariseDay } from "@fulala/domain";
 import { pragueDayKey } from "./lib/ids";
 import { appendLedgerEvent } from "./orderLedger";
 import { withPaymentStatus, paymentStatusOf } from "./lib/payments";
