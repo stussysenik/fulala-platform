@@ -5,7 +5,7 @@
 	import PriceDisplay from './PriceDisplay.svelte';
 	import MenuItemImage from './MenuItemImage.svelte';
 	import AllergenBadge from './AllergenBadge.svelte';
-	import { getAllergenDisplayName, getAllergenByCode } from '$lib/allergens';
+	import { getAllergenDisplayName, getAllergenByCode } from '@fulala/domain';
 	import type { Doc } from '../../../convex/_generated/dataModel';
 	import type { ThemeConfig } from '$lib/theme/defaults';
 	import { defaultTheme } from '$lib/theme/defaults';

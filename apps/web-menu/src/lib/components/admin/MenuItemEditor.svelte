@@ -4,7 +4,7 @@
   import PriceTierEditor from './PriceTierEditor.svelte';
   import OptionGroupsEditor from './OptionGroupsEditor.svelte';
   import type { OptionGroupConfig } from '$lib/domain/optionValidation';
-  import { displayName, secondaryName, menuItemReadiness, readinessSummary } from '$lib/domain/menuItem';
+  import { displayName, secondaryName, menuItemReadiness, readinessSummary } from '@fulala/domain';
   import { t } from '$lib/i18n/store';
 
   export let item: any = null;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { EU_ALLERGENS } from '$lib/allergens';
+  import { EU_ALLERGENS } from '@fulala/domain';
 
   export let menu: any[];
   export let schedule: any;

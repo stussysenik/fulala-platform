@@ -2,7 +2,7 @@
  * Section registry — binds section `type` strings to Svelte components.
  *
  * The editable field specs, validation, and defaults live in the pure
- * domain module (`$lib/domain/sectionConfig`) so Convex mutations and unit
+ * domain module (`@fulala/domain`, sectionConfig) so Convex mutations and unit
  * tests share them without importing Svelte components. This file only adds
  * the component bindings. Adding a section type = one component, one spec
  * entry in the domain module, one binding here.
@@ -13,7 +13,7 @@ import {
 	defaultPropsFor,
 	type SectionPropField,
 	type SectionTypeSpec,
-} from '$lib/domain/sectionConfig';
+} from '@fulala/domain';
 import CategoryPhotoGrid from './CategoryPhotoGrid.svelte';
 import ExtrasList from './ExtrasList.svelte';
 import InfoCards from './InfoCards.svelte';

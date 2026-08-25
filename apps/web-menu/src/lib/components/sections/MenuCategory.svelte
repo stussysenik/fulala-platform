@@ -13,7 +13,7 @@
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
 	import TvCategory from '$lib/components/tv/TvCategory.svelte';
-	import { readyForDisplay } from '$lib/domain/menuItem';
+	import { readyForDisplay } from '@fulala/domain';
 
 	/** Stable category name to read (portable across deployments). */
 	export let categoryName: string;

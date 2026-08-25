@@ -8,7 +8,7 @@
 	import TraditionalChineseGrid from './TraditionalChineseGrid.svelte';
 	import Menu from '../Menu.svelte';
 	import { createEventDispatcher } from 'svelte';
-	import { readyForDisplay } from '$lib/domain/menuItem';
+	import { readyForDisplay } from '@fulala/domain';
 
 	// Which page type to fetch layout for
 	export let pageType: 'display' | 'order' = 'display';

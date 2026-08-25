@@ -14,8 +14,7 @@
  */
 
 import { includedVat } from '../pricing';
-import type { OrderType } from '../orderType';
-import type { Tender } from '../orderPayments';
+import type { OrderType, Tender } from '@fulala/domain';
 
 export interface TaxOrder {
 	orderId: string;

@@ -14,7 +14,7 @@
 	import { api } from '../../../../convex/_generated/api';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import SectionTitle from '../atoms/SectionTitle.svelte';
-	import { isReadyForDisplay, displayName, secondaryName } from '$lib/domain/menuItem';
+	import { isReadyForDisplay, displayName, secondaryName } from '@fulala/domain';
 
 	/** Stable category name to read (portable across deployments). */
 	export let categoryName: string;

@@ -38,7 +38,7 @@
     DEFAULT_SECTION_CONFIGS,
     type DisplaySectionConfig,
     type SectionInstance,
-  } from "$lib/domain/sectionConfig";
+  } from "@fulala/domain";
 
   /** Page slug to compose. Queries bind at init — wrap in {#key slug} to switch pages. */
   export let slug: string;

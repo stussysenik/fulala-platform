@@ -11,7 +11,7 @@
 	import { browser } from '$app/environment';
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../../convex/_generated/api';
-	import { isReadyForDisplay, displayName, secondaryName } from '$lib/domain/menuItem';
+	import { isReadyForDisplay, displayName, secondaryName } from '@fulala/domain';
 
 	/** Heading shown above the list. */
 	export let title: string = 'EXTRA';

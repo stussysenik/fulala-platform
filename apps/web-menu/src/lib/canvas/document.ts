@@ -22,7 +22,7 @@
 import { DEFAULT_FORMAT_ID, getFormat, getFormatOrDefault, type PageFormat } from './formats';
 import type { TypeRole } from './typography';
 import { styleForRole, type TypeStyle } from './typography';
-import type { DisplaySectionConfig, SectionInstance } from '../domain/sectionConfig';
+import type { DisplaySectionConfig, SectionInstance } from '@fulala/domain';
 
 export type LayoutMode = 'flow' | 'canvas' | 'document';
 

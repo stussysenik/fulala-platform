@@ -18,7 +18,7 @@
 	import { menuDataFromFullMenu } from '$lib/canvas/convex-data';
 	import { demoData } from '$lib/canvas/fixtures';
 	import type { MenuDataSource } from '$lib/canvas/data';
-	import { DEFAULT_SECTION_CONFIGS } from '$lib/domain/sectionConfig';
+	import { DEFAULT_SECTION_CONFIGS } from '@fulala/domain';
 
 	// The three screens that have TV routes today; channels may add more.
 	const KNOWN_SCREENS = ['tv-noodles', 'tv-dumplings', 'tv-info'];

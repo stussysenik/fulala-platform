@@ -4,7 +4,7 @@
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
 	import type { Doc, Id } from '../../../convex/_generated/dataModel';
-	import { isReadyForDisplay } from '$lib/domain/menuItem';
+	import { isReadyForDisplay } from '@fulala/domain';
 
 	type CategoryDoc = Doc<'categories'>;
 	type MenuItemDoc = Doc<'menuItems'>;

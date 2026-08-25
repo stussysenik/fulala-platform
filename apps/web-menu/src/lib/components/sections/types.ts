@@ -3,4 +3,4 @@
  * components import from here, Convex and tests import from the domain.
  * One definition, two doorways.
  */
-export type { DisplaySectionConfig, SectionInstance } from '$lib/domain/sectionConfig';
+export type { DisplaySectionConfig, SectionInstance } from '@fulala/domain';

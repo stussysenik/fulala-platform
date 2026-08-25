@@ -19,7 +19,7 @@
   import { api } from "../../../../convex/_generated/api";
   import type { Id } from "../../../../convex/_generated/dataModel";
   import ImagePicker from "./ImagePicker.svelte";
-  import { menuItemReadiness, readinessSummary } from "$lib/domain/menuItem";
+  import { menuItemReadiness, readinessSummary } from "@fulala/domain";
   import { t } from "$lib/i18n/store";
 
   export let categoryName: string;

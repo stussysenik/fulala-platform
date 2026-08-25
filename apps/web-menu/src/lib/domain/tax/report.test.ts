@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeTaxReport, assertReconciliation, type TaxOrder, type TaxPayment } from './report';
-import type { Tender } from '../orderPayments';
+import type { Tender } from '@fulala/domain';
 
 function order(p: Partial<TaxOrder> & { orderId: string }): TaxOrder {
 	return {

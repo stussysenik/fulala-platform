@@ -4,7 +4,7 @@
   import { api } from "../../../../convex/_generated/api";
   import MenuItemEditor from "$lib/components/admin/MenuItemEditor.svelte";
   import ImagePicker from "$lib/components/admin/ImagePicker.svelte";
-  import { displayName, secondaryName, menuItemReadiness, readinessSummary } from "$lib/domain/menuItem";
+  import { displayName, secondaryName, menuItemReadiness, readinessSummary } from "@fulala/domain";
   import { t } from "$lib/i18n/store";
   import SyncStatus from "$lib/components/admin/SyncStatus.svelte";
 
