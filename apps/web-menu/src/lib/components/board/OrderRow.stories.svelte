@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
-	import OrderRow from './OrderRow.svelte';
-	import type { BoardRow } from '$lib/domain/board';
+	import { OrderRow } from '@fulala/admin';
+	import type { BoardRow } from '@fulala/domain';
 
 	const NOW = 1_700_000_000_000;
 	const MIN = 60_000;
