@@ -194,6 +194,37 @@ const spanDays = (rule: DateRule) => rule.days ?? 1;
 
 const toPublic = ({ rule: _rule, ...holiday }: HolidayDef): Holiday => holiday;
 
+/**
+ * Occurrence window (UTC midnight ms, inclusive end) for a holiday key in the
+ * year covering `date`, or null if the key is unknown or has no occurrence
+ * that year (e.g. a lunisolar year not in the table). Used by the season
+ * resolver to inherit a holiday's date range.
+ */
+export function getHolidayOccurrence(
+	key: string,
+	date: Date,
+): { startsAt: number; endsAt: number } | null {
+	const def = HOLIDAYS.find((h) => h.key === key);
+	if (!def) return null;
+	const year = date.getUTCFullYear();
+	// Check the year of `date` and the previous year (a late-December span can
+	// cover early January). Return the occurrence whose span covers `date`.
+	for (const y of [year, year - 1]) {
+		const start = occurrenceStart(def.rule, y);
+		if (start === null) continue;
+		const end = start + (spanDays(def.rule) - 1) * DAY_MS;
+		const today = utcMidnight(date);
+		if (today >= start && today <= end) {
+			return { startsAt: start, endsAt: end };
+		}
+	}
+	// No active occurrence covering `date` — return the year's occurrence window
+	// (startsAt > today, so a season referencing it is not yet active).
+	const start = occurrenceStart(def.rule, year);
+	if (start === null) return null;
+	return { startsAt: start, endsAt: start + (spanDays(def.rule) - 1) * DAY_MS };
+}
+
 /** Holidays whose span covers `date` (UTC calendar day). */
 export function activeHolidays(date: Date): Holiday[] {
 	const today = utcMidnight(date);
