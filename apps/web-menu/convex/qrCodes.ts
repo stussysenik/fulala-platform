@@ -3,6 +3,26 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { generateQrToken } from "./lib/ids";
 import { requireRole, MANAGER_PLUS } from "./auth";
+import {
+  DEFAULT_ROTATION_INTERVAL_MS,
+  isValidInterval,
+  shouldRotate,
+  type ActiveCodeAge,
+} from "../src/lib/qr/rotation";
+
+type RotationReason = "scheduled" | "manual";
+
+/** The table's current active code, or null when none was ever issued. */
+async function activeCodeForTable(
+  ctx: Pick<MutationCtx, "db">,
+  tableId: Id<"tables">
+): Promise<(ActiveCodeAge & { _id: string; version: number }) | null> {
+  const active = await ctx.db
+    .query("qrCodes")
+    .withIndex("by_table", (q) => q.eq("tableId", tableId).eq("isActive", true))
+    .collect();
+  return active[0] ?? null;
+}
 
 /** Deactivate the current active code (if any) for a table. Returns prior version. */
 async function deactivateActiveForTable(ctx: MutationCtx, tableId: Id<"tables">): Promise<number> {
@@ -19,10 +39,39 @@ async function deactivateActiveForTable(ctx: MutationCtx, tableId: Id<"tables">)
   return maxVersion;
 }
 
-/** Internal: mint a fresh crypto token for a table, binding it as the active code. */
-async function issueForTable(ctx: MutationCtx, tableId: Id<"tables">) {
+/**
+ * Mint a fresh crypto token for a table, binding it as the active code.
+ *
+ * Idempotent (qr-rotation): with `force: false` a call is a no-op while the
+ * active code is younger than `intervalMs` — the existing code is returned and
+ * nothing is written. `force: true` bypasses the interval (manual rotate now).
+ * Only an actual mint writes a `qrRotationLog` row.
+ *
+ * Concurrency: this runs inside Convex's serializable transaction — the guard
+ * read and the deactivate+insert are one atomic unit. A concurrent writer on
+ * the same table makes this transaction's commit fail and retry, at which point
+ * the guard sees the fresh (young) code and no-ops. Exactly one writer mints.
+ */
+async function issueForTable(
+  ctx: MutationCtx,
+  tableId: Id<"tables">,
+  opts: { force?: boolean; reason: RotationReason; intervalMs?: number }
+) {
+  const intervalMs = opts.intervalMs ?? DEFAULT_ROTATION_INTERVAL_MS;
+  if (!isValidInterval(intervalMs)) throw new Error(`invalid rotation interval: ${intervalMs}`);
+
   const table = await ctx.db.get(tableId);
   if (!table) throw new Error("table not found");
+
+  // Idempotent guard: young code + not forced → return it untouched.
+  const existing = await activeCodeForTable(ctx, tableId);
+  if (!opts.force && existing) {
+    if (!shouldRotate(existing, intervalMs, Date.now())) {
+      return ctx.db.get(existing._id as Id<"qrCodes">);
+    }
+  }
+
+  const prior = await activeCodeForTable(ctx, tableId);
   const priorVersion = await deactivateActiveForTable(ctx, tableId);
   const now = Date.now();
   const qrId = await ctx.db.insert("qrCodes", {
@@ -33,6 +82,15 @@ async function issueForTable(ctx: MutationCtx, tableId: Id<"tables">) {
     isActive: true,
     scansCount: 0,
     createdAt: now,
+  });
+  // Every actual mint logs — including a first issue (`previousCodeId` undefined);
+  // the idempotent no-op path above returns without reaching this line.
+  await ctx.db.insert("qrRotationLog", {
+    tableId,
+    previousCodeId: prior?._id as Id<"qrCodes"> | undefined,
+    newCodeId: qrId,
+    rotatedAt: now,
+    reason: opts.reason,
   });
   await ctx.db.patch(tableId, { activeQrCodeId: qrId, updatedAt: now });
   const created = await ctx.db.get(qrId);
@@ -53,10 +111,17 @@ export const listActive = query({
 
 /** Generate (or replace) the active code for one table. */
 export const generateForTable = mutation({
-  args: { tableId: v.id("tables"), token: v.optional(v.string()) },
-  handler: async (ctx, { token, tableId }) => {
+  args: {
+    tableId: v.id("tables"),
+    token: v.optional(v.string()),
+    intervalMs: v.optional(v.number()),
+  },
+  handler: async (ctx, { token, tableId, intervalMs }) => {
     await requireRole(ctx, token, MANAGER_PLUS);
-    return issueForTable(ctx, tableId);
+    if (intervalMs !== undefined && !isValidInterval(intervalMs)) {
+      throw new Error(`invalid rotation interval: ${intervalMs}`);
+    }
+    return issueForTable(ctx, tableId, { force: true, reason: "manual", intervalMs });
   },
 });
 
@@ -72,7 +137,7 @@ export const bulkGenerate = mutation({
     let created = 0;
     for (const t of tables) {
       if (!t.activeQrCodeId) {
-        await issueForTable(ctx, t._id);
+        await issueForTable(ctx, t._id, { reason: "manual" });
         created++;
       }
     }
@@ -85,7 +150,24 @@ export const rotate = mutation({
   args: { tableId: v.id("tables"), token: v.optional(v.string()) },
   handler: async (ctx, { token, tableId }) => {
     await requireRole(ctx, token, MANAGER_PLUS);
-    return issueForTable(ctx, tableId);
+    return issueForTable(ctx, tableId, { force: true, reason: "manual" });
+  },
+});
+
+/**
+ * Rotate only if the active code is due (qr-rotation): the interval guard makes
+ * this idempotent — a young code is returned untouched. The scheduled effect
+ * and any "rotate all due" affordance go through here.
+ */
+export const rotateIfDue = mutation({
+  args: {
+    tableId: v.id("tables"),
+    token: v.optional(v.string()),
+    intervalMs: v.optional(v.number()),
+  },
+  handler: async (ctx, { token, tableId, intervalMs }) => {
+    await requireRole(ctx, token, MANAGER_PLUS);
+    return issueForTable(ctx, tableId, { force: false, reason: "scheduled", intervalMs });
   },
 });
 

@@ -686,6 +686,16 @@ export default defineSchema({
     .index("by_table", ["tableId", "isActive"])
     .index("by_active", ["isActive"]),
 
+  // Rotation audit (qr-rotation) — one row per code actually minted, never on
+  // the idempotent no-op path. `previousCodeId` is undefined for a first issue.
+  qrRotationLog: defineTable({
+    tableId: v.id("tables"),
+    previousCodeId: v.optional(v.id("qrCodes")),
+    newCodeId: v.id("qrCodes"),
+    rotatedAt: v.number(),
+    reason: v.union(v.literal("scheduled"), v.literal("manual")),
+  }).index("by_table", ["tableId", "rotatedAt"]),
+
   // Table sessions — the daily customer-provisioning unit. `dayKey` (Prague TZ)
   // gives the daily reset; `seq` is the Nth party seated at this table that day.
   // A session is opened by a scan and closed on settle; records are append-only.
