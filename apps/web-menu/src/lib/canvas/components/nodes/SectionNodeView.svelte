@@ -7,7 +7,7 @@
 	 * static-data preview).
 	 */
 	import type { SectionNode } from '../../document';
-	import { SECTION_REGISTRY } from '$lib/components/sections/registry';
+	import { SECTION_REGISTRY } from '@fulala/admin';
 
 	export let node: SectionNode;
 	$: def = SECTION_REGISTRY[node.sectionType];

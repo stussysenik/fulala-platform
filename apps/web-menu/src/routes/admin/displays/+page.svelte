@@ -2,7 +2,7 @@
   import { browser } from "$app/environment";
   import { useQuery, useAdminMutation } from "$lib/convex";
   import { api } from "../../../../convex/_generated/api";
-  import SectionComposer from "$lib/components/admin/SectionComposer.svelte";
+  import { SectionComposer } from '@fulala/admin';
   import { t } from "$lib/i18n/store";
 
   // In-page composer: clicking "Compose sections" splits this page into a

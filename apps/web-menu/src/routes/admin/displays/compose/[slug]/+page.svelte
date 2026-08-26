@@ -5,7 +5,7 @@
    * same component, two doorways.
    */
   import { page } from "$app/stores";
-  import SectionComposer from "$lib/components/admin/SectionComposer.svelte";
+  import { SectionComposer } from '@fulala/admin';
   import { t } from "$lib/i18n/store";
 
   $: slug = $page.params.slug ?? "";

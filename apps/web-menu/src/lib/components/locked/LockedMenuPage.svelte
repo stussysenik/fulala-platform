@@ -20,11 +20,11 @@
 	import '$lib/styles/tv-portrait.css';
 	import TvPortraitHeader from '$lib/components/tv/TvPortraitHeader.svelte';
 	import TvPortraitFooter from '$lib/components/tv/TvPortraitFooter.svelte';
-	import TvCategory from '$lib/components/tv/TvCategory.svelte';
-	import SectionRenderer from '$lib/components/sections/SectionRenderer.svelte';
+	import { TvCategory } from '@fulala/admin';
+	import { SectionRenderer } from '@fulala/admin';
 	import { autofit } from '$lib/canvas/autofit';
 	import type { Doc } from '../../../../convex/_generated/dataModel';
-	import type { SectionInstance } from '$lib/components/sections/types';
+	import type { SectionInstance } from '@fulala/admin';
 
 	/** Header clock text; '' hides the clock. */
 	export let currentTime = '';

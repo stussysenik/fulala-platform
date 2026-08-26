@@ -62,18 +62,21 @@ builds the `SeasonsPage` into the already-shared `packages/admin`.
       renders identically to the `(tv-valentine)` route group (screenshot gate).
 
 ## 4. Admin `SeasonsPage` (consolidated `/admin`, after tasks #13–#17)
-- [ ] 4.1 Add `packages/admin` `SeasonsPage.svelte` (scoped tokens; reuses shared
+- [x] 4.1 Add `packages/admin` `SeasonsPage.svelte` (scoped tokens; reuses shared
       `SectionComposer` in "season mode"): list seasons with `seasonStatus` badges
       (live/upcoming/past/archived); create/edit form (name, slug, dates or `holidayKey`
       inherit, skin palette picker, greeting, decor); per-slug content override via the
       composer; assign/unassign to slugs (screen registry is the slug source); archive.
-- [ ] 4.2 Preview action: build `/tv/<slug>?season=<id>` URL (dev/admin) and open it;
+      ^cms `SeasonsPage.svelte` (the mature artifact): list/create/edit/assign/preview/archive,
+      reads screen registry + published configs, copy/remove content override, `seasonStatus` badges.
+- [x] 4.2 Preview action: build `/tv/<slug>?season=<id>` URL (dev/admin) and open it;
       `?season` forces-resolve that season regardless of date (same resolver, `now`-independent
       override) for admin review.
-- [ ] 4.3 Add i18n keys (shared admin store): season status labels, form labels, decor names,
+- [x] 4.3 Add i18n keys (shared admin store): season status labels, form labels, decor names,
       greeting placeholder, confirm-archive, preview-open. Port real values; en/cs/zh.
-- [ ] 4.4 Mount `/admin/seasons` in both web-menu and web-site (shared route); MANAGER_PLUS
+- [x] 4.4 Mount `/admin/seasons` in both web-menu and web-site (shared route); MANAGER_PLUS
       writes via `useAdminMutation`. Verify green via svelte-check + build both apps.
+      ^both routes exist + mount shared SeasonsPage; svelte-check green both, build green both.
 
 ## 5. Deprecate `(tv-valentine)` + verify + ship
 - [ ] 5.1 After 3.3 parity: delete `(tv-valentine)/+layout.svelte` + the three

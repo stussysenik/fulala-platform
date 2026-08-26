@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@fulala/convex": "workspace:*",
-    "@fulala/domain": "workspace:*"
+    "@fulala/domain": "workspace:*",
+    "bits-ui": "^2.15.7"
   }
 }

@@ -33,6 +33,7 @@ export const adminNav: NavGroup[] = [
 			{ href: '/admin/history', key: 'adminNavOrderHistory', icon: 'chart', roles: ['owner', 'manager'] },
 			{ href: '/admin/order-entry', key: 'adminNavNewOrder', icon: 'grid', roles: ['owner', 'manager', 'waiter'] },
 			{ href: '/admin/displays', key: 'adminNavDisplays', icon: 'tv', roles: ['owner', 'manager'] },
+			{ href: '/admin/seasons', key: 'adminNavSeasons', icon: 'leaf', roles: ['owner', 'manager'] },
 		],
 	},
 	{

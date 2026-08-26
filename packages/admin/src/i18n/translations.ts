@@ -201,6 +201,48 @@ export interface AdminTranslations {
 	cmsResExpectedGuests: string;
 	cmsResNoReservations: string;
 	cmsResCreate: string;
+	// --- Seasons ---
+	adminNavSeasons: string;
+	seasonStatusLive: string;
+	seasonStatusUpcoming: string;
+	seasonStatusPast: string;
+	seasonStatusArchived: string;
+	seasonName: string;
+	seasonSlug: string;
+	seasonStartsAt: string;
+	seasonEndsAt: string;
+	seasonHolidayKey: string;
+	seasonHolidayKeyNone: string;
+	seasonSkin: string;
+	seasonPalette: string;
+	seasonPaletteBg: string;
+	seasonPaletteSurface: string;
+	seasonPaletteAccent: string;
+	seasonPaletteText: string;
+	seasonPaletteMuted: string;
+	seasonPalettePrice: string;
+	seasonGreeting: string;
+	seasonDecor: string;
+	seasonDecorNone: string;
+	seasonDecorValentine: string;
+	seasonDecorChristmas: string;
+	seasonDecorEaster: string;
+	seasonDecorMidAutumn: string;
+	seasonContentOverride: string;
+	seasonAssign: string;
+	seasonAssignedTo: string;
+	seasonPreview: string;
+	seasonArchive: string;
+	seasonArchiveConfirm: string;
+	seasonCreate: string;
+	seasonSave: string;
+	seasonSaving: string;
+	seasonSaved: string;
+	seasonUnassigned: string;
+	seasonNoSeasons: string;
+	seasonListTitle: string;
+	seasonEditTitle: string;
+	seasonNewTitle: string;
 	cmsResNewDialogTitle: string;
 }
 
@@ -385,6 +427,48 @@ export const translations: Dict = {
 		cmsResExpectedGuests: 'Expected Guests',
 		cmsResNoReservations: 'No reservations for',
 		cmsResCreate: 'Create Reservation',
+		// --- Seasons ---
+		adminNavSeasons: 'Seasons',
+		seasonStatusLive: 'Live',
+		seasonStatusUpcoming: 'Upcoming',
+		seasonStatusPast: 'Past',
+		seasonStatusArchived: 'Archived',
+		seasonName: 'Name',
+		seasonSlug: 'Slug',
+		seasonStartsAt: 'Starts',
+		seasonEndsAt: 'Ends',
+		seasonHolidayKey: 'Holiday key',
+		seasonHolidayKeyNone: 'None (set dates manually)',
+		seasonSkin: 'Skin',
+		seasonPalette: 'Palette',
+		seasonPaletteBg: 'Background',
+		seasonPaletteSurface: 'Surface',
+		seasonPaletteAccent: 'Accent',
+		seasonPaletteText: 'Text',
+		seasonPaletteMuted: 'Muted',
+		seasonPalettePrice: 'Price',
+		seasonGreeting: 'Greeting',
+		seasonDecor: 'Decoration',
+		seasonDecorNone: 'None',
+		seasonDecorValentine: 'Valentine',
+		seasonDecorChristmas: 'Christmas',
+		seasonDecorEaster: 'Easter',
+		seasonDecorMidAutumn: 'Mid-Autumn',
+		seasonContentOverride: 'Content override',
+		seasonAssign: 'Assign to screens',
+		seasonAssignedTo: 'Assigned to',
+		seasonPreview: 'Preview',
+		seasonArchive: 'Archive',
+		seasonArchiveConfirm: 'Archive this season? Screens will fall back to their regular menu.',
+		seasonCreate: 'Create season',
+		seasonSave: 'Save season',
+		seasonSaving: 'Saving…',
+		seasonSaved: 'Saved',
+		seasonUnassigned: 'Unassigned',
+		seasonNoSeasons: 'No seasons yet. Create one to show a different menu for a date range.',
+		seasonListTitle: 'Seasons',
+		seasonEditTitle: 'Edit season',
+		seasonNewTitle: 'New season',
 		cmsResNewDialogTitle: 'New Reservation',
 	},
 	cs: {
@@ -565,6 +649,48 @@ export const translations: Dict = {
 		cmsResExpectedGuests: 'Očekávání hosté',
 		cmsResNoReservations: 'Žádné rezervace pro',
 		cmsResCreate: 'Vytvořit rezervaci',
+		// --- Seasons ---
+		adminNavSeasons: 'Sezóny',
+		seasonStatusLive: 'Aktivní',
+		seasonStatusUpcoming: 'Nastává',
+		seasonStatusPast: 'Minulé',
+		seasonStatusArchived: 'Archivované',
+		seasonName: 'Název',
+		seasonSlug: 'Slug',
+		seasonStartsAt: 'Začátek',
+		seasonEndsAt: 'Konec',
+		seasonHolidayKey: 'Klíč svátku',
+		seasonHolidayKeyNone: 'Žádný (nastavit data ručně)',
+		seasonSkin: 'Vzhled',
+		seasonPalette: 'Paleta',
+		seasonPaletteBg: 'Pozadí',
+		seasonPaletteSurface: 'Povrch',
+		seasonPaletteAccent: 'Akcent',
+		seasonPaletteText: 'Text',
+		seasonPaletteMuted: 'Tlumená',
+		seasonPalettePrice: 'Cena',
+		seasonGreeting: 'Pozdrav',
+		seasonDecor: 'Dekorace',
+		seasonDecorNone: 'Žádná',
+		seasonDecorValentine: 'Valentýn',
+		seasonDecorChristmas: 'Vánoce',
+		seasonDecorEaster: 'Velikonoce',
+		seasonDecorMidAutumn: 'Středu podzimu',
+		seasonContentOverride: 'Přepsání obsahu',
+		seasonAssign: 'Přiřazení k obrazovkám',
+		seasonAssignedTo: 'Přiřazeno k',
+		seasonPreview: 'Náhled',
+		seasonArchive: 'Archivovat',
+		seasonArchiveConfirm: 'Archivovat tuto sezónu? Obrazovky se vrátí k běžnému menu.',
+		seasonCreate: 'Vytvořit sezónu',
+		seasonSave: 'Uložit sezónu',
+		seasonSaving: 'Ukládání…',
+		seasonSaved: 'Uloženo',
+		seasonUnassigned: 'Nepřiřazeno',
+		seasonNoSeasons: 'Zatím žádné sezóny. Vytvořte jednu pro zobrazení jiného menu v určitém období.',
+		seasonListTitle: 'Sezóny',
+		seasonEditTitle: 'Upravit sezónu',
+		seasonNewTitle: 'Nová sezóna',
 		cmsResNewDialogTitle: 'Nová rezervace',
 	},
 	zh: {
@@ -746,5 +872,48 @@ export const translations: Dict = {
 		cmsResNoReservations: '暂无预订',
 		cmsResCreate: '创建预订',
 		cmsResNewDialogTitle: '新建预订',
+
+		// --- Seasons ---
+		adminNavSeasons: '季节',
+		seasonStatusLive: '进行中',
+		seasonStatusUpcoming: '即将开始',
+		seasonStatusPast: '已结束',
+		seasonStatusArchived: '已归档',
+		seasonName: '名称',
+		seasonSlug: '标识',
+		seasonStartsAt: '开始',
+		seasonEndsAt: '结束',
+		seasonHolidayKey: '节日键',
+		seasonHolidayKeyNone: '无（手动设置日期）',
+		seasonSkin: '皮肤',
+		seasonPalette: '调色板',
+		seasonPaletteBg: '背景',
+		seasonPaletteSurface: '表面',
+		seasonPaletteAccent: '强调色',
+		seasonPaletteText: '文字',
+		seasonPaletteMuted: '弱化',
+		seasonPalettePrice: '价格',
+		seasonGreeting: '问候语',
+		seasonDecor: '装饰',
+		seasonDecorNone: '无',
+		seasonDecorValentine: '情人节',
+		seasonDecorChristmas: '圣诞节',
+		seasonDecorEaster: '复活节',
+		seasonDecorMidAutumn: '中秋节',
+		seasonContentOverride: '内容覆盖',
+		seasonAssign: '分配到屏幕',
+		seasonAssignedTo: '已分配到',
+		seasonPreview: '预览',
+		seasonArchive: '归档',
+		seasonArchiveConfirm: '归档此季节？屏幕将恢复为常规菜单。',
+		seasonCreate: '创建季节',
+		seasonSave: '保存季节',
+		seasonSaving: '保存中…',
+		seasonSaved: '已保存',
+		seasonUnassigned: '未分配',
+		seasonNoSeasons: '暂无季节。创建一个以在特定日期范围显示不同菜单。',
+		seasonListTitle: '季节',
+		seasonEditTitle: '编辑季节',
+		seasonNewTitle: '新季节',
 	},
 };

@@ -147,6 +147,37 @@ export const getActiveSeason = query({
 	},
 });
 
+
+/**
+ * Status of every season in the catalog at `now` (injectable) — single query
+ * for the admin list badges (live/upcoming/past). Seasons not found / with an
+ * unresolvable holiday report 'past'. Never throws.
+ */
+export const getSeasonStatuses = query({
+	args: { now: v.optional(v.number()) },
+	handler: async (ctx, args) => {
+		const now = args.now ?? Date.now();
+		const catalog = await readCatalog(ctx);
+		const occurrences = holidayOccurrencesFor(catalog, now);
+		const out: Record<string, SeasonStatus> = {};
+		for (const [id, season] of Object.entries(catalog)) {
+			out[id] = seasonStatus(season, now, occurrences) as SeasonStatus;
+		}
+		return out;
+	},
+});
+
+/**
+ * Current per-slug assignments (admin UI binds checkboxes to this). Mirrors
+ * readAssignments — `Record<slug, seasonId | 'global' | null>`.
+ */
+export const getAssignments = query({
+	args: {},
+	handler: async (ctx) => {
+		return await readAssignments(ctx);
+	},
+});
+
 /** Season status (live/upcoming/past) for admin badges. */
 export const getSeasonStatus = query({
 	args: { id: v.string(), now: v.optional(v.number()) },

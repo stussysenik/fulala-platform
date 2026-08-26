@@ -13,10 +13,14 @@
 
 	import { ConvexClientProvider } from '$lib/convex';
 	import ThemeProvider from '$lib/components/ThemeProvider.svelte';
-	import { lang } from '$lib/i18n/store';
+	import { lang, t } from '$lib/i18n/store';
+	import { setGuestI18n } from '@fulala/admin';
 	import { browser } from '$app/environment';
 	import { afterNavigate } from '$app/navigation';
 	import { initAnalytics, capturePageview } from '$lib/analytics/posthog';
+
+	// Provide guest i18n to shared display/editor components via context.
+	setGuestI18n({ lang, t });
 
 	// Reactively update the html lang attribute
 	$: if (browser) {

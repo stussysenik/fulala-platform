@@ -12,7 +12,7 @@
 	import { browser } from '$app/environment';
 	import { useQuery } from '@fulala/convex';
 	import { api } from '$convex/_generated/api';
-	import TvCategory from '$lib/components/tv/TvCategory.svelte';
+	import TvCategory from '../tv/TvCategory.svelte';
 	import { readyForDisplay } from '@fulala/domain';
 
 	/** Stable category name to read (portable across deployments). */

@@ -44,25 +44,36 @@
 
   /** Page slug to compose. Queries bind at init — wrap in {#key slug} to switch pages. */
   export let slug: string;
+  /** 'display' (default): the existing draft→publish pipeline. 'season': edit a
+   *  season's per-slug content override — seed from `initialConfig`, persist via
+   *  `onSave`. The display pipeline is untouched in either mode. */
+  export let mode: 'display' | 'season' = 'display';
+  /** Season mode: the config to seed the draft from (season.content[slug]). */
+  export let initialConfig: DisplaySectionConfig | null = null;
+  /** Season mode: called with the validated config instead of saveDraft/publish. */
+  export let onSave: ((config: DisplaySectionConfig) => Promise<void> | void) | null = null;
+  /** Season mode: label for the save button (defaults to the publish label). */
+  export let saveLabel: string = "";
 
   // Section types that point at a menu category — these get the inline item editor.
   const DATA_BACKED = new Set(["menu-category", "category-photo-grid", "extras-list"]);
 
   // --- Server state ---------------------------------------------------------
-  const draftQuery = browser
+  // Display-pipeline queries/mutations are display-only — season mode seeds from
+  // `initialConfig` and persists via `onSave`, so it never touches them.
+  const draftQuery = browser && mode === 'display'
     ? useQuery(api.displaySections.getDraftConfig, { slug })
     : null;
-  const versionsQuery = browser
+  const versionsQuery = browser && mode === 'display'
     ? useQuery(api.displaySections.getVersions, { slug })
     : null;
   const categoriesQuery = browser ? useQuery(api.menu.getCategories, {}) : null;
   const allItemsQuery = browser ? useQuery(api.menu.getMenuItems, {}) : null;
 
-  const saveDraftMutation = browser ? useMutation(api.displaySections.saveDraft) : null;
-  const publishMutation = browser ? useMutation(api.displaySections.publish) : null;
-  const restoreMutation = browser ? useMutation(api.displaySections.restoreVersion) : null;
+  const saveDraftMutation = browser && mode === 'display' ? useMutation(api.displaySections.saveDraft) : null;
+  const publishMutation = browser && mode === 'display' ? useMutation(api.displaySections.publish) : null;
+  const restoreMutation = browser && mode === 'display' ? useMutation(api.displaySections.restoreVersion) : null;
   const generateUploadUrl = browser ? useMutation(api.menu.generateImageUploadUrl) : null;
-
   // Shared image upload: signed URL → POST → storageId (the menu editor's flow).
   async function uploadImage(file: File): Promise<{ storageId?: string; url: string }> {
     if (!generateUploadUrl) throw new Error("Upload unavailable here.");
@@ -96,11 +107,13 @@
   let savedSnapshot = "";
   let initialized = false;
 
-  $: if (!initialized && $draftQuery !== undefined) {
+  $: if (!initialized && (mode === 'season' || $draftQuery !== undefined)) {
     const base =
-      ($draftQuery as DisplaySectionConfig | null) ??
-      DEFAULT_SECTION_CONFIGS[slug] ??
-      { sections: [] };
+      mode === 'season'
+        ? (initialConfig ?? DEFAULT_SECTION_CONFIGS[slug] ?? { sections: [] })
+        : ($draftQuery as DisplaySectionConfig | null) ??
+          DEFAULT_SECTION_CONFIGS[slug] ??
+          { sections: [] };
     draft = structuredClone(base);
     savedSnapshot = JSON.stringify(base);
     initialized = true;
@@ -265,6 +278,22 @@
 
   async function saveDraft() {
     if (!draft || errors.length > 0) return;
+    if (mode === 'season') {
+      // Season unit of publish: persist via the caller, not the display pipeline.
+      if (!onSave) return;
+      busy = true;
+      statusMessage = "";
+      try {
+        await onSave(draft);
+        savedSnapshot = JSON.stringify(draft);
+        statusMessage = get(t).atScDraftSavedMsg;
+      } catch (e) {
+        statusMessage = `${get(t).atScSaveFailed} ${e instanceof Error ? e.message : e}`;
+      } finally {
+        busy = false;
+      }
+      return;
+    }
     busy = true;
     statusMessage = "";
     try {
@@ -277,7 +306,6 @@
       busy = false;
     }
   }
-
   let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
   let autosaveState: "idle" | "pending" | "saved" = "idle";
 
@@ -288,6 +316,13 @@
       if (!draft || !dirty || errors.length > 0 || busy) return;
       try {
         const snapshot = JSON.stringify(draft);
+        if (mode === 'season') {
+          if (!onSave) return;
+          await onSave(draft);
+          savedSnapshot = snapshot;
+          autosaveState = "saved";
+          return;
+        }
         await saveDraftMutation?.({ slug, config: draft });
         savedSnapshot = snapshot;
         autosaveState = "saved";
@@ -301,6 +336,22 @@
 
   async function publish() {
     if (!draft || errors.length > 0) return;
+    if (mode === 'season') {
+      // A season is the unit of publish — one save, no separate draft step.
+      if (!onSave) return;
+      busy = true;
+      statusMessage = "";
+      try {
+        await onSave(draft);
+        savedSnapshot = JSON.stringify(draft);
+        statusMessage = get(t).atScDraftSavedMsg;
+      } catch (e) {
+        statusMessage = `${get(t).atScPublishFailed} ${e instanceof Error ? e.message : e}`;
+      } finally {
+        busy = false;
+      }
+      return;
+    }
     busy = true;
     statusMessage = "";
     try {
@@ -315,7 +366,6 @@
       busy = false;
     }
   }
-
   async function restore(versionId: Id<"displayVersions">, version: number) {
     if (
       !confirm(
@@ -582,23 +632,26 @@
               <span class="badge badge-muted">{$t.atScUpToDate}</span>
             {/if}
           </div>
+          {#if mode === 'display'}
           <input
             type="text"
             class="note-input"
             placeholder={$t.atScPublishNote}
             bind:value={publishNote}
           />
+          {/if}
           <button
             type="button"
             class="publish-btn"
             disabled={busy || errors.length > 0}
-            on:click={publish}>{$t.atScPublishToTv}</button
+            on:click={publish}>{saveLabel || $t.atScPublishToTv}</button
           >
         </div>
         {#if statusMessage}
           <p class="status" role="status">{statusMessage}</p>
         {/if}
 
+        {#if mode === 'display'}
         <!-- ===== History ===== -->
         <section class="history">
           <h2 class="section-label">{$t.atScPublishHistory}</h2>
@@ -626,6 +679,7 @@
             </ul>
           {/if}
         </section>
+        {/if}
       </div>
 
       <!-- ===== Right: fitted, always-visible preview ===== -->
