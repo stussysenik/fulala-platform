@@ -5,6 +5,13 @@ import path from 'path';
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
+	ssr: {
+		// Bundle @fulala/domain and @fulala/admin instead of externalizing them.
+		// When externalized, Node's native ESM resolver handles their extensionless
+		// relative imports and fails ('Cannot find module ./board'). Vite's own
+		// resolver handles them fine, so we keep them in the bundle.
+		noExternal: ['@fulala/domain', '@fulala/admin'],
+	},
 	server: {
 		port: 5175,
 		fs: {
