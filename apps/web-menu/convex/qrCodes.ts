@@ -1,8 +1,9 @@
-import { query, mutation, type MutationCtx } from "./_generated/server";
+import { query, mutation, internalMutation, type MutationCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { generateQrToken } from "./lib/ids";
 import { requireRole, MANAGER_PLUS } from "./auth";
+import { qrRotationEffect } from "./effect/qrRotationEffect";
 import {
   DEFAULT_ROTATION_INTERVAL_MS,
   isValidInterval,
@@ -231,5 +232,31 @@ export const resolveToken = query({
       label: table.label,
       capacity: table.capacity,
     };
+  },
+});
+
+/**
+ * Scheduled rotation pass (qr-rotation): rotate every active table whose code
+ * has reached its interval. The interval guard inside `issueForTable` makes the
+ * pass idempotent; the effect wrapper retries transient failures per table and
+ * never aborts the whole run. Wired from crons.ts.
+ */
+export const rotateDueTables = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const tables = await ctx.db
+      .query("tables")
+      .withIndex("by_active", (q) => q.eq("isActive", true))
+      .collect();
+    return qrRotationEffect({
+      listTables: async () =>
+        Promise.all(
+          tables.map(async (t) => ({
+            id: t._id,
+            activeCode: t.activeQrCodeId ? ((await ctx.db.get(t.activeQrCodeId)) ?? null) : null,
+          }))
+        ),
+      rotateTable: (tableId) => issueForTable(ctx, tableId as Id<"tables">, { reason: "scheduled" }),
+    });
   },
 });
