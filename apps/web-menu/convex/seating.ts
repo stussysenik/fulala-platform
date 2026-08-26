@@ -18,12 +18,17 @@ export const openSessionFromScan = mutation({
       .query("qrCodes")
       .withIndex("by_token", (q) => q.eq("token", token))
       .unique();
-    if (!code || !code.isActive) {
-      return { valid: false as const, reason: "This code is not currently valid." };
+    if (!code) {
+      return { valid: false as const, code: "not_found" as const, reason: "This code was never issued." };
+    }
+    if (!code.isActive) {
+      // The code exists but was rotated out — a guest scanning an old photo
+      // must be told the code changed, not just "invalid" (qr-rotation).
+      return { valid: false as const, code: "inactive" as const, reason: "This code has changed." };
     }
     const table = await ctx.db.get(code.tableId);
     if (!table || !table.isActive) {
-      return { valid: false as const, reason: "This table is not available." };
+      return { valid: false as const, code: "table_unavailable" as const, reason: "This table is not available." };
     }
 
     // Scan tracking — recorded once per resolve, before idempotent session reuse.

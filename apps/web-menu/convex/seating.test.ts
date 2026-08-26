@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { openSessionFromScan, closeSession, listOpenSessions } from "./seating";
+import { rotate } from "./qrCodes";
 import { makeFakeDb, callMutation, type Row } from "./_test/fakeDb";
 
 /**
@@ -118,9 +119,9 @@ describe("QR scan → table session", () => {
 		expect(code?.scansCount).toBe(2);
 	});
 
-	it("rejects an unknown token", async () => {
+	it("rejects an unknown token as not_found", async () => {
 		const result = await callMutation(openSessionFromScan, ctx, { token: "unknown_unknown_unknown_unk" });
-		expect(result).toEqual({ valid: false, reason: "This code is not currently valid." });
+		expect(result).toEqual({ valid: false, code: "not_found", reason: "This code was never issued." });
 
 		// No session written, table untouched.
 		expect(db.inserts.filter((i) => i.table === "tableSessions")).toHaveLength(0);
@@ -128,12 +129,12 @@ describe("QR scan → table session", () => {
 		expect(t?.status).toBe("available");
 	});
 
-	it("rejects a rotated (inactive) token", async () => {
+	it("rejects a rotated (inactive) token with code 'inactive' (qr-rotation)", async () => {
 		const code = await db.get("qr_1");
 		await db.patch("qr_1", { isActive: false, rotatedAt: Date.now() });
 
 		const result = await callMutation(openSessionFromScan, ctx, { token: "abcd1234abcd1234abcd1234__" });
-		expect(result).toEqual({ valid: false, reason: "This code is not currently valid." });
+		expect(result).toEqual({ valid: false, code: "inactive", reason: "This code has changed." });
 		expect(db.inserts.filter((i) => i.table === "tableSessions")).toHaveLength(0);
 	});
 
@@ -141,7 +142,18 @@ describe("QR scan → table session", () => {
 		await db.patch("table_1", { isActive: false });
 
 		const result = await callMutation(openSessionFromScan, ctx, { token: "abcd1234abcd1234abcd1234__" });
-		expect(result).toEqual({ valid: false, reason: "This table is not available." });
+		expect(result).toEqual({ valid: false, code: "table_unavailable", reason: "This table is not available." });
+	});
+
+	it("a rotated-away token resolves to inactive; a never-issued one to not_found (qr-rotation)", async () => {
+		// table_1's qr_1 is active; mint a fresh code for it to rotate the old one away.
+		await callMutation(rotate, ctx, { tableId: "table_1", token: "mgr" });
+
+		const rotated = await callMutation(openSessionFromScan, ctx, { token: "abcd1234abcd1234abcd1234__" });
+		expect(rotated).toMatchObject({ valid: false, code: "inactive" });
+
+		const ghost = await callMutation(openSessionFromScan, ctx, { token: "never_issued_never_issued_" });
+		expect(ghost).toMatchObject({ valid: false, code: "not_found" });
 	});
 
 	it("assigns a daily seating sequence per table (Nth party today)", async () => {

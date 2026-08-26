@@ -41,6 +41,12 @@ crons.interval(
 // recoverable from the board's re-print affordance.
 crons.interval("drain-print-jobs", { minutes: 1 }, internal.printDrain.drainPrintJobs, { limit: 32 });
 
+// Rotate every table's QR code once its interval (default 24h) has elapsed.
+// The interval guard inside the mutation makes each table idempotent, so an
+// hourly tick just bounds the worst-case staleness to ~1h past the interval;
+// a transient write failure retries per table and never aborts the whole pass.
+crons.interval("rotate-due-qr-codes", { hours: 1 }, internal.qrCodes.rotateDueTables);
+
 // Reconcile the ordering mirror with the canonical live menu. The live menu is
 // the single source of truth (edited via /admin); this tick reads it, normalizes
 // + validates, and applies the diff idempotently — creating new items, patching

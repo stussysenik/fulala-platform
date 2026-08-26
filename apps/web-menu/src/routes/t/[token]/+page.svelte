@@ -9,7 +9,7 @@
 
 	type ScanResult =
 		| { state: 'loading' }
-		| { state: 'invalid'; reason: string }
+		| { state: 'invalid'; code: string; reason: string }
 		| { state: 'valid'; label: string; seq: number };
 
 	let result: ScanResult = { state: 'loading' };
@@ -27,7 +27,7 @@
 		try {
 			const r = await openSession({ token });
 			if (!r.valid) {
-				result = { state: 'invalid', reason: r.reason };
+				result = { state: 'invalid', code: r.code, reason: r.reason };
 				return;
 			}
 			// Bind subsequent order to this table — by id (authoritative) and label (display).
@@ -35,7 +35,7 @@
 			tableNumber.set(r.label);
 			result = { state: 'valid', label: r.label, seq: r.seq };
 		} catch {
-			result = { state: 'invalid', reason: t('Kód se nepodařilo ověřit.', 'Could not verify this code.') };
+			result = { state: 'invalid', code: 'error', reason: t('Kód se nepodařilo ověřit.', 'Could not verify this code.') };
 		}
 	}
 
@@ -53,9 +53,13 @@
 	{:else if result.state === 'invalid'}
 		<div class="card">
 			<div class="mark mark-bad">✕</div>
-			<h1>{t('Kód není platný', 'Code not valid')}</h1>
+			<h1>{result.code === 'inactive' ? t('Kód se změnil', 'Code has changed') : t('Kód není platný', 'Code not valid')}</h1>
 			<p class="muted">{result.reason}</p>
-			<p class="muted small">{t('Požádejte prosím obsluhu o nový QR kód.', 'Please ask staff for a fresh QR code.')}</p>
+			{#if result.code === 'inactive'}
+				<p class="muted small">{t('Tento QR kód už není platný. Požádejte prosím obsluhu o nový kód.', 'This QR code is no longer valid. Please ask staff for the current one.')}</p>
+			{:else}
+				<p class="muted small">{t('Požádejte prosím obsluhu o nový QR kód.', 'Please ask staff for a fresh QR code.')}</p>
+			{/if}
 		</div>
 	{:else}
 		<div class="card">
