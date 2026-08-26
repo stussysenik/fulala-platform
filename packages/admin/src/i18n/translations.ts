@@ -95,6 +95,7 @@ export interface AdminTranslations {
 	adminNavOrderBoard: string;
 	adminNavOrderHistory: string;
 	adminNavNewOrder: string;
+	adminNavQrCodes: string;
 	adminNavDisplays: string;
 	adminNavLayout: string;
 	adminNavCanvas: string;
@@ -328,6 +329,7 @@ export const translations: Dict = {
 		adminNavOrderBoard: 'Order Board',
 		adminNavOrderHistory: 'Order History',
 		adminNavNewOrder: 'New Order',
+		adminNavQrCodes: 'QR Codes',
 		adminNavDisplays: 'Displays',
 		adminNavLayout: 'Layout',
 		adminNavCanvas: 'Menu Canvas',
@@ -550,6 +552,7 @@ export const translations: Dict = {
 		adminNavOrderBoard: 'Nástěnka objednávek',
 		adminNavOrderHistory: 'Historie objednávek',
 		adminNavNewOrder: 'Nová objednávka',
+		adminNavQrCodes: 'QR kódy',
 		adminNavDisplays: 'Obrazovky',
 		adminNavLayout: 'Rozvržení',
 		adminNavCanvas: 'Plátno menu',
@@ -772,6 +775,7 @@ export const translations: Dict = {
 		adminNavOrderBoard: '订单看板',
 		adminNavOrderHistory: '订单历史',
 		adminNavNewOrder: '新订单',
+		adminNavQrCodes: '二维码',
 		adminNavDisplays: '展示屏',
 		adminNavLayout: '布局',
 		adminNavCanvas: '菜单画布',

@@ -17,6 +17,7 @@ import type * as crons from "../crons.js";
 import type * as displayChannels from "../displayChannels.js";
 import type * as displaySections from "../displaySections.js";
 import type * as effect_menuSyncEffect from "../effect/menuSyncEffect.js";
+import type * as effect_qrRotationEffect from "../effect/qrRotationEffect.js";
 import type * as events from "../events.js";
 import type * as exchangeRates from "../exchangeRates.js";
 import type * as gallery from "../gallery.js";
@@ -69,6 +70,7 @@ declare const fullApi: ApiFromModules<{
   displayChannels: typeof displayChannels;
   displaySections: typeof displaySections;
   "effect/menuSyncEffect": typeof effect_menuSyncEffect;
+  "effect/qrRotationEffect": typeof effect_qrRotationEffect;
   events: typeof events;
   exchangeRates: typeof exchangeRates;
   gallery: typeof gallery;

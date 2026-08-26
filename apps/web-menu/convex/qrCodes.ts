@@ -213,6 +213,38 @@ export const listAll = query({
 });
 
 /**
+ * Per-table rotation state for the /admin/qr-codes dashboard (qr-rotation):
+ * every active table with its floor, label, and current code (if any), sorted by
+ * floor level then label so the UI can group by floor. A null `code` means the
+ * table has never been issued one (dashboard shows "issue").
+ */
+export const listForDashboard = query({
+  args: {},
+  handler: async (ctx) => {
+    const [tables, floors] = await Promise.all([
+      ctx.db.query("tables").withIndex("by_active", (q) => q.eq("isActive", true)).collect(),
+      ctx.db.query("floorPlans").collect(),
+    ]);
+    const floorById = new Map(floors.map((f) => [f._id, f]));
+    const rows = [];
+    for (const t of tables) {
+      const floor = floorById.get(t.floorId);
+      const code = t.activeQrCodeId ? await ctx.db.get(t.activeQrCodeId) : null;
+      rows.push({
+        tableId: t._id,
+        label: t.label,
+        floorId: t.floorId,
+        floorName: floor?.name ?? "—",
+        floorLevel: floor?.level ?? 0,
+        code: code ? { token: code.token, createdAt: code.createdAt } : null,
+      });
+    }
+    rows.sort((a, b) => a.floorLevel - b.floorLevel || a.label.localeCompare(b.label, "cs"));
+    return rows;
+  },
+});
+
+/**
  * Resolve a scanned token to its table (read-only, for the guest landing page).
  * Inactive/rotated/unknown tokens return { valid: false } — they cannot order.
  */

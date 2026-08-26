@@ -26,6 +26,7 @@ export const adminNav: NavGroup[] = [
 			{ href: '/admin', key: 'adminNavDashboard', icon: 'home', roles: ['owner', 'manager', 'waiter', 'kitchen'] },
 			{ href: '/admin/menu', key: 'adminNavMenuItems', icon: 'grid', roles: ['owner', 'manager'] },
 			{ href: '/admin/seating', key: 'adminNavSeating', icon: 'grid', roles: ['owner', 'manager'] },
+			{ href: '/admin/qr-codes', key: 'adminNavQrCodes', icon: 'qr', roles: ['owner', 'manager'] },
 			{ href: '/admin/board', key: 'adminNavOrderBoard', icon: 'grid', roles: ['owner', 'manager', 'waiter', 'kitchen'] },
 			{ href: '/admin/gallery', key: 'adminNavGallery', icon: 'grid', roles: ['owner', 'manager'] },
 			{ href: '/admin/media', key: 'adminNavMedia', icon: 'grid', roles: ['owner', 'manager'] },
