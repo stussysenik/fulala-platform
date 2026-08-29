@@ -184,7 +184,7 @@ If the admin surface is ever made server-rendered with a cookie session, this de
 thing to reopen.
 
 **D24 — Tailwind v4 and UnoCSS coexist; marketing uses Tailwind, menu/admin use UnoCSS + tokens.**
-`accepted` · Claude · 2026-08-15 · confidence 0.85
+`accepted` · Claude · 2026-08-15 · confidence 0.85 · [ADR-0013](../adrs/0013-styling-systems-coexistence.md)
 The consolidated `apps/fulala` app carries two styling systems. The menu and admin surfaces
 use UnoCSS with `tokens.css` design tokens (the existing system from web-menu). The marketing
 surface uses Tailwind CSS v4 with its own `@theme` block in `app.css` (the system from
@@ -194,7 +194,7 @@ compile to CSS at build time — no runtime cost. The `(marketing)/marketing.css
 marketing-specific utility classes (`.btn-primary`, `.btn-secondary`, `.text-shadow`).
 
 **D25 — Chinese (zh) is fully translated for public-facing surfaces; staff-facing surfaces fall back to English.**
-`accepted` · Claude · 2026-08-15 · confidence 0.8
+`accepted` · Claude · 2026-08-15 · confidence 0.8 · [ADR-0014](../adrs/0014-chinese-i18n-strategy.md)
 The i18n system extended from cs/en to cs/en/zh. Common chrome (`common.ts`) and all
 marketing surfaces (`marketing.ts`) have full Czech, English, and Chinese translations.
 Staff-facing surfaces (admin, menu chrome, order, tv) fall back to English when `zh` is
