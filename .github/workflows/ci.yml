@@ -14,8 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The unified app lives at apps/fulala (consolidated from web-menu + web-site).
+  discover:
+    name: Discover apps
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.detect.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: detect
+        run: |
+          if [ -d "apps/fulala" ]; then
+            echo "app=@fulala/fulala" >> "$GITHUB_OUTPUT"
+          else
+            echo "No app found (apps/fulala)" >&2
+            exit 1
+          fi
+
   quality:
     name: Lint, typecheck, test, build
+    needs: discover
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -39,13 +57,13 @@ jobs:
         run: pnpm lint
 
       - name: Typecheck (svelte-check)
-        run: pnpm --filter @fulala/fulala check
+        run: pnpm --filter ${{ needs.discover.outputs.app }} check
 
       - name: Unit tests (vitest)
-        run: pnpm --filter @fulala/fulala test:unit -- --run
+        run: pnpm --filter ${{ needs.discover.outputs.app }} test:unit -- --run
 
       - name: Build
-        run: pnpm --filter @fulala/fulala build
+        run: pnpm --filter ${{ needs.discover.outputs.app }} build
         env:
           # validate:env only checks presence; a dummy URL satisfies the gate.
           VITE_CONVEX_URL: https://example.convex.cloud
