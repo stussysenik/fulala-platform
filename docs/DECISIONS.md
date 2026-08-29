@@ -183,6 +183,26 @@ bites: the GUEST ordering path**, which is public, SSR'd, and must work as a pla
 If the admin surface is ever made server-rendered with a cookie session, this decision is the
 thing to reopen.
 
+**D24 — Tailwind v4 and UnoCSS coexist; marketing uses Tailwind, menu/admin use UnoCSS + tokens.**
+`accepted` · Claude · 2026-08-15 · confidence 0.85
+The consolidated `apps/fulala` app carries two styling systems. The menu and admin surfaces
+use UnoCSS with `tokens.css` design tokens (the existing system from web-menu). The marketing
+surface uses Tailwind CSS v4 with its own `@theme` block in `app.css` (the system from
+web-site). Rewriting all Tailwind classes to plain CSS or UnoCSS was rejected as too large
+a migration; adding Tailwind to the consolidated app was the pragmatic choice. Both systems
+compile to CSS at build time — no runtime cost. The `(marketing)/marketing.css` file holds
+marketing-specific utility classes (`.btn-primary`, `.btn-secondary`, `.text-shadow`).
+
+**D25 — Chinese (zh) is fully translated for public-facing surfaces; staff-facing surfaces fall back to English.**
+`accepted` · Claude · 2026-08-15 · confidence 0.8
+The i18n system extended from cs/en to cs/en/zh. Common chrome (`common.ts`) and all
+marketing surfaces (`marketing.ts`) have full Czech, English, and Chinese translations.
+Staff-facing surfaces (admin, menu chrome, order, tv) fall back to English when `zh` is
+selected — these surfaces are used by Czech/English-speaking staff and translating them is
+not urgent. The `Lang` type is `"en" | "cs" | "zh"`, the toggle cycles cs→en→zh→cs,
+and locale derivation handles `zh-CN` for date formatting. The type system is satisfied by
+spreading `*.en` for the zh fallback in `translations.ts`.
+
 ---
 
 ## Open — routed to a sitting

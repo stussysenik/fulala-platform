@@ -43,4 +43,7 @@ npm-debug.log*
 .playwright-mcp/
 .vercel
 backups/
+<<<<<<< HEAD
 .cache/
+=======
+>>>>>>> feat/consolidation/git-records
