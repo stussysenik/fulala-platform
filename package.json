@@ -16,6 +16,7 @@
     "test": "turbo run test",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
+    "bundle:budget": "node scripts/bundle-budget.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
