@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Build output
+.svelte-kit/
+build/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+# committed ENCRYPTED via root git-crypt (.gitattributes)
+!.env.local
+
+# Nix
+.direnv/
+result
+
+# Convex
+.convex/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test results
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Claude/MCP local files
+.claude/
+.playwright-mcp/
+.vercel
+backups/

@@ -41,9 +41,10 @@ the **single source of truth**. It holds *everything the business has*:
 - admin users + sessions (owner / manager / waiter / kitchen)
 
 There is no "menu database" and "site database". One DB. The functions that serve all of
-this live in `apps/web-menu/convex/` and deploy to `cheery-setter-27`. `apps/web-site` owns
-**no** backend — it imports that same generated `api` via the `$convex → ../web-menu/convex`
-alias (see `apps/web-site/svelte.config.js`).
+this live in `apps/fulala/convex/` and deploy to `cheery-setter-27`. The app was consolidated
+from `apps/web-menu` (menu + admin) and `apps/web-site` (marketing) into the single
+`apps/fulala` — `apps/web-site` is deleted, its marketing pages ported to fulala's
+`(marketing)` route group.
 
 | Alias | Convex deployment | Use |
 |-------|-------------------|-----|
@@ -92,9 +93,9 @@ two addresses, one source.
 
 | URL | Shows | Notes |
 |-----|-------|-------|
-| `menu.fulala.cz` | menu + ordering | **canonical** menu URL — QR codes and webOS TV signage point here. |
-| `fulala.cz/menu` | the menu | **same thing** → `301` → `menu.fulala.cz` (no proxy, no base-path surgery). |
-| `fulala.cz`, `www` | marketing: gallery · reservations · story | reads the **same** `cheery-setter-27`. |
+| `menu.fulala.cz` | menu + ordering | **canonical** menu URL — QR codes and webOS TV signage point here. Rewrites `/` → `/menu` internally. |
+| `fulala.cz` `/`, `www` | marketing: home · our-story · contact · gallery | reads the **same** `cheery-setter-27`. Marketing surface lives at `/`. |
+| `fulala.cz/menu` | the menu | `301` → `menu.fulala.cz` (no proxy). Both domains serve the **same** `apps/fulala` build. |
 
 ## 3. Hosting = git-driven, ONE repo, two build targets
 
@@ -103,16 +104,17 @@ connects to THAT repo; deploys come from **`git push` to `main`**, never from ad
 CLI pushes. Two SvelteKit apps → two build outputs, so two Vercel projects on the *same* repo
 (different Root Directory). The "2" is just "2 apps," not two sources — one repo, one backend.
 
-**Keep the two git-connected projects that already own the domains + full deploy history; only
-re-point their git source to the monorepo:**
+**Both Vercel projects now point to the consolidated `apps/fulala`.** The app serves
+marketing at `/` and the menu at `/menu`; each domain rewrites to its surface:
 
-| Vercel project (KEEP) | Serves | Connect to repo | Root Directory | Prod branch |
-|-----------------------|--------|-----------------|----------------|-------------|
-| `fulala-live-menu` | `menu.fulala.cz` | `stussysenik/fulala-platform` | `apps/web-menu` | `main` |
-| `fulala-public` | `fulala.cz` / `www` | `stussysenik/fulala-platform` | `apps/web-site` | `main` |
+| Vercel project (KEEP) | Serves | Connect to repo | Root Directory | Prod branch | Routing |
+|-----------------------|--------|-----------------|----------------|-------------|---------|
+| `fulala-live-menu` | `menu.fulala.cz` | `stussysenik/fulala-platform` | `apps/fulala` | `main` | `/` → `/menu` (rewrite) |
+| `fulala-public` | `fulala.cz` / `www` | `stussysenik/fulala-platform` | `apps/fulala` | `main` | `/` → marketing home; `/menu` → 301 → `menu.fulala.cz` |
 
-Re-pointing keeps the project, its domain, and every past deployment (= instant rollback +
-history intact). No domain move, no CLI deploy.
+Both projects build the *same* app — one repo, one backend, one app, two domain views.
+The `apps/web-site` directory is deleted; its marketing pages were ported to fulala's
+`(marketing)` route group, its admin routes were duplicates of fulala's canonical admin.
 
 ❌ **`web-menu` / `web-site` (`*-seven.vercel.app`) are CLI-deploy orphans** — the "Connect
 Git Repository" state, no git, no domain. They are the *random-deploy artifacts*. Remove them
