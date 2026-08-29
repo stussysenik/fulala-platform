@@ -9,8 +9,7 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "dev:menu": "turbo run dev --filter=@fulala/web-menu",
-    "dev:site": "turbo run dev --filter=@fulala/web-site",
+    "dev:all": "turbo run dev:all --filter=@fulala/fulala",
     "build": "turbo run build",
     "check": "turbo run check",
     "test": "turbo run test",
