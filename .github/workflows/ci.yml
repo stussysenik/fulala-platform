@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev, verified, production]
   pull_request:
-    branches: [main]
+    branches: ['**'] # every branch — gates apply everywhere
 
 permissions:
   contents: read
@@ -39,35 +39,44 @@ jobs:
         run: pnpm lint
 
       - name: Typecheck (svelte-check)
-        run: pnpm --filter @fulala/web-menu check
+        run: pnpm --filter @fulala/fulala check
 
       - name: Unit tests (vitest)
-        run: pnpm --filter @fulala/web-menu test:unit -- --run
+        run: pnpm --filter @fulala/fulala test:unit -- --run
 
       - name: Build
-        run: pnpm --filter @fulala/web-menu build
+        run: pnpm --filter @fulala/fulala build
         env:
           # validate:env only checks presence; a dummy URL satisfies the gate.
           VITE_CONVEX_URL: https://example.convex.cloud
 
-  # Optional end-to-end job — intentionally disabled in base CI.
-  # Playwright needs browser downloads (heavy) and a running app, so keep it
-  # out of the fast quality gate. Enable on a schedule or a dedicated runner.
-  #
-  # e2e:
-  #   name: Playwright E2E
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: pnpm/action-setup@v4
-  #       with:
-  #         version: 9.15.0
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #         cache: pnpm
-  #     - run: pnpm install --frozen-lockfile
-  #     - run: pnpm --filter @fulala/web-menu exec playwright install --with-deps
-  #     - run: pnpm --filter @fulala/web-menu test:e2e
-  #       env:
-  #         VITE_CONVEX_URL: https://example.convex.cloud
+      - name: Bundle budget (30 MB ceiling)
+        run: node scripts/bundle-budget.mjs
+
+  # Branch protection: enforce the four-tier promotion path.
+  # feature/* → dev → verified → production.
+  # Full protection is enforced via GitHub's branch protection rules
+  # (configured manually — see docs/DEPLOYMENTS.md).
+  branch-gate:
+    name: Branch model gate
+    runs-on: ubuntu-latest
+    if: github.base_ref == 'production' || github.base_ref == 'verified'
+    steps:
+      - name: Enforce promotion path
+        run: |
+          BASE="${{ github.base_ref }}"
+          HEAD="${{ github.head_ref }}"
+          echo "PR: $HEAD → $BASE"
+          if [ "$BASE" = "production" ]; then
+            if [ "$HEAD" != "verified" ]; then
+              echo "❌ production can only be updated from verified (got: $HEAD)"
+              exit 1
+            fi
+          fi
+          if [ "$BASE" = "verified" ]; then
+            if [ "$HEAD" != "dev" ]; then
+              echo "❌ verified can only be updated from dev (got: $HEAD)"
+              exit 1
+            fi
+          fi
+          echo "✅ Promotion path valid."
