@@ -71,9 +71,10 @@ jobs:
       - name: Bundle budget (30 MB ceiling)
         run: node scripts/bundle-budget.mjs
 
-  # Branch protection: enforce that `production` PRs come from `verified`.
-  # This is a lightweight check; full protection is enforced via GitHub's
-  # branch protection rules (configured manually — see DEPLOYMENTS.md).
+  # Branch protection: enforce the four-tier promotion path.
+  # feature/* → dev → verified → production.
+  # Full protection is enforced via GitHub's branch protection rules
+  # (configured manually — see docs/DEPLOYMENTS.md).
   branch-gate:
     name: Branch model gate
     runs-on: ubuntu-latest
