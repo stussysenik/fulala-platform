@@ -12,6 +12,11 @@ const path = require('path');
 
 const required = ['VITE_CONVEX_URL'];
 
+// The runtime falls back to PUBLIC_CONVEX_URL when VITE_CONVEX_URL is unset
+// (see src/lib/convex/index.ts), so accept either here — the gate must not be
+// stricter than the code that runs.
+const aliases = { VITE_CONVEX_URL: ['PUBLIC_CONVEX_URL'] };
+
 // Load .env.local if it exists (for local development)
 const envLocalPath = path.join(process.cwd(), '.env.local');
 if (fs.existsSync(envLocalPath)) {
@@ -27,7 +32,9 @@ if (fs.existsSync(envLocalPath)) {
   });
 }
 
-const missing = required.filter(key => !process.env[key]);
+const missing = required.filter(
+  key => !process.env[key] && !(aliases[key] || []).some(a => process.env[a]),
+);
 
 if (missing.length > 0) {
   console.error('❌ Missing required environment variables:');
