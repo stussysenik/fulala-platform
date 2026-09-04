@@ -213,11 +213,12 @@ export const boardQuery = query({
         channel: o.channel ?? "main",
         orderType: o.orderType,
         fulfilment: o.fulfilment,
-        dueAt: o.dueAt,
+        dueAt: o.dueAt ?? o.createdAt,
         state: projectStatus(o.status, o.kdsStatus),
         // Sorted by dueAt; banded against the promise, so a walk-in is not
-        // "overdue" one second after it was typed.
-        urgency: urgencyOf(promisedAt(o.dueAt, o.createdAt, leadMinutes), now, leadMinutes),
+        // "overdue" one second after it was typed. Legacy orders predate dueAt
+        // and fall back to createdAt (due-now).
+        urgency: urgencyOf(promisedAt(o.dueAt ?? o.createdAt, o.createdAt, leadMinutes), now, leadMinutes),
         // Where it goes: a table, an address, or a person at the counter.
         tableNumber: o.tableNumber ?? null,
         address: o.address ?? null,

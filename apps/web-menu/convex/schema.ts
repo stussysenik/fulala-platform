@@ -265,19 +265,25 @@ export default defineSchema({
     refundedAt: v.optional(v.number()),
     // ── Order type spine (CANON §"four order types") ──────────────────────
     // HOW THE ORDER ENTERS. Independent of tender (how it is paid), which lives
-    // in `orderPayments`. Required: `migrations:backfillOrderTypes` ran on
-    // 2026-08-01 (16/16 patched, 0 missing), so every order carries all three.
-    orderType: v.union(
+    // in `orderPayments`. Optional: a handful of legacy orders predate the
+    // spine and still lack it. Every reader defaults a missing orderType to
+    // "dine_in" (kds.ts, orderLedger.ts, orders.ts), so the schema must not be
+    // stricter than the code that runs.
+    orderType: v.optional(v.union(
       v.literal("dine_in"),
       v.literal("preorder"),
       v.literal("delivery"),
       v.literal("retail")
-    ),
-    // Where it is eaten. A flag, never a fifth order type (D13).
-    fulfilment: v.union(v.literal("eat_in"), v.literal("takeaway")),
+    )),
+    // Where it is eaten. A flag, never a fifth order type (D13). Optional for
+    // the same legacy reason; readers default to "eat_in".
+    fulfilment: v.optional(v.union(v.literal("eat_in"), v.literal("takeaway"))),
     // When it must be READY. dine_in = now, preorder = its slot, delivery =
     // slot minus travel, retail = collection. The board sorts by this (D15).
-    dueAt: v.number(),
+    // Optional: legacy orders were written before this field existed. The
+    // creation logic defaults a missing dueAt to createdAt (orderType.ts),
+    // so the schema must not be stricter than the code that runs.
+    dueAt: v.optional(v.number()),
     // Who to reach for an order not tied to a table.
     contact: v.optional(v.object({
       name: v.string(),

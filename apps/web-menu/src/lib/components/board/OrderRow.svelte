@@ -51,12 +51,14 @@
 	);
 
 	const typeLabel = $derived(
-		{
-			dine_in: $t.aoCcTypeDineIn,
-			preorder: $t.aoCcTypePreorder,
-			delivery: $t.aoCcTypeDelivery,
-			retail: $t.aoCcTypeRetail,
-		}[row.orderType]
+		row.orderType
+			? {
+					dine_in: $t.aoCcTypeDineIn,
+					preorder: $t.aoCcTypePreorder,
+					delivery: $t.aoCcTypeDelivery,
+					retail: $t.aoCcTypeRetail,
+				}[row.orderType]
+			: ""
 	);
 
 	const urgencyLabel = $derived(

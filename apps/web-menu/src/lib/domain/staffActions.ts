@@ -49,7 +49,9 @@ const REQUIRES: Record<ActionKind, readonly Role[]> = {
 };
 
 export type ActionableOrder = {
-	orderType: OrderType;
+	// Legacy orders predate the spine and may lack a type; default to dine_in
+	// (the documented fallback) when deriving legal actions.
+	orderType?: OrderType;
 	state: OrderStatus;
 	paymentStatus: PaymentStatus;
 };
@@ -62,7 +64,7 @@ export type ActionableOrder = {
 export function legalActions(order: ActionableOrder, role: Role): StaffAction[] {
 	const actions: StaffAction[] = [];
 
-	const forward = nextStatus(order.orderType, order.state);
+	const forward = nextStatus(order.orderType ?? "dine_in", order.state);
 	if (forward) {
 		actions.push({
 			kind: forward === 'completed' ? 'complete' : 'advance',
@@ -79,7 +81,7 @@ export function legalActions(order: ActionableOrder, role: Role): StaffAction[] 
 
 	// Cancellation is offered wherever the machine still allows it — which is to
 	// say, never once the food has been handed over. Asked, not listed.
-	if (canTransitionForType(order.orderType, order.state, 'cancelled')) {
+	if (canTransitionForType(order.orderType ?? "dine_in", order.state, 'cancelled')) {
 		actions.push({ kind: 'cancel', to: 'cancelled', destructive: true });
 	}
 

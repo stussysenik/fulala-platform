@@ -71,8 +71,11 @@ export type BoardRow = {
 	dayKey: string | null;
 	channel: string;
 	source: string;
-	orderType: OrderType;
-	fulfilment: Fulfilment;
+	// Legacy orders predate the spine and may lack a type/fulfilment; both are
+	// optional so the type is not stricter than what the server ships. A missing
+	// orderType falls through every specific type filter and shows under "all".
+	orderType?: OrderType;
+	fulfilment?: Fulfilment;
 	state: OrderStatus;
 	dueAt: number;
 	createdAt: number;
