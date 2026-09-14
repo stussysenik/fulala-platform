@@ -99,8 +99,27 @@ because the project Root is `.`.
 | Gates, code, docs, plan | ✅ | |
 | Vercel project renames | ✅ (CLI) | |
 | `fulala-platform` root + framework | | ✅ (dashboard) |
+| `fulala-platform` env vars (`VITE_CONVEX_URL`) | | ✅ (dashboard — see below) |
 | Domain re-points | | ✅ (dashboard) |
 | Prod Convex schema changes | | ✅ (deploy key) |
+
+## Deploy-readiness gap — `fulala-platform` env vars (your step)
+
+`apps/web/.env.local` is git-crypt encrypted **and git-ignored**, so it does NOT
+exist on Vercel's build machines. But the unified app's Convex routes (TV signage,
+ordering) need `VITE_CONVEX_URL` at build/run time — without it, `getConvexClient()`
+throws and those routes 500.
+
+The `fulala-platform` Vercel project currently has **no env vars set** (CLI
+`vercel env ls` confirms empty; CLI write path exists but the
+`preview`/`production` environment targeting is fiddly — dashboard is faster).
+
+**You:** Vercel dashboard → `fulala-platform` → Settings → Environment Variables →
+add `VITE_CONVEX_URL` (value = the same Convex URL as web-menu's
+`PUBLIC_CONVEX_URL` — the `cheery-setter-27` deployment) for **Production** and
+**Preview**. `VITE_` vars are public (visible to clients) — that's correct here,
+it's just a deployment URL, not a secret. Once set, push the
+`feat/hybrid-local-backend` branch and the `fulala-platform` preview goes green.
 
 ## Current project map (verified 2026-09-14)
 
