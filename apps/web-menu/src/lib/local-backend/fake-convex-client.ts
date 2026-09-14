@@ -67,11 +67,11 @@ export class ConvexClient {
     args: Record<string, unknown>,
   ): Promise<any> {
     const name = getFunctionName(mutation);
-    const url = mapMutationToRoute(this.baseUrl, name);
+    const { url, method, body } = mapMutationToRoute(this.baseUrl, name, args);
     const res = await fetch(url, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(args),
+      body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`Mutation ${name} failed: HTTP ${res.status}`);
     return res.json();
@@ -118,9 +118,8 @@ export class ConvexClient {
   }
 }
 
-// ── route mapping ──────────────────────────────────────────────────────────
+// ── query routing ──────────────────────────────────────────────────────────
 // Convex UDF name → local HTTP route.
-// e.g. "kds:listKitchen" → GET /orders/board
 
 function mapQueryToRoute(
   base: string,
@@ -138,12 +137,15 @@ function mapQueryToRoute(
   switch (name) {
     // menu
     case "menu:getCategories":
-    case "menu:getMenuCategories":
       return `${base}/menu/categories`;
     case "menu:getMenuItems":
       return `${base}/menu/items${qs ? `?${qs}` : ""}`;
     case "menu:getMenuItem":
       return `${base}/menu/items/${args.id ?? ""}`;
+    case "menu:getFullMenu":
+      return `${base}/menu/full`;
+    case "menu:getCategoryWithItems":
+      return `${base}/menu/categories`;
 
     // orders / board
     case "orders:boardQuery":
@@ -162,9 +164,20 @@ function mapQueryToRoute(
     case "seating:getTables":
       return `${base}/seating/tables`;
     case "seating:getQrCodes":
-      return `${base}/seating/qr-codes`;
+    case "qrCodes:listActive":
+      return `${base}/seating/qr-codes?active=true`;
     case "seating:listOpenSessions":
-      return `${base}/seating/tables`; // approximation
+      return `${base}/seating/tables`;
+    case "qrCodes:resolveToken":
+      return `${base}/seating/resolve/${args.token ?? ""}`;
+
+    // tables
+    case "tables:listFloors":
+      return `${base}/seating/floors`;
+    case "tables:listTables":
+      return `${base}/seating/tables`;
+    case "tables:getTable":
+      return `${base}/seating/tables`;
 
     // reservations
     case "reservations:list":
@@ -176,10 +189,11 @@ function mapQueryToRoute(
 
     // settings
     case "settings:getSettings":
-      return `${base}/health`;
     case "settings:getOrderingEnabled":
-      return `${base}/health`;
     case "settings:getHolidayPrefs":
+    case "settings:getPresets":
+    case "settings:getMenuSchedule":
+    case "settings:getCustomerInfo":
       return `${base}/health`;
 
     // auth
@@ -192,18 +206,106 @@ function mapQueryToRoute(
   }
 }
 
-function mapMutationToRoute(base: string, name: string): string {
-  // Most mutations POST to a resource collection or specific item.
-  if (name.startsWith("orders:")) return `${base}/orders`;
-  if (name.startsWith("menu:")) return `${base}/menu/items`;
-  if (name.startsWith("kds:")) return `${base}/orders/board`;
-  if (name.startsWith("seating:")) return `${base}/seating/tables`;
-  if (name.startsWith("reservations:")) return `${base}/reservations`;
-  return `${base}/orders`;
+// ── mutation routing ───────────────────────────────────────────────────────
+// Returns { url, method, body } so the client can dispatch correctly.
+
+interface MutationRoute {
+  url: string;
+  method: string;
+  body: Record<string, unknown>;
+}
+
+function mapMutationToRoute(
+  base: string,
+  name: string,
+  args: Record<string, unknown>,
+): MutationRoute {
+  // Strip the token — local backend has no auth guard.
+  const { token: _token, ...data } = args;
+
+  switch (name) {
+    // ── menu ──────────────────────────────────────────────────────────
+    case "menu:createMenuItem":
+      return { url: `${base}/menu/items`, method: "POST", body: data };
+    case "menu:updateMenuItem":
+      return { url: `${base}/menu/items/${data.id}`, method: "PATCH", body: stripId(data) };
+    case "menu:deleteMenuItem":
+      return { url: `${base}/menu/items/${data.id}`, method: "DELETE", body: {} };
+    case "menu:toggleAvailability":
+      return { url: `${base}/menu/items/${data.id}/toggle`, method: "POST", body: {} };
+    case "menu:createCategory":
+      return { url: `${base}/menu/categories`, method: "POST", body: data };
+    case "menu:updateCategory":
+      return { url: `${base}/menu/categories/${data.id}`, method: "PATCH", body: stripId(data) };
+    case "menu:generateImageUploadUrl":
+      // No-op: the UI falls back to a data URL when this returns nothing useful.
+      return { url: `${base}/health`, method: "POST", body: {} };
+
+    // ── seating / tables ──────────────────────────────────────────────
+    case "tables:seedSeating":
+      return { url: `${base}/seating/seed`, method: "POST", body: {} };
+    case "tables:createTable":
+      return { url: `${base}/seating/tables`, method: "POST", body: data };
+    case "tables:updateTable":
+      return { url: `${base}/seating/tables/${data.tableId}`, method: "PATCH", body: stripKey(data, "tableId") };
+    case "tables:setTableStatus":
+      return { url: `${base}/seating/tables/${data.tableId}`, method: "PATCH", body: { status: data.status } };
+
+    // ── QR codes ──────────────────────────────────────────────────────
+    case "qrCodes:generateForTable":
+      return { url: `${base}/seating/tables/${data.tableId}/qr`, method: "POST", body: {} };
+    case "qrCodes:rotate":
+      return { url: `${base}/seating/qr/${data.qrCodeId}/rotate`, method: "POST", body: {} };
+    case "qrCodes:deactivate":
+      return { url: `${base}/seating/qr/${data.qrCodeId}/deactivate`, method: "POST", body: {} };
+    case "qrCodes:bulkGenerate":
+      return { url: `${base}/seating/qr/bulk`, method: "POST", body: {} };
+
+    // ── orders / KDS ──────────────────────────────────────────────────
+    case "orders:submitOrder":
+    case "orders:createOrder":
+      return { url: `${base}/orders`, method: "POST", body: data };
+    case "orders:updateOrder":
+    case "orders:cancelOrder":
+      return { url: `${base}/orders/${data.id ?? data.orderId}`, method: "PATCH", body: stripKey(data, "id", "orderId") };
+    case "kds:advance":
+    case "kds:complete":
+      return { url: `${base}/orders/${data.id ?? data.orderId}`, method: "PATCH", body: stripKey(data, "id", "orderId") };
+
+    // ── reservations ──────────────────────────────────────────────────
+    case "reservations:create":
+      return { url: `${base}/reservations`, method: "POST", body: data };
+    case "reservations:update":
+      return { url: `${base}/reservations/${data.id}`, method: "PATCH", body: stripId(data) };
+
+    // ── fallback ─────────────────────────────────────────────────────
+    default: {
+      // Prefix-based fallback for anything not explicitly mapped.
+      if (name.startsWith("orders:")) return { url: `${base}/orders`, method: "POST", body: data };
+      if (name.startsWith("menu:")) return { url: `${base}/menu/items`, method: "POST", body: data };
+      if (name.startsWith("seating:")) return { url: `${base}/seating/tables`, method: "POST", body: data };
+      if (name.startsWith("reservations:")) return { url: `${base}/reservations`, method: "POST", body: data };
+      console.warn(`[local-client] unmapped mutation: ${name}`);
+      return { url: `${base}/health`, method: "POST", body: data };
+    }
+  }
 }
 
 function mapActionToRoute(base: string, name: string): string {
   if (name.startsWith("payments:")) return `${base}/orders`;
   if (name.startsWith("analytics:")) return `${base}/health`;
   return `${base}/orders`;
+}
+
+// ── helpers ───────────────────────────────────────────────────────────────
+
+function stripId(data: Record<string, unknown>): Record<string, unknown> {
+  const { id, ...rest } = data;
+  return rest;
+}
+
+function stripKey(data: Record<string, unknown>, ...keys: string[]): Record<string, unknown> {
+  const rest = { ...data };
+  for (const k of keys) delete rest[k];
+  return rest;
 }

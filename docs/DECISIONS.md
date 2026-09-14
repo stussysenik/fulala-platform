@@ -216,6 +216,20 @@ shareable across devices and costs nothing in Convex quota, with Convex staying 
 - **No dual-system toggle in production.** Production is Convex, period. The hybrid is a
   development strategy, not a runtime switch. A guest never hits Drizzle.
 
+**D25 — Three apps consolidate into one unified `apps/web`, served by `fulala-platform`.**
+`proposed` · Claude · 2026-09-14 · confidence 0.85
+`apps/web-menu`, `apps/web-site`, and `apps/web` become a single deployable: `apps/web`
+(the unified SvelteKit app), served by the `fulala-platform` Vercel project. It ends up
+owning both `menu.fulala.cz` and `fulala.cz`. The two legacy apps run in parallel until
+each of their routes is proven in the unified app, then are archived (`git mv` to
+`apps/_archive/`) — never deleted, history intact. Production Convex (`cheery-setter-27`)
+stays live throughout; `menu.fulala.cz/tv-info`, `/tv-dumplings`, `/tv-noodles` have active
+customers now. Migration is gradual, route-group by route-group, proven on a preview
+before any domain moves. State-lib standard (effect / xstate / rxjs) is adopted as code
+is touched, no blanket refactor. Full plan: [`transition-plan.md`](transition-plan.md).
+The alternative — keeping three long-lived apps — keeps the split Convex deployments and
+the duplicated shell/nav/auth code that the consolidation exists to remove.
+
 Enforcement:
 - A data feature is prototyped against Turso before it touches Convex.
 - No direct Convex experimentation for schema changes or new data models — prove it on Turso first.
@@ -235,3 +249,5 @@ Enforcement:
 | O7 | Refund and cancellation policy per channel | `DECIDE` | 2026-08-01 |
 | O8 | Delivery: own courier or a platform? Radius and fee? | `DECIDE` | 2026-08-01 |
 | O9 | ~~Promote D24~~ — **agreed** 2026-06-28; openspec implemented | `DONE` | 2026-08-15 |
+| O10 | Promote or veto D25 (three-apps consolidation) | `DECIDE` | 2026-09-14 |
+| O11 | ~~Turso cloud DB setup~~ — **done** 2026-09-14: `fulala-dev` created, seeded, credentials in `.env.local` | `DONE` | 2026-09-14 |

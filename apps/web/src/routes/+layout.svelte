@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import '../uno';
 
 	// Self-hosted fonts
 	import '@fontsource/cormorant-garamond/400.css';

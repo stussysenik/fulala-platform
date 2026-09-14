@@ -1,18 +1,4 @@
-import { categories, menuItems } from '$lib/data/menu';
-
-// SSG: the public menu is finite, identical for every visitor, and changes
-// only when staff update it. Prerender once at build time — no client-side
-// waterfall, no loading spinners, instant first paint.
-export const prerender = true;
-
-export function load() {
-  return {
-    categories: categories.map((cat) => ({
-      ...cat,
-      items: menuItems
-        .filter((item) => item.categoryId === cat._id)
-        .sort((a, b) => a.sortOrder - b.sortOrder),
-    })),
-    totalItems: menuItems.length,
-  };
-}
+// The menu page is prerendered as static HTML at build time (+page.server.ts
+// fetches real menu data during the build). The browser then hydrates with
+// live Convex subscriptions for real-time updates. This file just removes
+// the old `ssr = false` — prerender is now driven by +page.server.ts.

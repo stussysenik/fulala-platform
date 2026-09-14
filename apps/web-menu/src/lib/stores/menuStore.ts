@@ -1,8 +1,8 @@
 import { derived, type Readable } from 'svelte/store';
 import { useQuery } from '$lib/convex';
-import { api } from '../../../../convex/_generated/api';
+import { api } from '../../../convex/_generated/api';
 import { browser } from '$app/environment';
-import type { Doc } from '../../../../convex/_generated/dataModel';
+import type { Doc } from '../../../convex/_generated/dataModel';
 
 // ============================================================================
 // Centralized Menu Store

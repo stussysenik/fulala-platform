@@ -28,6 +28,8 @@
 		"@testing-library/svelte": "^5.3.1",
 		"@types/node": "^22.0.0",
 		"@types/qrcode": "^1.5.6",
+		"@unocss/preset-attributify": "^66.10.2",
+		"@unocss/preset-wind": "^66.10.2",
 		"concurrently": "^9.2.1",
 		"oxlint": "^1.20.0",
 		"playwright": "^1.58.2",
@@ -48,14 +50,20 @@
 		"@fontsource/poppins": "^5.2.7",
 		"@fulala/local-api": "workspace:*",
 		"@stripe/stripe-js": "^9.8.0",
+		"@xstate/svelte": "^5.0.0",
 		"bits-ui": "^2.15.7",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"convex": "^1.31.5",
 		"convex-svelte": "^0.0.12",
+		"effect": "^3.22.2",
+		"jotai": "^3.0.0",
+		"jotai-svelte": "^0.0.2",
 		"lenis": "^1.3.26",
 		"posthog-js": "^1.396.3",
 		"qrcode": "^1.5.4",
-		"tailwind-variants": "^3.2.2"
+		"rxjs": "^7.8.2",
+		"tailwind-variants": "^3.2.2",
+		"xstate": "^5.33.0"
 	}
 }

@@ -34,6 +34,15 @@
         action="?/login"
         use:enhance={() => {
           loading = true;
+          // Set localStorage so the command center can read the name
+          // before the server redirect completes.
+          const emailVal = email;
+          localStorage.setItem('fulala_admin_session', JSON.stringify({
+            email: emailVal,
+            name: emailVal.split('@')[0],
+            role: 'owner',
+            expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+          }));
           return async ({ update }) => {
             loading = false;
             await update();

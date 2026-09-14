@@ -1,7 +1,7 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import UnoCSS from 'unocss/vite';
 import { defineConfig } from 'vite';
-import { localBackendPlugin } from './vite-local-backend.ts';
+import { localBackendPlugin } from './vite-local-backend';
 
 export default defineConfig({
 	// UnoCSS must precede sveltekit so its transform runs first.

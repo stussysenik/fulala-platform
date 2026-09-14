@@ -11,5 +11,5 @@
 		"strict": true,
 		"moduleResolution": "bundler"
 	},
-	"exclude": ["convex/**/*"]
+	"exclude": ["convex/**/*", "src/routes/_archive/**/*", ".svelte-kit/types/src/routes/_archive/**/*"]
 }

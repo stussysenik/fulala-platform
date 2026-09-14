@@ -14,17 +14,20 @@
 import { createClient } from "@libsql/client";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tursoEnv } from "./env";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const env = tursoEnv();
 
 const url = process.env.TURSO_DATABASE_URL
+  ?? env.TURSO_DATABASE_URL
   ?? process.env.LOCAL_DB_URL
   ?? `file:${resolve(here, "../.local/data.db")}`;
 
 const client = createClient({
   url,
-  authToken: process.env.TURSO_AUTH_TOKEN,
-  syncUrl: process.env.TURSO_SYNC_URL,
+  authToken: process.env.TURSO_AUTH_TOKEN ?? env.TURSO_AUTH_TOKEN,
+  syncUrl: process.env.TURSO_SYNC_URL ?? env.TURSO_SYNC_URL,
 });
 
 // DDL derived from schema.ts — keeps drizzle query builder working while

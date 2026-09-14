@@ -57,7 +57,18 @@ export function clearSession(): void {
 
 /** The current token, or undefined when signed out — attached to every admin call. */
 export function getToken(): string | undefined {
-  return get(adminSession)?.token;
+  const storeToken = get(adminSession)?.token;
+  if (storeToken) return storeToken;
+  // Fallback: read from a non-httpOnly cookie set by the login action
+  if (!browser) return undefined;
+  const match = document.cookie.match(/(?:^|;\s*)fulala_token=([^;]+)/);
+  if (match) {
+    try {
+      const decoded = JSON.parse(decodeURIComponent(match[1]));
+      if (decoded.expiresAt > Date.now() && decoded.token) return decoded.token;
+    } catch { /* ignore */ }
+  }
+  return undefined;
 }
 
 /** Where a freshly-signed-in role should land: kitchen is board-only. */

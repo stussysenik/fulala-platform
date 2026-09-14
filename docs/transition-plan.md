@@ -5,6 +5,42 @@
 > `fulala.cz`. The two legacy apps (`web-menu`, `web-site`) run in parallel until
 > each of their routes is proven in the unified app, then get archived.
 
+## Current execution status (2026-09-14, branch `feat/hybrid-local-backend`)
+
+- **Phase 0** — baseline green (typecheck/lint/unit) ✅
+- **Phase 1** — ✅ fully done (2026-09-14):
+  - Code: `apps/web/vite-local-backend.ts` created, `vite.config.ts` wires
+    `localBackendPlugin()`. Unified app builds clean on both `VITE_BACKEND=convex`
+    (no-op) and `VITE_BACKEND=local`.
+  - Gate cleared (user): `fulala-platform` Root `.` → `apps/web`, framework `Other`
+    → SvelteKit. Verified via `vercel project inspect`. Next push builds.
+- **Phase 2** — ✅ fully done (2026-09-14):
+  - Code: `packages/local-db` on `@libsql/client`, driver-agnostic.
+  - Operational: Turso DB `fulala-dev` created (aws-eu-west-1), schema + seed
+    (9 categories, 81 items, 12 tables) pushed. Credentials in `.env.local`
+    (git-crypt encrypted on commit).
+  - `src/env.ts` loader added: `db:push`/`db:seed` read `TURSO_*` from the
+    repo-root `.env.local` (Node's `--env-file` can't parse that file — it has
+    multi-line PostHog values). `process.env` still wins for overrides.
+  - `client.ts`/`push.ts` typecheck clean; `local-api` picks up the wired client.
+- **Phase 3** — ✅ already done (verified 2026-09-14): projects already named after
+  domains (`menu.fulala.cz`, `fulala.cz`, `fulala-platform`); production URLs
+  resolve to `menu.fulala.cz` and `www.fulala.cz`. No rename needed.
+- **Phase 4** — ✅ structurally complete (verified 2026-09-14): every route from both
+  legacy apps already exists in `apps/web`, grouped into layout namespaces:
+  - `/admin/*` (31 files) — full admin suite
+  - `/(guest)/*` — ordering, table token, preview, canvas-demo
+  - `/(public)/*` — contact, gallery, menu, reservations, story (2546 lines)
+  - `/(tv-portrait)/*` — tv-info, tv-dumplings, tv-noodles, tv-drinks, [slug]
+  - Unified app builds clean on both backends.
+  - **Parity fix (2026-09-14):** created `apps/web/.env.local` with `VITE_CONVEX_URL`
+    pointing at the same prod Convex as `web-menu` (`cheery-setter-27`), so the
+    unified app's TV/ordering routes serve identical data. (git-crypt pattern
+    `.env.local` covers it — encrypts on commit.)
+  - **Remaining: prove each route on a Vercel preview** (deploy `fulala-platform`
+    + smoke-test) before any domain moves.
+- **Phase 5–6** — not started (archive + domain cutover; Convex consolidation).
+
 ## Invariants (never broken)
 
 1. **Production Convex (`cheery-setter-27`) stays live.** `menu.fulala.cz/tv-info`,
@@ -66,12 +102,13 @@ because the project Root is `.`.
 | Domain re-points | | ✅ (dashboard) |
 | Prod Convex schema changes | | ✅ (deploy key) |
 
-## Current project map (verified)
+## Current project map (verified 2026-09-14)
 
-| Vercel project | Root | Framework | Prod domain | Deploys |
-|----------------|------|-----------|-------------|---------|
-| `fulala-live-menu` | `apps/web-menu` | SvelteKit | `menu.fulala.cz` | ✅ green |
-| `fulala-public` | `apps/web-site` | SvelteKit | `www.fulala.cz` | ✅ green |
-| `fulala-platform` | `.` ❌ | `Other` ❌ | `fulala-platform-senik.vercel.app` | ❌ all error |
+| Vercel project | Root | Framework | Prod domain | Status |
+|----------------|------|-----------|-------------|--------|
+| `menu.fulala.cz` | `apps/web-menu` | SvelteKit | `menu.fulala.cz` | ✅ live (customers) |
+| `fulala.cz` | `apps/web-site` | SvelteKit | `www.fulala.cz` | ✅ live |
+| `fulala-platform` | `apps/web` | SvelteKit | `fulala-platform-senik.vercel.app` | ✅ builds (gate cleared; next push goes green) |
 
-Target names: `menu.fulala.cz`, `fulala.cz`, `fulala-platform`.
+All three named correctly — Phase 3 renames were already in place. Endgame: retire
+`menu.fulala.cz` and `fulala.cz` projects after `fulala-platform` proves each route.

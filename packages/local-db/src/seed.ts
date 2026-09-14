@@ -1,5 +1,5 @@
 import { db } from "./client";
-import { categories, menuItems } from "./schema";
+import { categories, menuItems, floorPlans, tables } from "./schema";
 
 /**
  * Seed the local SQLite database with the full Fulala menu (81 items).
@@ -147,6 +147,42 @@ async function seed() {
   console.log(`  ✓ ${withWeight}/${items.length} items have portionGrams`);
   console.log(`  ✓ ${withAllergens}/${items.length} items have allergen codes`);
   console.log(`  ✓ ${withDietary}/${items.length} items have dietary tags`);
+
+  console.log("\n🪑 Seeding floors + tables...");
+
+  const existingFloors = await db.select().from(floorPlans).limit(1);
+  if (existingFloors.length === 0) {
+    const now = Date.now();
+    const [floor2] = await db.insert(floorPlans).values({
+      id: "floor-2", name: "2. patro", level: 2, width: 640, height: 640,
+      isActive: true, createdAt: now, updatedAt: now,
+    }).returning();
+    const [floorTop] = await db.insert(floorPlans).values({
+      id: "floor-3", name: "Horní patro", level: 3, width: 640, height: 360,
+      isActive: true, createdAt: now, updatedAt: now,
+    }).returning();
+    if (!floor2 || !floorTop) throw new Error("seed failed: floor insert returned no row");
+
+    for (let i = 1; i <= 9; i++) {
+      const idx = i - 1;
+      await db.insert(tables).values({
+        id: `table-2-${i}`, label: `2-${i}`, floorId: floor2.id, capacity: 4,
+        position: JSON.stringify({ x: 40 + (idx % 3) * 180, y: 40 + Math.floor(idx / 3) * 160, width: 120, height: 120, rotation: 0 }),
+        shape: "round", status: "available", isActive: true, createdAt: now, updatedAt: now,
+      });
+    }
+    for (let i = 1; i <= 3; i++) {
+      const idx = i - 1;
+      await db.insert(tables).values({
+        id: `table-3-${i}`, label: `3-${i}`, floorId: floorTop.id, capacity: 4,
+        position: JSON.stringify({ x: 40 + (idx % 3) * 180, y: 40 + Math.floor(idx / 3) * 160, width: 120, height: 120, rotation: 0 }),
+        shape: "round", status: "available", isActive: true, createdAt: now, updatedAt: now,
+      });
+    }
+    console.log("  ✓ 2 floors, 12 tables");
+  } else {
+    console.log("  ✓ seating already seeded, skipping");
+  }
 
   console.log("\n✅ Local database seeded. Ready for prototyping.");
 }

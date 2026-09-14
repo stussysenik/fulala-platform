@@ -25,5 +25,10 @@
     "husky": "^9.1.7",
     "oxlint": "^1.71.0",
     "turbo": "^2.5.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@libsql/client": "^0.14.0"
+    }
   }
 }
