@@ -82,7 +82,7 @@
 					>
 						{#if showImages && item.imageUrl}
 							<div class="card-image">
-								<MenuItemImage src={item.imageUrl} alt={item.name} />
+								<MenuItemImage src={item.imageUrl} alt={item.name} illustrative={!!item.isIllustrative} />
 								{#if !item.isAvailable}
 									<div class="sold-out-overlay">
 										<span>Sold Out</span>

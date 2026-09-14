@@ -9,6 +9,12 @@
  * Two observers, not a one-shot mount check: ResizeObserver catches the
  * available box changing (viewport/orientation); MutationObserver catches
  * the content changing (Convex category data resolving after mount).
+ *
+ * Predictive start: TvCategory computes a `--tv-predicted-scale` from known
+ * dimensions (content area, item count, per-item height) and passes it here.
+ * We start scaling from that prediction instead of 1.0, so a 10-item list
+ * begins at ~0.56 instead of full-size — fewer correction passes, and the
+ * layout never visibly "pops" from oversized to fitted.
  */
 // Gaps, padding, and borders don't shrink with the font-size tokens, so one
 // ratio pass undershoots (the scalable portion of the box is smaller than the
@@ -16,11 +22,13 @@
 // converges or the floor stops any further shrink.
 const MAX_ITERATIONS = 6;
 
-export function autofit(node: HTMLElement) {
+export function autofit(node: HTMLElement, predictedScale: number = 1) {
 	const measure = () => {
-		// Reset before measuring so a previous shrink doesn't mask its own fit.
-		node.style.setProperty('--tv-fit-scale', '1');
-		let scale = 1;
+		// Start from the predicted scale (set by TvCategory from known dims)
+		// instead of 1.0 — closer to the answer, fewer visible corrections.
+		const startScale = predictedScale;
+		node.style.setProperty('--tv-fit-scale', String(startScale));
+		let scale = startScale;
 		for (let i = 0; i < MAX_ITERATIONS; i++) {
 			const { scrollHeight, clientHeight } = node;
 			if (clientHeight <= 0 || scrollHeight <= clientHeight) break;

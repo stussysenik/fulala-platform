@@ -3,7 +3,7 @@
 	import BilingualName from '../atoms/BilingualName.svelte';
 	import ItemPhoto from '../atoms/ItemPhoto.svelte';
 	import PriceTag from '../atoms/PriceTag.svelte';
-	import { t } from '$lib/i18n/store';
+	import { t, lang } from '$lib/i18n/store';
 	import type { Doc } from '../../../../convex/_generated/dataModel';
 
 	export let item: Doc<'menuItems'>;
@@ -14,6 +14,31 @@
 	export let showChinese: boolean = true;
 	export let showAllergens: boolean = true;
 	export let layout: 'list' | 'bento' = 'list';
+
+	// Serving style: explicit field from DB, fallback to keyword detection.
+	// Always shown so customers know exactly what they're getting.
+	function servingStyle(item: Doc<'menuItems'>): string | null {
+		if (item.servingStyle) return item.servingStyle;
+		const text = `${item.name} ${item.nameLocal ?? ''} ${item.description ?? ''}`.toLowerCase();
+		if (/dry|tossed|such[ée]|干拌/.test(text)) return 'dry';
+		if (/broth|pol[ée]vka|v[ý]var|汤|soup/.test(text)) return 'soup';
+		if (/rice bowl|rýžov[áé]|miska|/.test(text)) return 'bowl';
+		return null;
+	}
+
+	$: style = servingStyle(item);
+
+	// i18n labels for serving styles — always visible for clarity
+	const styleLabels: Record<string, { cs: string; en: string; icon: string }> = {
+		soup: { cs: 'v polévce', en: 'in broth', icon: '🍜' },
+		dry: { cs: 'suché / dry', en: 'dry tossed', icon: '🥢' },
+		bowl: { cs: 'rýžová miska', en: 'rice bowl', icon: '🍚' },
+		steamed: { cs: 'parené', en: 'steamed', icon: '♨️' },
+		drink: { cs: 'nápoj', en: 'drink', icon: '🥤' },
+		snack: { cs: 'snack', en: 'snack', icon: '🍢' },
+	};
+
+	$: styleLabel = style ? styleLabels[style] : null;
 </script>
 
 <article class="tv-item" class:bento={layout === 'bento'} data-available={item.isAvailable}>
@@ -24,16 +49,28 @@
 	<div class="tv-item-body">
 		<div class="tv-item-top">
 			<div class="tv-item-names">
-				<BilingualName
-					name={item.name}
-					nameLocal={item.nameLocal}
-					nameChinese={item.nameChinese}
-					emoji={item.signatureEmoji}
-					{showChinese}
-				/>
+				{#if item.itemCode}
+					<span class="tv-item-code">{item.itemCode}</span>
+				{/if}
+			<BilingualName
+				name={item.name}
+				nameLocal={item.nameLocal}
+				nameChinese={item.nameChinese}
+				emoji={item.signatureEmoji}
+				{showChinese}
+				quantity={item.quantity}
+				size={item.size}
+				portionGrams={item.portionGrams}
+			/>
+			{#if styleLabel}
+				<span class="tv-serving-style" class:tv-serving-soup={style === 'soup'} class:tv-serving-dry={style === 'dry'} class:tv-serving-bowl={style === 'bowl'} class:tv-serving-steamed={style === 'steamed'} class:tv-serving-drink={style === 'drink'} class:tv-serving-snack={style === 'snack'}>
+					<span class="tv-serving-icon" aria-hidden="true">{styleLabel.icon}</span>
+					<span class="tv-serving-text">{$lang === 'cs' ? styleLabel.cs : styleLabel.en}</span>
+				</span>
+			{/if}
 			</div>
 
-			<PriceTag price={item.price} priceTiers={item.priceTiers} quantity={item.quantity} />
+			<PriceTag price={item.price} priceTiers={item.priceTiers} optionGroups={item.optionGroups} />
 		</div>
 
 		{#if (showAllergens && item.allergenCodes && item.allergenCodes.length > 0) || item.isFeatured || item.isSweet || item.isGlutenFree}
@@ -104,29 +141,88 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 12px;
 	}
 
 	.tv-item-top {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
+		display: grid;
+		grid-template-columns: 1fr var(--tv-price-col-width, 200px);
 		gap: 16px;
+		align-items: start;
 	}
 
 	.tv-item-names {
-		flex: 1;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--tv-name-gap, 10px);
+	}
+
+	.tv-item-code {
+		font-family: var(--font-price, 'DM Mono', monospace);
+		font-size: max(24px, calc(var(--tv-quantity-size, 24px) * var(--tv-fit-scale, 1)));
+		font-weight: 600;
+		color: var(--color-accent, #E83636);
+		line-height: 1;
+		letter-spacing: 0.02em;
+	}
+
+	.tv-serving-style {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-family: var(--font-body, 'Inter', sans-serif);
+		font-size: max(24px, calc(var(--tv-quantity-size, 24px) * var(--tv-fit-scale, 1)));
+		font-weight: 600;
+		line-height: var(--tv-line-height-body, 1.35);
+		padding: 4px 12px;
+		border-radius: 8px;
+		background: var(--color-surface, #f5f5f5);
+	}
+
+	.tv-serving-icon {
+		font-size: 1.1em;
+	}
+
+	.tv-serving-text {
+		white-space: nowrap;
+	}
+
+	.tv-serving-soup {
+		color: #166534;
+		background: #dcfce7;
+	}
+
+	.tv-serving-dry {
+		color: #92400e;
+		background: #fef3c7;
+	}
+
+	.tv-serving-bowl {
+		color: #1e40af;
+		background: #dbeafe;
+	}
+
+	.tv-serving-steamed {
+		color: #9a3412;
+		background: #fed7aa;
+	}
+
+	.tv-serving-drink {
+		color: #5b21b6;
+		background: #ede9fe;
+	}
+
+	.tv-serving-snack {
+		color: #831843;
+		background: #fce7f3;
 	}
 
 	.tv-item-meta {
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		flex-wrap: wrap;
+		gap: 12px;
+		min-height: 44px;
 	}
 
 	.tv-allergen-codes {

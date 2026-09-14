@@ -1,5 +1,4 @@
 <script lang="ts">
-	import 'virtual:uno.css';
 	import '../app.css';
 	import '$lib/styles/tokens.css';
 
@@ -17,6 +16,7 @@
 	import { browser } from '$app/environment';
 	import { afterNavigate } from '$app/navigation';
 	import { initAnalytics, capturePageview } from '$lib/analytics/posthog';
+	import { onMount } from 'svelte';
 
 	// Reactively update the html lang attribute
 	$: if (browser) {
@@ -24,10 +24,40 @@
 	}
 
 	// PostHog: init (idempotent, no-ops without a key) + capture every page view.
-	// afterNavigate also fires on initial load, so this covers the first view too.
 	afterNavigate(() => {
 		initAnalytics();
 		capturePageview();
+	});
+
+	// Smooth scrolling — native CSS scroll-behavior as the baseline, enhanced
+	// with Lenis for momentum-based wheel/trackpad feel on capable browsers.
+	// Respects prefers-reduced-motion: no enhancement for users who opt out.
+	onMount(() => {
+		if (!browser) return;
+		const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (prefersReduced) return;
+
+		// Lenis loads lazily so it never blocks first paint on low-end devices.
+		import('lenis').then(({ default: Lenis }) => {
+			const lenis = new Lenis({
+				duration: 1.2,
+				easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+				smoothWheel: true,
+				touchMultiplier: 1.5,
+		});
+
+			let rafId: number;
+			function raf(time: number) {
+				lenis.raf(time);
+				rafId = requestAnimationFrame(raf);
+			}
+			rafId = requestAnimationFrame(raf);
+
+			return () => {
+				cancelAnimationFrame(rafId);
+				lenis.destroy();
+				};
+		});
 	});
 </script>
 

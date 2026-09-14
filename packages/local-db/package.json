@@ -1,0 +1,29 @@
+{
+  "name": "@fulala/local-db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Drizzle + SQLite local backend for fearless data-feature prototyping. Not for production — port locked models to Convex.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "db:push": "tsx src/push.ts",
+    "db:seed": "tsx src/seed.ts",
+    "db:reset": "rm -f .local/data.db .local/data.db-wal .local/data.db-sham && tsx src/push.ts && tsx src/seed.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.0"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.14.0",
+    "drizzle-orm": "^0.44.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "drizzle-kit": "^0.31.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.0.0"
+  }
+}

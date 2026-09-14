@@ -19,6 +19,7 @@ import type * as events from "../events.js";
 import type * as exchangeRates from "../exchangeRates.js";
 import type * as gallery from "../gallery.js";
 import type * as http from "../http.js";
+import type * as images from "../images.js";
 import type * as kds from "../kds.js";
 import type * as layouts from "../layouts.js";
 import type * as lib_capacity from "../lib/capacity.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   exchangeRates: typeof exchangeRates;
   gallery: typeof gallery;
   http: typeof http;
+  images: typeof images;
   kds: typeof kds;
   layouts: typeof layouts;
   "lib/capacity": typeof lib_capacity;

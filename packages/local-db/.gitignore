@@ -1,0 +1,12 @@
+# Local SQLite database — throwaway, never commit
+.local/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Drizzle migrations (generated)
+/drizzle/
+
+# Node
+node_modules/

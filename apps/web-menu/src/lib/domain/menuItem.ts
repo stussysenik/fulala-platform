@@ -23,7 +23,11 @@ export interface MenuItemLike {
 	name?: string | null;
 	nameLocal?: string | null;
 	nameChinese?: string | null;
+	description?: string | null;
+	descriptionLocal?: string | null;
+	quantity?: string | null;
 	price?: number | null;
+	size?: { value: number; unit: string } | null;
 	priceTiers?: { quantity?: string | null; price?: number | null }[] | null;
 	categoryId?: unknown;
 }
@@ -53,6 +57,28 @@ export function secondaryName(item: MenuItemLike): string {
 	const local = clean(item.nameLocal);
 	const en = clean(item.name);
 	return local && en && local !== en ? en : '';
+}
+
+/**
+ * The literal description for the active language. Czech-first: prefers
+ * descriptionLocal when viewing in Czech, falls back to the English description.
+ */
+export function displayDescription(item: MenuItemLike, lang: 'cs' | 'en'): string {
+	if (lang === 'cs') {
+		return clean(item.descriptionLocal) || clean(item.description);
+	}
+	return clean(item.description);
+}
+
+/**
+ * Formatted portion size from the structured `size` field, e.g. "6 ks", "330 ml".
+ * Falls back to the legacy free-text `quantity` when `size` is not set.
+ */
+export function displaySize(item: MenuItemLike): string {
+	if (item.size && item.size.value && item.size.unit) {
+		return `${item.size.value} ${item.size.unit}`;
+	}
+	return clean(item.quantity);
 }
 
 /**

@@ -4,9 +4,8 @@
 	import { api } from '../../../../convex/_generated/api';
 	import { t, lang } from '$lib/i18n/store';
 
-	export let currentTime: string = '';
 	/** Holiday decor: extra emoji after the brand while a holiday is enabled. */
-	export let holidayEmoji: string = '';
+	export let holidayEmoji: string = '';	
 
 	const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
 
@@ -32,9 +31,6 @@
 					<span class="tv-holiday-emoji">{holidayEmoji}</span>{/if}
 			</h1>
 		</div>
-		{#if currentTime}
-			<time class="tv-clock">{currentTime}</time>
-		{/if}
 	</div>
 	{#if $schedule}
 		<div class="tv-schedule">
@@ -75,16 +71,6 @@
 	.tv-tiger {
 		color: #E88636;
 	}
-
-	.tv-clock {
-		font-family: var(--font-price, 'DM Mono', monospace);
-		font-size: var(--tv-clock-size, 32px);
-		font-weight: 500;
-		color: var(--color-text-muted, #6B6B6B);
-		font-variant-numeric: tabular-nums;
-		flex-shrink: 0;
-	}
-
 	.tv-schedule {
 		display: flex;
 		align-items: center;

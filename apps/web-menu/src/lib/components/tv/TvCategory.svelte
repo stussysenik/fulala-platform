@@ -26,6 +26,28 @@
 
 	$: sortedItems = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 	$: availableItems = sortedItems.filter((item) => item.isAvailable);
+
+	// ── Constraint-level fit prediction ─────────────────────────────────────
+	// Calculate whether items will fit BEFORE rendering. The autofit action
+	// only reacts AFTER overflow; this predicts the needed scale from known
+	// dimensions so we start closer to the answer and never ship a layout
+	// that relies on scaling alone to avoid overlap.
+	//
+	// Formula:
+	//   available = contentArea(1626) - showTitle ? titleBand(110) : 0
+	//   needed    = itemCount × perItemHeight(272)
+	//   scale     = clamp(available / needed, floor(0.3), 1)
+	$: itemCount = availableItems.length;
+	$: predictedScale = (() => {
+		if (itemCount === 0) return 1;
+		const contentArea = 1626;
+		const titleBand = 110;
+		// Without images, items are shorter (~180px each)
+		const perItem = showImages ? 272 : 180;
+		const floor = 0.3;
+		const available = contentArea - (showTitle ? titleBand : 0);
+		return Math.max(floor, Math.min(1, available / (itemCount * perItem)));
+	})();
 </script>
 
 {#if category.isActive}
@@ -36,7 +58,13 @@
 				{#if titleEN}<span class="cat-en">{titleEN}</span>{/if}
 			</header>
 		{/if}
-		<div class="tv-items" class:no-fill={!fill} class:bento={layout === 'bento'} use:autofit>
+		<div
+			class="tv-items"
+			class:no-fill={!fill}
+			class:bento={layout === 'bento'}
+			style:--tv-predicted-scale={predictedScale}
+			use:autofit={predictedScale}
+		>
 			{#each availableItems as item (item._id)}
 				<TvMenuItem {item} {showImages} {showChinese} {showAllergens} {layout} />
 			{/each}
@@ -63,7 +91,8 @@
 		flex-direction: column;
 		flex: 1;
 		min-height: 0;
-		justify-content: space-evenly;
+		justify-content: flex-start;
+		gap: var(--tv-item-gap, 20px);
 	}
 	.tv-items.no-fill {
 		flex: 0 0 auto;

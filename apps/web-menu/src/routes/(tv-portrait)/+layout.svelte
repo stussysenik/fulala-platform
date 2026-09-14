@@ -5,14 +5,14 @@
 	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { page } from '$app/stores';
+
 	import { useQuery } from '$lib/convex';
 	import { api } from '../../../convex/_generated/api';
 	import { activeHolidays } from '$lib/domain/holidays';
 	import { keepAwake } from '$lib/tv/webos';
 	import TvLiveCanvas from '$lib/components/tv/TvLiveCanvas.svelte';
 	import type { CanvasDoc } from '$lib/canvas/document';
-
-	let currentTime = '';
+	import { goto } from '$app/navigation';
 
 	// Display master switch (admin "Display on" toggle). When a screen is
 	// switched off in /admin/displays it shows a calm branded standby instead
@@ -43,25 +43,34 @@
 	// available on the production signage URL, query param or not.
 	$: gridDebug = import.meta.env.DEV && $page.url.searchParams.get('grid') === '1';
 
+	// Auto-rotation for multi-page categories (e.g. tv-dumplings ↔ tv-dumplings-2).
+	// Only active when ?rotate=1 is in the URL — staff controls this per-TV.
+	$: rotateEnabled = $page.url.searchParams.get('rotate') === '1';
+	$: currentSlug = slug;
+	$: rotationPair = currentSlug === 'tv-dumplings'
+		? 'tv-dumplings-2'
+		: currentSlug === 'tv-dumplings-2'
+			? 'tv-dumplings'
+			: null;
+
+	let rotationTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function startRotation() {
+		if (!rotateEnabled || !rotationPair) return;
+		rotationTimer = setTimeout(() => {
+			goto(`/${rotationPair}?rotate=1${gridDebug ? '&grid=1' : ''}`);
+			startRotation();
+		}, 12000);
+	}
+
 	onMount(() => {
-		const updateTime = () => {
-			const now = new Date();
-			currentTime = now.toLocaleTimeString('cs-CZ', {
-				hour: 'numeric',
-				minute: '2-digit',
-				second: '2-digit',
-				hour12: false
-			});
-		};
-
-		updateTime();
-		const interval = setInterval(updateTime, 1000);
-
+		// Auto-rotation for multi-page categories (tv-dumplings ↔ tv-dumplings-2).
+		startRotation();
 		// Unattended signage: keep the panel awake (no remote ever wakes it).
 		const stopAwake = keepAwake();
 
 		return () => {
-			clearInterval(interval);
+			if (rotationTimer) clearTimeout(rotationTimer);
 			stopAwake();
 		};
 	});
@@ -88,7 +97,7 @@
 			style:--color-accent={holiday?.accentColor || undefined}
 		>
 			{#if displayActive}
-				<TvPortraitHeader {currentTime} holidayEmoji={holiday?.emoji ?? ''} />
+				<TvPortraitHeader holidayEmoji={holiday?.emoji ?? ''} />
 				<main class="tv-portrait-content">
 					<slot />
 				</main>

@@ -186,7 +186,17 @@ export const DEFAULT_SECTION_CONFIGS: Record<string, DisplaySectionConfig> = {
 			{
 				id: 'dumplings',
 				type: 'menu-category',
-				props: { categoryName: 'steamed-dumplings' },
+				props: { categoryName: 'steamed-dumplings', maxItems: 5 },
+				visible: true,
+			},
+		],
+	},
+	'tv-dumplings-2': {
+		sections: [
+			{
+				id: 'dumplings-2',
+				type: 'menu-category',
+				props: { categoryName: 'steamed-dumplings', offsetItems: 5, maxItems: 5 },
 				visible: true,
 			},
 		],
@@ -222,6 +232,16 @@ export const DEFAULT_SECTION_CONFIGS: Record<string, DisplaySectionConfig> = {
 					showChinese: true,
 					maxItems: 0,
 				},
+				visible: true,
+			},
+		],
+	},
+	'tv-drinks': {
+		sections: [
+			{
+				id: 'drinks',
+				type: 'menu-category',
+				props: { categoryName: 'drinks' },
 				visible: true,
 			},
 		],

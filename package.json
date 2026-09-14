@@ -16,6 +16,9 @@
     "test": "turbo run test",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
+    "db:reset": "pnpm --filter @fulala/local-db db:reset",
+    "db:push": "pnpm --filter @fulala/local-db db:push",
+    "db:seed": "pnpm --filter @fulala/local-db db:seed",
     "prepare": "husky"
   },
   "devDependencies": {

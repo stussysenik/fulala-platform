@@ -17,6 +17,9 @@ export const tv = {
     // Info page
     tvExtraLabel: "EXTRA",
     tvDrinksTitle: "Drinks",
+    // Serving style (noodle dishes)
+    tvServingSoup: "In Soup",
+    tvServingDry: "Tossed / Dry",
     // Valentine
     tvValentineGreeting: "Happy Valentine's Day",
   },
@@ -32,6 +35,8 @@ export const tv = {
     tvScheduleWeek: "Týden",
     tvExtraLabel: "EXTRA",
     tvDrinksTitle: "Nápoje",
+    tvServingSoup: "V polévce",
+    tvServingDry: "Suché míchané",
     tvValentineGreeting: "Šťastný Valentýn",
   },
 } satisfies Record<"en" | "cs", Record<string, string>>;

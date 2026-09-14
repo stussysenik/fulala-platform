@@ -61,7 +61,9 @@
 	// i18n: primary name based on language
 	$: primaryName = $lang === 'cs' && item.nameLocal ? item.nameLocal : item.name;
 	$: secondaryName = $lang === 'cs' ? item.name : (item.nameLocal || item.description);
-	$: description = $lang === 'cs' ? (item.description || '') : (item.nameLocal || item.description || '');
+	$: description = $lang === 'cs' ? (item.descriptionLocal || item.description || '') : (item.nameLocal || item.description || '');
+	$: itemSize = item.size ? `${item.size.value} ${item.size.unit}` : item.quantity;
+	$: portionWeight = item.portionGrams ? `${item.portionGrams} g` : null;
 
 	// Inline allergen name summary with emoji icons
 	function getAllergenSummaryWithIcons(codes: string[], currentLang: string): string {
@@ -85,11 +87,11 @@
 	class:animate-in={visible}
 	data-available={item.isAvailable}
 	data-testid="menu-item"
-	aria-label="{item.name}, {formatPriceLabel(item.price)}{item.isAvailable ? '' : `, ${$t.itemUnavailable}`}"
+	aria-label="{item.name}{portionWeight ? `, ${portionWeight}` : ''}, {formatPriceLabel(item.price)}{item.isAvailable ? '' : `, ${$t.itemUnavailable}`}"
 	style="--stagger: {item.sortOrder * 50}ms"
 >
 	{#if showImage && item.imageUrl}
-		<MenuItemImage src={item.imageUrl} alt={item.name} />
+		<MenuItemImage src={item.imageUrl} alt={item.name} illustrative={!!item.isIllustrative} />
 	{/if}
 	<div class="item-content">
 		<div class="item-header" class:with-dots={useDots}>
@@ -104,10 +106,13 @@
 				{#if showChinese && item.nameChinese}
 					<span class="name-chinese">{item.nameChinese}</span>
 				{/if}
+				{#if portionWeight}
+					<span class="item-portion">{portionWeight}</span>
+				{/if}
 			</div>
 			<div class="price-block">
-				{#if item.quantity}
-					<span class="item-quantity">{item.quantity}</span>
+				{#if itemSize}
+					<span class="item-quantity">{itemSize}</span>
 				{/if}
 				<PriceDisplay price={item.price} />
 			</div>
@@ -295,6 +300,13 @@
 		font-family: var(--font-body, var(--font));
 		font-size: var(--text-sm, 0.875rem);
 		color: var(--color-text-muted, var(--text-muted));
+	}
+
+	.item-portion {
+		font-family: var(--font-body, var(--font));
+		font-size: var(--text-sm, 0.875rem);
+		color: var(--color-text-muted, var(--text-muted));
+		opacity: 0.8;
 	}
 
 	/* Protect price from being compressed on narrow screens */

@@ -7,11 +7,43 @@
   const schedule = browser ? useQuery(api.settings.getMenuSchedule, {}) : null;
   const updateSchedule = browser ? useAdminMutation(api.settings.updateMenuSchedule) : null;
 
-  let weekNumber = 2;
-  let monthLabel = 'February';
-  let year = 2026;
-  let startDate = '2026-02-09';
-  let endDate = '2026-02-15';
+  // Seed with the current week (Mon–Sun, Europe/Prague) so the form
+  // never shows stale July dates on first paint — the Convex query
+  // overwrites these once it resolves with the same auto-computed value
+  // (or a stored manual override that still covers today). Mirrors the
+  // Convex computeCurrentWeek() logic using en-CA date formatting
+  // (weekday:'numeric' is unsupported in Convex's V8 runtime).
+  function seedWeek() {
+    const now = new Date();
+    const [y, m, d] = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Prague',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now).split('-').map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const diffToMonday = dow === 0 ? -6 : 1 - dow;
+    const monday = new Date(Date.UTC(y, m - 1, d + diffToMonday));
+    const sunday = new Date(Date.UTC(y, m - 1, d + diffToMonday + 6));
+    const fmt = (dt: Date) => {
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      return `${dt.getUTCFullYear()}-${mm}-${dd}`;
+    };
+    return {
+      weekNumber: 1, // admin edits this; good enough for first paint
+      monthLabel: monday.toLocaleString('en-US', { timeZone: 'UTC', month: 'long' }),
+      year: monday.getUTCFullYear(),
+      startDate: fmt(monday),
+      endDate: fmt(sunday),
+    };
+  }
+  const seeded = seedWeek();
+  let weekNumber = seeded.weekNumber;
+  let monthLabel = seeded.monthLabel;
+  let year = seeded.year;
+  let startDate = seeded.startDate;
+  let endDate = seeded.endDate;
   let saved = false;
 
   $: if ($schedule) {

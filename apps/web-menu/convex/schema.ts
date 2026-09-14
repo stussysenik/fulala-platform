@@ -39,6 +39,19 @@ const spiceLevelValidator = v.union(
   v.literal("extra-hot")
 );
 
+const productionMethodValidator = v.union(
+  v.literal("steamed"),      // 蒸
+  v.literal("boiled"),       // 煮
+  v.literal("stir-fried"),   // 炒
+  v.literal("deep-fried"),   // 炸
+  v.literal("braised"),      // 炖/卤
+  v.literal("roasted"),      // 烤
+  v.literal("raw"),          // 生
+  v.literal("fermented"),    // 发酵/腌
+  v.literal("brewed"),       // 酿造
+  v.literal("mixed"),        // 调制
+);
+
 const dietaryTagValidator = v.union(
   v.literal("vegetarian"),       // 🥬
   v.literal("vegan"),            // 🌱
@@ -66,6 +79,7 @@ export default defineSchema({
   menuItems: defineTable({
     name: v.string(),
     description: v.optional(v.string()),
+    descriptionLocal: v.optional(v.string()),        // Czech description (literal translation)
     price: v.number(),              // whole currency units (CZK)
     categoryId: v.id("categories"),
     isAvailable: v.boolean(),
@@ -75,6 +89,7 @@ export default defineSchema({
     modificationCount: v.number(),
     imageUrl: v.optional(v.string()),
     imageStorageId: v.optional(v.id("_storage")),
+    isIllustrative: v.optional(v.boolean()),
     allergens: v.optional(v.array(v.string())),
 
     // Fulala: Bilingual names
@@ -92,7 +107,11 @@ export default defineSchema({
     allergenCodes: v.optional(v.array(v.string())),   // Display codes ["1a", "2", "6"]
 
     // Fulala: Item details
-    quantity: v.optional(v.string()),               // e.g., "3ks", "6ks"
+    quantity: v.optional(v.string()),               // e.g., "3ks", "6ks" (legacy)
+    size: v.optional(v.object({                     // Structured portion size
+      value: v.number(),                           // e.g., 6, 330, 500
+      unit: v.string(),                            // e.g., "ks", "ml", "g"
+    })),
     isSweet: v.optional(v.boolean()),               // Sweet item flag
     isFeatured: v.optional(v.boolean()),            // Star/recommended item
     isGlutenFree: v.optional(v.boolean()),          // GF flag
@@ -113,6 +132,22 @@ export default defineSchema({
 
     // Item code for dim sum numbering (e.g., "S1", "F2", "N3")
     itemCode: v.optional(v.string()),
+
+    // Explicit serving style for clarity on customer-facing displays.
+    // "soup" = in broth, "dry" = tossed/no broth, "bowl" = rice bowl,
+    // "steamed" = dumplings/buns, "drink" = beverage, "snack" = side/snack
+    servingStyle: v.optional(v.union(
+      v.literal("soup"),
+      v.literal("dry"),
+      v.literal("bowl"),
+      v.literal("steamed"),
+      v.literal("drink"),
+      v.literal("snack"),
+    )),
+
+    // How the dish is produced (cooking method). Distinct from servingStyle:
+    // servingStyle = how it arrives (soup/dry/bowl), productionMethod = how it's made.
+    productionMethod: v.optional(productionMethodValidator),
 
     // Food modifiers (Phase 2)
     modifiers: v.optional(v.object({

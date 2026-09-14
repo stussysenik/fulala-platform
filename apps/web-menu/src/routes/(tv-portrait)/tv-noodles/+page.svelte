@@ -27,10 +27,11 @@
 	const pageSettingsQuery = browser ? useQuery(api.settings.getPageSettings) : null;
 	$: pageSettings = $pageSettingsQuery?.[SLUG] ?? {};
 	$: overrides = {
-		showImages: pageSettings.showImages ?? true,
+		showImages: pageSettings.showImages ?? false,
 		showChinese: pageSettings.showChinese ?? true,
 		showAllergens: pageSettings.showAllergens ?? true,
 		layout: (pageSettings.layout as 'list' | 'bento') ?? 'list',
+		showTitle: true,
 	};
 </script>
 

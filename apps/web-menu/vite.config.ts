@@ -1,10 +1,11 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import UnoCSS from 'unocss/vite';
 import { defineConfig } from 'vite';
+import { localBackendPlugin } from './vite-local-backend.ts';
 
 export default defineConfig({
 	// UnoCSS must precede sveltekit so its transform runs first.
-	plugins: [UnoCSS(), sveltekit()],
+	plugins: [UnoCSS(), localBackendPlugin(), sveltekit()],
 	server: {
 		fs: {
 			allow: ['convex']

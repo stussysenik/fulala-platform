@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/*
+ * Unified platform — design tokens.
+ *
+ * Sources: web-site (Tailwind v4 @theme) + web-menu (tokens.css CSS vars).
+ * Both conventions are preserved; route groups use whichever fits.
+ */
+
+@theme {
+	/* Brand Colors (web-site palette) */
+	--color-fulala-red: #e83636;
+	--color-tiger-orange: #fceBdc;
+	--color-dough-white: #ffffff;
+	--color-soy-brown: #6b3900;
+	--color-ink-black: #000000;
+
+	/* Typography */
+	--font-heading: 'Poppins', 'Outfit', sans-serif;
+	--font-body: 'Outfit', 'Inter Variable', sans-serif;
+	--font-display: 'Cormorant Garamond', serif;
+	--font-mono: 'DM Mono', monospace;
+}
+
+/* Base styles */
+html {
+	font-family: var(--font-body);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	overflow-x: hidden;
+}
+
+body {
+	background-color: var(--color-dough-white);
+}

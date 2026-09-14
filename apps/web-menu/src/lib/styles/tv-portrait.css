@@ -24,9 +24,9 @@
 	--tv-subtitle-size: 32px;
 	--tv-item-name-size: 40px;
 	--tv-item-name-secondary: 28px;
-	--tv-chinese-size: 32px;
+	--tv-chinese-size: 28px;
 	--tv-price-size: 48px;
-	--tv-quantity-size: 26px;
+	--tv-quantity-size: 24px;
 	--tv-allergen-size: 24px;
 	--tv-tag-size: 24px;
 	--tv-footer-size: 24px;
@@ -34,6 +34,14 @@
 	--tv-header-tagline-size: 24px;
 	--tv-schedule-size: 24px;
 	--tv-clock-size: 32px;
+
+	/* Line-heights — absolute px for cross-display consistency */
+	--tv-line-height-name: 1.35;
+	--tv-line-height-body: 1.35;
+	--tv-line-height-price: 1.1;
+
+	/* Price column — fixed width for grid alignment across items */
+	--tv-price-col-width: 200px;
 
 	/* tv-info page — section headings and body */
 	--tv-info-title-size: 44px;
@@ -51,8 +59,9 @@
 	--tv-page-pad-x: 40px;
 	--tv-page-pad-y: 28px;
 	--tv-section-gap: 36px;
-	--tv-item-gap: 20px;
-	--tv-item-padding: 16px;
+	--tv-item-gap: 24px;
+	--tv-item-padding: 20px;
+	--tv-name-gap: 10px;
 
 	/* Image sizing */
 	--tv-image-size: 180px;
@@ -72,4 +81,25 @@
 
 	/* Allergen badge sizing (on menu item rows) */
 	--tv-allergen-badge-size: 36px;
+
+	/* ── Constraint-level fit math ──────────────────────────────────────────
+	   These constants let us PREDICT whether items will fit before rendering,
+	   instead of only reacting after overflow. The formula:
+
+	     available = contentArea - categoryTitle - sectionPadding
+	     needed    = itemCount × perItemHeight
+	     scale     = min(1, available / needed)
+
+	   TvCategory sets --tv-predicted-scale from this; autofit fine-tunes. */
+
+	/* Content area: viewport(1920) - pagePadding(56) - header(~150) - footer(~60) */
+	--tv-content-area-height: 1626px;
+	/* Category title band when showTitle=true */
+	--tv-category-title-height: 110px;
+	/* Per-item height at scale=1: padding(32) + topRow(~184) + gap(12) + meta(44) */
+	--tv-item-estimated-h: 272px;
+	/* Per-item height at the 24px floor: padding(32) + topRow(~150) + gap(12) + meta(44) */
+	--tv-item-min-h: 238px;
+	/* Floor for --tv-fit-scale (matches test sanity bound) */
+	--tv-fit-scale-floor: 0.3;
 }

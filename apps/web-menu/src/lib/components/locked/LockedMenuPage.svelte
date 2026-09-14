@@ -26,8 +26,6 @@
 	import type { Doc } from '../../../../convex/_generated/dataModel';
 	import type { SectionInstance } from '$lib/components/sections/types';
 
-	/** Header clock text; '' hides the clock. */
-	export let currentTime = '';
 	/** Holiday decor emoji appended to the brand. */
 	export let holidayEmoji = '';
 	/** Accent color override (holiday swap). */
@@ -51,7 +49,7 @@
 
 <div class="tv-portrait-page" style:--color-accent={accentColor || undefined}>
 	{#if displayActive}
-		<TvPortraitHeader {currentTime} {holidayEmoji} />
+		<TvPortraitHeader {holidayEmoji} />
 		<main class="tv-portrait-content">
 			<div class="tv-fit" use:autofit>
 				{#if sections}

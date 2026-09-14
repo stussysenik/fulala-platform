@@ -272,22 +272,85 @@ export const loadPreset = mutation({
   },
 });
 
-// Get menu schedule
+const CZ_TZ = 'Europe/Prague';
+
+/** Format a Date as YYYY-MM-DD in the target timezone (default Prague). */
+function ymdInTZ(d: Date, tz: string = CZ_TZ): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
+/**
+ * Compute the current week (Monday–Sunday, Europe/Prague). Used as the
+ * automatic fallback when no manual override covers today, and to
+ * pre-populate the admin form so staff always see a current starting
+ * point. All arithmetic stays in UTC once we have the local YYYY-MM-DD,
+ * avoiding weekday:'numeric' (unsupported in Convex's V8 runtime).
+ */
+function computeCurrentWeek(tz: string = CZ_TZ) {
+  const now = new Date();
+  const [y, m, d] = ymdInTZ(now, tz).split('-').map(Number);
+
+  // Day of week (0=Sun … 6=Sat) for that local calendar date.
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  // Shift back to Monday: Sun(0) → -6, Mon(1) → 0, Sat(6) → -5.
+  const diffToMonday = dow === 0 ? -6 : 1 - dow;
+
+  const monday = new Date(Date.UTC(y, m - 1, d + diffToMonday));
+  const sunday = new Date(Date.UTC(y, m - 1, d + diffToMonday + 6));
+
+  // Week-of-month (1-5): which Monday-starting week this is within
+  // the month. The partial days before the first Monday count as
+  // week 1, so the first full Mon-Sun week is week 2 (matching how
+  // restaurants cycle menus within a month).
+  const firstDayOfMonth = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const partialWeek = firstDayOfMonth === 1 ? 0 : 1; // 1=Mon, so 0 if 1st is Monday
+  const weekNumber = Math.floor((monday.getUTCDate() - 1) / 7) + 1 + partialWeek;
+
+  return {
+    weekNumber,
+    monthLabel: monday.toLocaleString('en-US', { timeZone: 'UTC', month: 'long' }),
+    year: monday.getUTCFullYear(),
+    startDate: ymdInTZ(monday, 'UTC'),
+    endDate: ymdInTZ(sunday, 'UTC'),
+  };
+}
+
+/**
+ * Returns the stored manual override if it covers today, otherwise
+ * the auto-computed current week (Mon–Sun, Europe/Prague). The TV
+ * signage and the public site header both read from here, so the
+ * week rolls over automatically — no staff action required.
+ */
 export const getMenuSchedule = query({
   args: {},
   handler: async (ctx) => {
+    const today = ymdInTZ(new Date());
+
     const settings = await ctx.db
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "menu-schedule"))
       .first();
-    if (!settings) return null;
-    return settings.value as {
-      weekNumber: number;
-      monthLabel: string;
-      year: number;
-      startDate: string;
-      endDate: string;
-    };
+
+    if (settings) {
+      const s = settings.value as {
+        weekNumber: number;
+        monthLabel: string;
+        year: number;
+        startDate: string;
+        endDate: string;
+      };
+      // Respect a manual override only while it is still current.
+      if (s.startDate && s.endDate && today >= s.startDate && today <= s.endDate) {
+        return s;
+      }
+    }
+
+    return computeCurrentWeek();
   },
 });
 

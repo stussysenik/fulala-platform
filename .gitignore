@@ -10,6 +10,9 @@ dist/
 .turbo/
 .output/
 
+# local prototyping database — throwaway, never commit
+packages/local-db/.local/
+
 # convex generated — COMMITTED on purpose: Vercel needs it to resolve the Convex
 # api on a fresh clone (Convex's own tooling recommends committing it for deploys).
 # env — plaintext .env* stays out; .env.local is committed ENCRYPTED via git-crypt

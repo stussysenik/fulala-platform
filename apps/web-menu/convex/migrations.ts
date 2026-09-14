@@ -1,5 +1,119 @@
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
+
+/**
+ * Map of itemCode → illustrative stock image URL. Applied to existing items
+ * that have no image. Re-running is safe — already-imaged items are skipped.
+ * Run with: npx convex run migrations:backfillItemImages
+ */
+const IMAGE_MAP: Record<string, string> = {
+  // Steamed dumplings
+  D1: "https://images.unsplash.com/photo-1496116218417-1a781b1c416c?w=400&h=400&fit=crop",
+  D2: "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400&h=400&fit=crop",
+  D3: "https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=400&h=400&fit=crop",
+  D4: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=400&h=400&fit=crop",
+  D5: "https://images.unsplash.com/photo-1596797038530-2c107229654b?w=400&h=400&fit=crop",
+  D6: "https://images.unsplash.com/photo-1547928576-b822bc410bdf?w=400&h=400&fit=crop",
+  D7: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=400&fit=crop",
+  D8: "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400&h=400&fit=crop",
+  D9: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&h=400&fit=crop",
+  D10: "https://images.unsplash.com/photo-1552611052-33e04de5b5b7?w=400&h=400&fit=crop",
+  // Noodle soups
+  Nu1: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=400&fit=crop",
+  Nu2: "https://images.unsplash.com/photo-1555126634-323283e090fa?w=400&h=400&fit=crop",
+  Nu3: "https://images.unsplash.com/photo-1552611052-33e04de5b5b7?w=400&h=400&fit=crop",
+  Nu4: "https://images.unsplash.com/photo-1598514982205-f36b96d1e8d4?w=400&h=400&fit=crop",
+  Nu5: "https://images.unsplash.com/photo-1609501676725-7186f017a4b7?w=400&h=400&fit=crop",
+  Nu6: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop",
+  Nu7: "https://images.unsplash.com/photo-1557872943-16a5ac26437e?w=400&h=400&fit=crop",
+  Nu8: "https://images.unsplash.com/photo-1552611052-33e04de5b5b7?w=400&h=400&fit=crop",
+  Nu10: "https://images.unsplash.com/photo-1598514982205-f36b96d1e8d4?w=400&h=400&fit=crop",
+  Nu11: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=400&fit=crop",
+  Nu13: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=400&fit=crop",
+  R9: "https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=400&h=400&fit=crop",
+  R12: "https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=400&h=400&fit=crop",
+  // Cold dishes
+  P1: "https://images.unsplash.com/photo-1606851094369-7525b5578913?w=400&h=400&fit=crop",
+  P2: "https://images.unsplash.com/photo-1564834724105-918b73d1b9e0?w=400&h=400&fit=crop",
+  P3: "https://images.unsplash.com/photo-1583224964978-2257b960c3d3?w=400&h=400&fit=crop",
+  // Snacks
+  S1: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=400&fit=crop",
+  S2: "https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=400&h=400&fit=crop",
+  S3: "https://images.unsplash.com/photo-1564834724105-918b73d1b9e0?w=400&h=400&fit=crop",
+  // Desserts
+  TD1: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&h=400&fit=crop",
+  TD2: "https://images.unsplash.com/photo-1496116218417-1a781b1c416c?w=400&h=400&fit=crop",
+  TD3: "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?w=400&h=400&fit=crop",
+  TD4: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&h=400&fit=crop",
+  // Drinks
+  H1: "https://images.unsplash.com/photo-1621263764928-df1444c5e859?w=400&h=400&fit=crop",
+  H2: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400&h=400&fit=crop",
+  H3: "https://images.unsplash.com/photo-1534353473418-4cfa6c56fd38?w=400&h=400&fit=crop",
+  H4: "https://images.unsplash.com/photo-1571068316344-75bc76f77890?w=400&h=400&fit=crop",
+  H5: "https://images.unsplash.com/photo-1547534620-35a292957f69?w=400&h=400&fit=crop",
+  H6: "https://images.unsplash.com/photo-1534353473418-4cfa6c56fd38?w=400&h=400&fit=crop",
+  H7: "https://images.unsplash.com/photo-1497534446932-c925b458314e?w=400&h=400&fit=crop",
+  H8: "/images/drinks/tsingtao.webp",
+  H9: "https://images.unsplash.com/photo-1608270586620-248524c67de9?w=400&h=400&fit=crop",
+  A1: "https://images.unsplash.com/photo-1554866585-cd94860890b7?w=400&h=400&fit=crop",
+  A2: "https://images.unsplash.com/photo-1554866585-cd94860890b7?w=400&h=400&fit=crop",
+  A3: "/images/drinks/wanglaoji.webp",
+  A4: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&h=400&fit=crop",
+  A5: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&h=400&fit=crop",
+  A6: "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=400&h=400&fit=crop",
+  A7: "https://images.unsplash.com/photo-1523362628745-0c100150b504?w=400&h=400&fit=crop",
+  CT1: "https://images.unsplash.com/photo-1594631252845-29fc4cc8cde9?w=400&h=400&fit=crop",
+  CT2: "https://images.unsplash.com/photo-1556881286-fc6915169721?w=400&h=400&fit=crop",
+  CT3: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400&h=400&fit=crop",
+  // Extras
+  E1: "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=400&h=400&fit=crop",
+  E2: "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=400&h=400&fit=crop",
+  E3: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=400&fit=crop",
+  E4: "https://images.unsplash.com/photo-1544025162-d76694265947?w=400&h=400&fit=crop",
+  E5: "https://images.unsplash.com/photo-1588347818405-5ac455b3a86a?w=400&h=400&fit=crop",
+  E6: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&h=400&fit=crop",
+};
+
+export const backfillItemImages = internalMutation({
+  args: { check: v.optional(v.boolean()) },
+  handler: async (ctx, { check }) => {
+    const items = await ctx.db.query("menuItems").collect();
+    let patched = 0;
+    let skipped = 0;
+
+    for (const item of items) {
+      const url = IMAGE_MAP[item.itemCode ?? ""];
+      if (!url) {
+        skipped++;
+        continue;
+      }
+      if (item.imageUrl) {
+        skipped++;
+        continue;
+      }
+      if (check) {
+        patched++;
+        continue;
+      }
+      await ctx.db.patch(item._id, {
+        imageUrl: url,
+        isIllustrative: true,
+      });
+      patched++;
+    }
+
+    return { total: items.length, patched, skipped };
+  },
+});
+
+export const getItemImageStatus = query({
+  args: {},
+  handler: async (ctx) => {
+    const items = await ctx.db.query("menuItems").collect();
+    const withImage = items.filter((i) => i.imageUrl).length;
+    return { total: items.length, withImage, without: items.length - withImage };
+  },
+});
 
 /**
  * One-shot data normalization: lift the hand-typed "signature ingredient" emoji

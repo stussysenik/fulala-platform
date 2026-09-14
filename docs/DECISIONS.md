@@ -185,6 +185,43 @@ thing to reopen.
 
 ---
 
+## Backend — local dev vs production
+
+**D24 — Hybrid backend: Drizzle + Turso for dev, Convex for production.**
+`agreed` · Claude · 2026-08-01 · amended 2026-06-28 — implemented in openspec unified-app.
+Driver swap (better-sqlite3 → @libsql/client) verified against local libsql file;
+Turso cloud drops in via TURSO_DATABASE_URL when auth is available.
+**Amended 2026-09-11 · user: Turso replaces SQLite as the dev backend — all-in, no local SQLite.**
+The development bottleneck is not Convex's speed — it is the inability to work on data
+features in isolation. `convex deploys` to a cloud deployment, so iterating against Convex
+mutates shared state, burns the team-shared free-tier (see `convex-free-tier-burn`), and
+data-feature development feels dangerous. Every isolated dev URL is also a separate Convex
+project with its own free-tier limits. The fix: a dev backend (Drizzle ORM + Turso) that is
+shareable across devices and costs nothing in Convex quota, with Convex staying production-only.
+
+- **Dev:** Drizzle + Turso (libsql driver). One schema, shareable URL — a dev backend any
+  device hits without standing up a Convex project, zero Convex free-tier burn. Seed, wipe,
+  iterate — zero consequences. Two developers work on conflicting data features without
+  stepping on each other. **No local SQLite:** Turso is the default dev target. (The libsql
+  driver can point at a local file for fully offline single-device work, but that is not the
+  default and is not a second backend to maintain.)
+- **Production:** Convex stays. Realtime subscriptions, optimistic updates, managed infra —
+  the things guests and staff depend on. The production data path is protected.
+- **Shared:** the pure domain layer (`src/lib/domain/`) — state machines, ledger, pricing,
+  capacity — is backend-agnostic. Dev exercises the same logic that Convex runs.
+- **No transpiler.** Drizzle and Convex are different computational models (relational vs
+  document); a code generator between them would be a rewrite engine, not a transpiler, and
+  would cost more than it saves. Data features are written locally, then the Convex
+  production equivalents are written by hand.
+- **No dual-system toggle in production.** Production is Convex, period. The hybrid is a
+  development strategy, not a runtime switch. A guest never hits Drizzle.
+
+Enforcement:
+- A data feature is prototyped against Turso before it touches Convex.
+- No direct Convex experimentation for schema changes or new data models — prove it on Turso first.
+- Convex mutations in production are written only after the domain logic is tested against Turso.
+- The `@convex-dev/auth` and Convex realtime layers are never replaced in production.
+
 ## Open — routed to a sitting
 
 | # | Open question | Sitting | Since |
@@ -197,3 +234,4 @@ thing to reopen.
 | O6 | Preorder lead time and slot granularity — how far ahead, what interval? | `DECIDE` | 2026-08-01 |
 | O7 | Refund and cancellation policy per channel | `DECIDE` | 2026-08-01 |
 | O8 | Delivery: own courier or a platform? Radius and fee? | `DECIDE` | 2026-08-01 |
+| O9 | ~~Promote D24~~ — **agreed** 2026-06-28; openspec implemented | `DONE` | 2026-08-15 |

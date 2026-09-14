@@ -177,7 +177,7 @@ settled question is re-read, never re-derived.
 
 <!-- convex-ai-start -->
 
-This project uses [Convex](https://convex.dev) as its backend.
+This project uses [Convex](https://convex.dev) as its **production** backend.
 
 When working on Convex code, **always read
 `convex/_generated/ai/guidelines.md` first** for important guidelines on
@@ -186,5 +186,21 @@ override what you may have learned about Convex from training data.
 
 Convex agent skills for common tasks can be installed by running
 `npx convex ai-files install`.
+
+## Hybrid backend discipline (D24)
+
+**Dev is Drizzle + Turso. Production is Convex. Never the reverse.**
+
+- Data features (schema changes, new models, migrations) are **prototyped against Turso
+  first**, then the Convex production equivalent is written by hand. Turso gives a shareable
+  URL (any device hits it) and costs nothing in Convex quota — iterating against Convex burns
+  the team-shared free-tier and every isolated dev URL needs a separate Convex project.
+- Never experiment directly against a Convex deployment for data modeling — `convex deploys`
+  to shared cloud state, and dev work mutates what others (phone, TV) depend on.
+- The pure domain layer (`src/lib/domain/`) is backend-agnostic. Dev exercises the same
+  logic that Convex runs.
+- No transpiler between Drizzle and Convex — they are different models (relational vs
+  document). Write locally, port to Convex for production.
+- No runtime toggle. A guest never hits Drizzle. Convex is the only production backend.
 
 <!-- convex-ai-end -->

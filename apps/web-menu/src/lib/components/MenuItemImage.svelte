@@ -7,6 +7,7 @@
   export let src: string;
   export let alt: string;
   export let size: "small" | "medium" | "large" | undefined = undefined;
+  export let illustrative: boolean = false;
 
   // Get theme from context
   const themeStore = getContext<Writable<ThemeConfig>>("theme");
@@ -65,6 +66,9 @@
       on:load={handleLoad}
       on:error={handleError}
     />
+    {#if illustrative}
+      <span class="illustrative-badge">Illustrative</span>
+    {/if}
   {/if}
 </div>
 
@@ -138,6 +142,22 @@
     height: 40%;
     color: var(--color-text-muted, var(--text-muted));
     opacity: 0.5;
+  }
+
+  .illustrative-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    padding: 2px 6px;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 2;
+    backdrop-filter: blur(2px);
   }
 
   /* Size variants */

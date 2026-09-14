@@ -10,6 +10,4 @@
 	});
 </script>
 
-<Story name="With Clock" args={{ currentTime: '16:45:08' }} />
-
-<Story name="No Clock" args={{ currentTime: '' }} />
+<Story name="Default" />

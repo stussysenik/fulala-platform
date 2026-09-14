@@ -16,20 +16,28 @@
 	import { readyForDisplay } from '$lib/domain/menuItem';
 
 	/** Stable category name to read (portable across deployments). */
-	export let categoryName: string;
-	/** Page-level display overrides (default: show everything). */
-	export let showImages: boolean = true;
-	export let showChinese: boolean = true;
-	export let showAllergens: boolean = true;
-	export let layout: 'list' | 'bento' = 'list';
+export let categoryName: string;
+/** Page-level display overrides (default: show everything). */
+export let showImages: boolean = true;
+export let showChinese: boolean = true;
+export let showAllergens: boolean = true;
+export let layout: 'list' | 'bento' = 'list';
+export let showTitle: boolean = false;
+/** Max items to show (0 = all). For TV pages that rotate between halves. */
+export let maxItems: number = 0;
+/** Skip first N items (for second page of a rotating pair). */
+export let offsetItems: number = 0;
 
-	const category = browser
-		? useQuery(api.menu.getCategoryWithItems, { name: categoryName })
-		: null;
+const category = browser
+	? useQuery(api.menu.getCategoryWithItems, { name: categoryName })
+	: null;
 
-	// Hard rail: only finished items reach a customer screen. Half-built drafts
-	// (no name, no price) stay in the admin until staff complete them.
-	$: items = readyForDisplay($category?.items ?? []);
+// Hard rail: only finished items reach a customer screen. Half-built drafts
+// (no name, no price) stay in the admin until staff complete them.
+$: allItems = readyForDisplay($category?.items ?? []);
+$: items = offsetItems > 0 || maxItems > 0
+	? allItems.slice(offsetItems, offsetItems + (maxItems || allItems.length))
+	: allItems;
 </script>
 
 {#if $category && items.length > 0}
@@ -40,5 +48,6 @@
 		{showChinese}
 		{showAllergens}
 		{layout}
+		{showTitle}
 	/>
 {/if}
